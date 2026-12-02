@@ -19,4 +19,5 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 - Run 2+ goals (after 60 paragon).
 
 ## Open questions for the user
-- Typical opening: how many fields before the first hut? Which first techs/buildings?
+- (answered 2026-12-02) User has no opening build order (played once, long ago) → we design it from game data
+  and tune it by parameter search. Diagnosis in EXPERIMENTS.md "Opening diagnosis".

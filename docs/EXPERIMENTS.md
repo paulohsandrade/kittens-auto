@@ -11,6 +11,14 @@ upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the l
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
 
+## 2026-12-02 Opening diagnosis (fresh, seed 1, cloud)
+Timeline: y2 6 kittens / 42 fields / 3 huts; y4 6 kittens / 47 fields / 9 libraries; y10 10 kittens / 13 libraries;
+y20 16; y35 26; capped at 27 from y37 (7 huts + 13 log houses). Wood ledger first 10 years: library 859, academy 337,
+hut 322, mine 215, pasture 203, barn 50 → libraries took 2.7× the wood of huts while housing waited.
+Settings test (library/academy surplusMax 8/4, low support weights): identical result → libraries come from the
+planner's goal path (science storage), not surplus buying. Opening fix must be in code.
+At y50: 58 fields, 29 aqueducts, catnip at cap → food side over-built; wood and housing under-built.
+
 ## Results by version (fresh unless noted; "y50" = 200k ticks)
 - 2026-12-02 gate baseline (0.9.0+tooling, PC): fresh y50 avg 27.5 (4 seeds), y200 save +50y avg 62.0 (start 42), 0 deaths.
 - 0.9.0: fresh y50 27 (all seeds equal). Long run (PC, 2 seeds): y100 48/47, y200 68/69, y300 68/73, y400 73/77,
