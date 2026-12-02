@@ -673,15 +673,27 @@
   function economyOptions() {
     const wanted = wantedResources();
     const opts = [];
+    // Storage the option needs before it fits is part of its cost (huts at 82k wood need warehouses first).
+    const storageCost = (prices) => {
+      const blk = storageBlock(prices);
+      if (!blk) return 0;
+      const st = storageFor(blk, (prices.find((x) => x.name === blk) || {}).val);
+      return st ? st.total : Infinity;
+    };
     for (const name of Object.keys(HOUSING)) {
       const h = housingPayback(name);
-      if (h && isFinite(h.payback)) opts.push({ kind: 'housing', name, payback: h.payback, why: `+${HOUSING[name]} kittens, ${Math.round(h.perKitten)} worker-s per kitten` });
+      if (!h || !isFinite(h.payback)) continue;
+      const extra = storageCost(h.prices);
+      if (!isFinite(extra)) continue;
+      const payback = h.payback * (1 + extra / (h.perKitten * HOUSING[name]));
+      opts.push({ kind: 'housing', name, payback, why: `+${HOUSING[name]} kittens, ${Math.round(h.perKitten + extra / HOUSING[name])} worker-s per kitten${extra ? ' incl. storage' : ''}` });
     }
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name] || upkeepTooHigh(b)) continue;
       const v = valueWS(b, wanted);
       if (!(v > 0)) continue;
-      const cost = costWS(game.bld.getPrices(b.name));
+      const bp = game.bld.getPrices(b.name);
+      const cost = costWS(bp) + storageCost(bp);
       const pb = cost / v;
       if (isFinite(pb) && pb <= S.paybackMaxSec) opts.push({ kind: 'invest', name: b.name, payback: pb, why: `pays back in ${fmtTime(pb)}` });
     }
@@ -1243,9 +1255,25 @@
     }
     // Boost jobs for every goal-level candidate (next house, next tech, food), not only the chosen target.
     // Focus: the chosen target's missing resources get the big boost, other goal candidates a small one.
-    const focus = target ? missingJobs(target.prices) : new Set();
+    // Only the job behind each goal's BOTTLENECK resource (slowest to collect, following crafts) gets boosted —
+    // not every job behind every missing input (minerals at 68/s were boosted because slabs were "missing").
+    const bottleneckJob = (c) => {
+      let bn = bottleneck(c.prices);
+      for (let d = 0; bn && d < 3 && CRAFTED.has(bn.name); d++) {
+        const cr = game.workshop.getCraft(bn.name);
+        if (!cr) break;
+        const missing = Math.max(1, (c.prices.find((p) => p.name === bn.name) || { val: 1 }).val);
+        bn = bottleneck(cr.prices.map((q) => ({ name: q.name, val: q.val * missing }))) || bn;
+      }
+      const set = new Set();
+      if (!bn || bn.t <= 0) return set;
+      if (bn.name === 'iron') set.add('miner');
+      else if (RES_TO_JOB[bn.name]) set.add(RES_TO_JOB[bn.name]);
+      return set;
+    };
+    const focus = target ? bottleneckJob(target) : new Set();
     const side = new Set();
-    for (const c of state.goalCands || []) missingJobs(c.prices).forEach((j) => side.add(j));
+    for (const c of state.goalCands || []) bottleneckJob(c).forEach((j) => side.add(j));
     const weights = {};
     for (const name of Object.keys(S.baseJobWeights)) {
       const job = getJob(name);
@@ -1970,7 +1998,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
+        dbg: { bottleneck, secondsFor: (n,a)=>secondsFor(n,a), economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);
