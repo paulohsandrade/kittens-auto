@@ -44,17 +44,19 @@
     foodShareMax: 0.5,             // max share of kittens that may be farmers before we prefer food buildings
     foodMargin: 0.05,              // keep at least this share of catnip storage through winter
     rebalanceEverySec: 10,
-    baseJobWeights: { woodcutter: 3, miner: 2, scholar: 2, hunter: 1, priest: 1, geologist: 1 },
+    baseJobWeights: { woodcutter: 2, miner: 1, scholar: 1, hunter: 0.5, priest: 0.5, geologist: 0.5 },
     demandBoost: 6,
+    sideBoost: 1,                  // smaller boost for the other goal-level candidates
     housingWeight: 4,              // tie-break weight of the next planned house
     maxWaitSec: 300,
     supportShareMax: 0.15,         // a support building may jump ahead only if it costs < this share of the goal target's shared resources               // support buildings may take over only if the goal target is further away than this                // extra weight for jobs producing what the target is missing
     skipTechs: ['drama', 'biology'],
     // Run-1 research path (goal-level targets, in order). Others are researched with spare science.
-    techPath: ['calendar', 'agriculture', 'mining', 'archery', 'animal', 'metal', 'construction', 'civil', 'math',
+    techPath: ['calendar', 'agriculture', 'mining', 'animal', 'construction', 'archery', 'math', 'civil', 'metal',
       'engineering', 'currency', 'writing', 'steel', 'philosophy', 'machinery', 'theology', 'astronomy',
       'navigation', 'architecture', 'physics', 'chemistry', 'electricity', 'acoustics', 'archeology', 'industrialization'],
     techWeight: 3,
+    researchShare: 0.3,            // share of non-farmer workers kept as scholars while a path tech is pending
     upgradeWeight: 3,              // workshop upgrades are goal-level targets (production multipliers pay back fast)
     skipUpgrades: [],
     bootstrapFieldPayback: 120,    // bootstrap: buy a field while it pays for itself within this many seconds
@@ -196,11 +198,19 @@
   // ===========================================================================
   // Buying
   // ===========================================================================
+  // Spending ledger: what every resource was spent on (for tuning / the panel).
+  state.spent = {};
+  function record(what, prices) {
+    const e = state.spent[what] = state.spent[what] || {};
+    for (const p of prices) e[p.name] = (e[p.name] || 0) + p.val;
+  }
+
   const STAGED = new Set(['pasture', 'aqueduct', 'library', 'warehouse', 'amphitheatre']);
   function buyBuilding(name) {
     const bld = game.bld.get(name);
     if (!bld) return false;
     const before = bld.val;
+    const pricesBefore = game.bld.getPrices(name);
     try {
       const Cls = STAGED.has(name)
         ? resolveClass(['classes.ui.btn.StagingBldBtnController', 'com.nuclearunicorn.game.ui.StagingBldBtnController'])
@@ -220,12 +230,14 @@
         if (btn && btn.model.enabled) btn.controller.buyItem(btn.model, {}, function () {});
       } catch (e) { /* ignore */ }
     }
+    if (bld.val > before) record('bld:' + name, pricesBefore);
     return bld.val > before;
   }
 
   function buyResearchLike(kind, name) {
     const meta = kind === 'tech' ? game.science.get(name) : game.workshop.get(name);
     if (!meta || meta.researched) return false;
+    const pricesBefore = kind === 'tech' ? game.science.getPrices(meta) : (game.workshop.getPrices ? game.workshop.getPrices(meta) : meta.prices);
     const Cls = kind === 'tech'
       ? resolveClass(['com.nuclearunicorn.game.ui.TechButtonController', 'classes.ui.btn.TechButtonController'])
       : resolveClass(['com.nuclearunicorn.game.ui.UpgradeButtonController', 'classes.ui.btn.UpgradeButtonController']);
@@ -235,6 +247,7 @@
       const model = ctrl.fetchModel({ id: name });
       if (model && model.enabled) ctrl.buyItem(model, {}, function () {});
     } catch (e) { console.warn('[KG Auto] buy failed', kind, name, e); }
+    if (meta.researched) record(kind + ':' + name, pricesBefore);
     return !!meta.researched;
   }
 
@@ -302,37 +315,44 @@
     return Infinity;
   }
 
-  function foodSafeWith(m, extraKittens) {
-    const total = Math.max(m.kittens, maxKittens()) + extraKittens;
-    if (!m.farmerUnlocked) return forecastMinStock(m, { extraKittens }) >= foodMargin();
-    const f = farmersNeeded(m, { extraKittens });
-    return f <= Math.max(1, Math.floor(total * S.foodShareMax));
+  // Steady-state food check used for housing decisions (independent of the current stock):
+  // with the max farmer share, a full year must produce what the village eats, and the
+  // winter deficit must fit in catnip storage. Returns the shortfall in catnip (0 = sustainable).
+  function foodShortfall(m, opts) {
+    opts = opts || {};
+    const kittens = Math.max(m.kittens, maxKittens()) + (opts.extraKittens || 0);
+    const farmers = m.farmerUnlocked ? Math.max(1, Math.floor(kittens * S.foodShareMax)) : 0;
+    const base = m.base + (opts.extraBase || 0) + (farmers - m.farmers) * m.perFarmer;
+    const cons = kittens * m.demand;
+    const cap = (res('catnip').maxValue || 0) + (opts.extraCap || 0);
+    const yearly = base * (1.5 + 1 + 1 + 0.25) * 1000 - cons * 4000;
+    const winterDeficit = Math.max(0, cons - base * SEASON_MOD[3]) * 1000;
+    return Math.max(0, -yearly) + Math.max(0, winterDeficit - cap * (1 - S.foodMargin));
   }
 
-  // Best food building = biggest improvement of the lowest winter stock per second of waiting.
+  function foodSafeWith(m, extraKittens) { return foodShortfall(m, { extraKittens }) <= 0; }
+
+  // Best food building = biggest reduction of the shortfall per second of waiting.
   // Barns count too: when the winter deficit is bigger than catnip storage, more fields can't help.
   function bestFoodBuilding(m, extraKittens) {
     extraKittens = extraKittens || 0;
-    const total = Math.max(m.kittens, maxKittens()) + extraKittens;
-    const farmerCap = m.farmerUnlocked ? Math.max(1, Math.floor(total * S.foodShareMax)) : 0;
-    const baseOpts = { extraKittens, farmerDelta: farmerCap - m.farmers };
-    const baseline = forecastMinStock(m, baseOpts);
+    const kittens = Math.max(m.kittens, maxKittens()) + extraKittens;
+    const before = foodShortfall(m, { extraKittens });
     const options = [];
     const add = (name, extra) => {
       const b = game.bld.get(name);
       if (!b || !b.unlocked) return;
-      const gain = forecastMinStock(m, Object.assign({}, baseOpts, extra)) - baseline;
+      const gain = before - foodShortfall(m, Object.assign({ extraKittens }, extra));
       if (gain <= 1) return;
       const prices = game.bld.getPrices(name);
       if (storageBlock(prices)) return;
       const eta = Math.max(1, etaFor(prices));
       options.push({ name, prices, eta, score: gain / eta });
     };
-    const barnRatio = 1 + eff('barnRatio');
     add('field', { extraBase: 0.125 * (1 + eff('catnipRatio')) });
     add('aqueduct', { extraBase: 0.03 * m.base });
-    add('pasture', { extraBase: 0.005 * total * 0.85 });
-    add('barn', { extraCap: 5000 * barnRatio });
+    add('pasture', { extraBase: 0.005 * kittens * 0.85 });
+    add('barn', { extraCap: 5000 * (1 + eff('barnRatio')) });
     options.sort((a, b) => b.score - a.score);
     return options[0] || null;
   }
@@ -374,14 +394,19 @@
     return true;
   }
 
-  // Light winter guard for the bootstrap: catnip needed to get through the coming winter.
-  function bootstrapCatnipReserve(m) {
-    const season = game.calendar.season;
-    if (season < 2) return 0;
+  // Catnip that must stay in stock to get through the coming winter: winter deficit minus
+  // the net catnip still produced before winter starts, plus the safety margin.
+  function winterReserve(m) {
     const kittens = Math.max(m.kittens, maxKittens());
-    const deficit = Math.max(0, kittens * m.demand - m.base * SEASON_MOD[3]);
-    const days = season === 2 ? 100 : 100 - (game.calendar.day || 0); // winter days still ahead
-    return deficit * Math.max(0, days) * 10;
+    const cons = kittens * m.demand;
+    const season = game.calendar.season;
+    const day = game.calendar.day || 0;
+    const winterNet = m.base * SEASON_MOD[3] - cons;
+    if (season === 3) return Math.max(0, -winterNet * (100 - day) * 10) + foodMargin();
+    let gain = 0;
+    for (let s = season; s < 3; s++) gain += (m.base * SEASON_MOD[s] - cons) * (s === season ? 100 - day : 100) * 10;
+    const need = Math.max(0, -winterNet * 1000);
+    return Math.min(res('catnip').maxValue || Infinity, Math.max(0, need - gain) + foodMargin());
   }
 
   function bootstrapFields() {
@@ -627,14 +652,22 @@
       if (farmersWanted < m.farmers - 1) farmersWanted = m.farmers - 1;
     }
     // Boost jobs for every goal-level candidate (next house, next tech, food), not only the chosen target.
-    const boosted = new Set();
-    for (const c of (state.goalCands || []).concat(target ? [target] : [])) missingJobs(c.prices).forEach((j) => boosted.add(j));
-    if (target && target.kind !== 'food' && boosted.has('farmer')) boosted.delete('farmer');
+    // Focus: the chosen target's missing resources get the big boost, other goal candidates a small one.
+    const focus = target ? missingJobs(target.prices) : new Set();
+    const side = new Set();
+    for (const c of state.goalCands || []) missingJobs(c.prices).forEach((j) => side.add(j));
     const weights = {};
     for (const name of Object.keys(S.baseJobWeights)) {
       const job = getJob(name);
       if (!job || !job.unlocked) continue;
-      weights[name] = (Number(S.baseJobWeights[name]) || 0) + (boosted.has(name) ? S.demandBoost : 0);
+      weights[name] = (Number(S.baseJobWeights[name]) || 0) + (focus.has(name) ? S.demandBoost : 0) + (side.has(name) ? S.sideBoost : 0);
+    }
+    // Research gets a fixed share of the non-farmer workers while a research-path tech is waiting
+    // (otherwise slow research never becomes the target and never gets scholars).
+    if (weights.scholar !== undefined && techCandidate()) {
+      const others = Object.keys(weights).filter((n) => n !== 'scholar').reduce((a, n) => a + weights[n], 0);
+      const share = Math.min(0.9, Math.max(0, S.researchShare));
+      weights.scholar = Math.max(weights.scholar, others * share / (1 - share));
     }
     const rest = Math.max(0, total - farmersWanted);
     const sumW = Object.values(weights).reduce((a, b) => a + b, 0);
@@ -724,19 +757,20 @@
     const boot = isBootstrap();
     const wantsWood = !!target && target.prices.some((p) => p.name === 'wood' || p.name === 'beam');
     const overflowing = catnip.maxValue > 0 && catnip.value >= catnip.maxValue * S.capTrigger;
-    // After the bootstrap, catnip only becomes wood when it would overflow anyway.
-    if (!(boot && wantsWood) && !overflowing) return;
+    // Catnip becomes wood when the target needs wood (any phase) or when it would overflow anyway.
+    if (!wantsWood && !overflowing) return;
     const perUnit = 1 + craftRatio('wood');
     const woodPrice = target && target.prices.find((p) => p.name === 'wood');
     const room = wood.maxValue > 0 ? wood.maxValue - wood.value : Infinity;
-    let woodNeed = boot && woodPrice ? woodPrice.val - wood.value : room;
+    let woodNeed = woodPrice ? woodPrice.val - wood.value : room;
     woodNeed = Math.min(woodNeed, room);
     if (!(woodNeed > 0)) return;
-    const reserve = boot ? bootstrapCatnipReserve(m) : Math.max(0, catnip.value - Math.max(0, fcMin(m) - foodMargin()));
+    const reserve = winterReserve(m);
     let spare = catnip.value - reserve;
     if (overflowing) spare = Math.max(spare, catnip.value - catnip.maxValue * S.capTrigger * 0.9);
     const units = Math.min(Math.floor(spare / 100), Math.ceil(woodNeed / perUnit));
     if (units >= 1 && game.workshop.craft('wood', units)) {
+      record('craft:wood', [{ name: 'catnip', val: units * 100 }]);
       state.refined = (state.refined || 0) + units * 100;
       if (state.refined >= 2000) { log(`Refined ${fmt(state.refined)} catnip into wood`); state.refined = 0; }
     }
@@ -770,7 +804,7 @@
       let units = Infinity;
       for (const p of c.prices) units = Math.min(units, Math.floor(spendable(p.name) / p.val));
       units = Math.floor(units * 0.5);
-      if (units >= 1 && game.workshop.craft(name, units)) log(`Crafted ${units} ${name}`);
+      if (units >= 1 && game.workshop.craft(name, units)) { record('craft:' + name, c.prices.map((p) => ({ name: p.name, val: p.val * units }))); log(`Crafted ${units} ${name}`); }
     }
   }
 
@@ -850,8 +884,11 @@
       try { target = chooseTarget(m); } catch (e) { console.error('[KG Auto] chooseTarget', e); }
     }
     state.target = target;
+    // Reserve for the target and every other reachable goal-level candidate.
     state.reserve = {};
-    if (target) for (const p of target.prices) state.reserve[p.name] = p.val;
+    const reserveFor = (c) => { if (c && isFinite(c.eta)) for (const p of c.prices) state.reserve[p.name] = Math.max(state.reserve[p.name] || 0, p.val); };
+    reserveFor(target);
+    (state.goalCands || []).forEach(reserveFor);
     const key = target ? target.name : '';
     if (key !== state.lastTargetKey) {
       state.lastTargetKey = key;

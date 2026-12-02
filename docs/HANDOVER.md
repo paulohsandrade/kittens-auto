@@ -1,0 +1,32 @@
+# Handover — Kittens Auto
+
+Read this first in a new session. Keep it short and current.
+
+## Layout
+- `loader.user.js` — tiny Tampermonkey script; loads `kittens-auto.js` from `main` on every page load.
+- `kittens-auto.js` — the automation (panel, planner, executor). Work on `dev`, merge to `main` when tested.
+- `tools/harness/kg.py` — runs the REAL game (clone of nuclear-unicorn/kittensgame at `../nuclear-unicorn/kittensgame`)
+  headless in Chromium, fast-forwarding `game.tick()` (≈4000 ticks/s). `--eval` prints any JS expression at the end.
+- `tools/harness/bench.py` — compare settings variants, one line each (runs in parallel).
+- `tools/harness/ledger.sh [ticks] [resource]` — where a resource was spent (script's spending ledger).
+- `tools/harness/scenarios/*.js` — starting states (only `fresh` so far).
+
+## Setup in a new session
+```
+git clone --depth 1 https://github.com/nuclear-unicorn/kittensgame ../nuclear-unicorn/kittensgame   # read-only, public
+python3 tools/harness/bench.py --ticks 40000 --variants '{"base":{}}'
+```
+Chrome: `/usr/bin/google-chrome`; Python Playwright is installed. No npm/pip installs (no network for packages).
+
+## User decisions (2026-12-01)
+- Goal run 1: 130 kittens (≥60 paragon), religion steps per user's guide (see docs/NOTES.md).
+- Reset automation modes: none (default) / religion only / full.
+- Stained Glass & Basilica: skip by default, toggle to buy.
+- Policies: reason about the run's goal (incl. what each blocks/unlocks); fallback Monstrous Advice.
+- Pollution: support both on and off.
+- Bootstrap: gather + fields + refine until woodcutters out-produce refining; no winter forecast gating there.
+- Forecast runs on events (kittens, capacity, season, food/storage buildings, upgrades/techs), plus a cheap per-cycle safety net.
+- Push freely to `dev`; merge to `main` only when tested. User tests in-game themselves and resets often.
+
+## Status
+See docs/CHANGELOG.md. Current focus: early-game speed (fresh game → Construction → log houses).
