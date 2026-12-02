@@ -24,6 +24,12 @@ Why things are the way they are. Add a dated line when a decision is made or rev
   correcting the planner's valuation (feedFromSurplus, potentialSources). A scripted book stays an option if
   parameter search shows the planner can't get there.
 
+- 2026-12-02 Happiness early: user says each kitten is worth its happiness cost, luxuries are hard early, and
+  Fascism later removes the per-kitten penalty. Checked (village.js): any uncommon/rare resource with stock > 0
+  gives +10%; furs need 0.01/kitten/tick. At 30 kittens a steady fur supply needs ~7 hunters for +10% of 30
+  kittens' output ≈ break-even before hunter upgrades → no luxury push early. Unicorns (never consumed) already
+  give +10%. Revisit when Stoicism/hunter upgrades are in.
+
 ## User's religion guide (run 1)
 1. Buy religion upgrades as they unlock (skip Stained Glass/Basilica by default). No faith reset yet.
 2. Buy Transcendence at 125k faith; then Solar Chant, Golden Spire, Sun Altar first.

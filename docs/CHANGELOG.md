@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (dev)
+## 0.9.1 — 2026-12-02 (faster start)
 - Faster start: new kittens fed by surplus catnip are no longer charged a farmer (huts now beat libraries early);
   log houses are priced before the first mine, so the script builds a mine instead of 1220-wood huts.
   Gate: fresh y50 27.5 → 29.5.
