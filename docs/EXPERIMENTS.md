@@ -11,7 +11,12 @@ upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the l
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
 
-## 2026-12-02 Housing valuation fixes (fresh)
+## 2026-12-02 Start sweep (0.9.1, PC, fresh, 200k ticks, 4 seeds)
+Base 29.5. Only housingWeight mattered: 2 → 28.5, 8 → 33.0, 12 → 33.2, 20 → 31.8; 8 + foodShareMax 0.4 → 32.5.
+Flat/worse (28.2–30.0, noise ±1): bootstrapFieldPayback 60/240, paybackMaxSec 7200/28800, usefulFloor 0.2/0.7,
+foodShareMax 0.4/0.6, investAfterSec 300/2400, researchShare 0.2. Chose 8 (plateau 8–12). Gate PASS 33.0, late 62 (=).
+
+ (fresh)
 Cause 1: housing payback charged every new kitten a full farmer, even with catnip at its cap → libraries/academies
 beat huts. Fix `feedFromSurplus`: year-average catnip surplus feeds new kittens for free.
 Cause 2: no miners until y22 → log houses (250 minerals) had infinite cost and were never chosen; hut #7 (1220 wood)

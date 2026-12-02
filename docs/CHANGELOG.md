@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.2 — 2026-12-02 (housing first)
+- Housing weight 4 → 8: the next house wins ties more often. Gate: fresh y50 29.5 → 33.0; late game unchanged.
+
 ## 0.9.1 — 2026-12-02 (faster start)
 - Faster start: new kittens fed by surplus catnip are no longer charged a farmer (huts now beat libraries early);
   log houses are priced before the first mine, so the script builds a mine instead of 1220-wood huts.
