@@ -1,6 +1,20 @@
 # Changelog
 
-## dev (unreleased)
+## 0.5.0 — 2026-12-02 (overnight)
+- Stage 3: religion upgrades as goal targets (user's order; Stained Glass/Basilica off unless toggled), praise saves
+  faith for the next visible upgrade, Transcend → Adore → Praise routine (keeps praise bonus ≥ 10% after
+  transcending), reset modes none (default) / religion only / full (backup to localStorage "kgAuto.backup" + reset),
+  reset conditions (kittens ≥ 130, Apocrypha, full housing), "Prepare reset" button.
+- Production investment: for far goals, buy a producer of the bottleneck resource if it brings the goal closer
+  (never one that consumes the goal's own inputs).
+- Crafted ETAs/crafting in batches (only one unit must fit in storage); craft toward every goal candidate with spare inputs.
+- Support buildings can't take scarce resources a goal is saving; policy bought as target ignores its own reservation.
+- Upkeep worker floor (wood/minerals net ≥ 0); planner rates floored at 2 workers' output.
+- Harness: --save-out / --load (saves in tools/harness/saves), scenario religion-rich.
+- Bench (fresh, 200k, 3 seeds): 25.7 kittens (0.4.0: 26). From the year-100 save, +50 years: policies tradition,
+  monarchy, diplomacy, clearCutting; Theology researched; happiness up to 0.97; 0 deaths.
+
+## (older dev notes)
 - Policies module + policy plan (auto/off), reasoned for run 1 (see NOTES "Policy plan"); policies are goal-level targets.
 - Producer substitution: a goal whose resource has no income gets a producer building (non-circular, soonest)
   and/or forced workers (e.g. Tradition → culture → amphitheatre → parchment → furs → 2 hunters).

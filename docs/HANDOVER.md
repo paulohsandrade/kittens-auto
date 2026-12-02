@@ -29,4 +29,7 @@ Chrome: `/usr/bin/google-chrome`; Python Playwright is installed. No npm/pip ins
 - Push freely to `dev`; merge to `main` only when tested. User tests in-game themselves and resets often.
 
 ## Status
-See docs/CHANGELOG.md. Current focus: early-game speed (fresh game → Construction → log houses).
+See docs/CHANGELOG.md. Released 0.5.0 (stages 1–3 done). Saves for fast tests: tools/harness/saves/y100.txt, y150.txt
+(`kg.py --load …`). Next ideas: overall speed (kittens grow slowly: ~26 at year 50, ~37 at year 150), gold income
+(geologists/Geodesy) for religion upgrades, mansions path (titanium via zebra trade — no trade module yet!),
+festivals, a 'when to reset' estimate in the panel.

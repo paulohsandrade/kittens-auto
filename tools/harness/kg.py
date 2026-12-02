@@ -21,6 +21,7 @@ KG_SRC = Path(os.environ.get('KG_SRC', ROOT.parent / 'nuclear-unicorn' / 'kitten
 SCRIPT = ROOT / 'kittens-auto.js'
 SCEN_DIR = Path(__file__).resolve().parent / 'scenarios'
 HOST = 'http://localhost:8123/'
+SAVE_KEY = 'com.nuclearunicorn.kittengame.savedata'
 
 RUN_JS = """
 async ({ticks, cycleEvery, useScript, reportEvery}) => {
@@ -105,6 +106,8 @@ def main():
     ap.add_argument('--log', type=int, default=15, help='script log lines to print at the end')
     ap.add_argument('--no-script', action='store_true')
     ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--save-out', help='write the game save to this file at the end')
+    ap.add_argument('--load', help='boot from a save file written by --save-out (scenario still applies after)')
     ap.add_argument('--settings', default='{}', help='JSON merged into script settings')
     ap.add_argument('--json', action='store_true', help='print final snapshot as JSON only')
     ap.add_argument('--eval', default='', help='JS expression evaluated at the end (game = gamePage); result printed as JSON')
@@ -117,11 +120,17 @@ def main():
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and '[KG Auto]' in m.text else None)
         page.route('**/*', route_local)
+        if a.load:
+            data = Path(a.load).read_text()
+            page.add_init_script('localStorage.setItem(%s, %s);' % (json.dumps(SAVE_KEY), json.dumps(data)))
         # Deterministic randomness (mulberry32) so variants can be compared fairly.
         page.add_init_script('(() => { let a = %d >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()' % a.seed)
         boot(page, a.scenario, not a.no_script, json.loads(a.settings))
         res = page.evaluate(RUN_JS, {'ticks': a.ticks, 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
         final = page.evaluate('window.__kgSnapshot()')
+        if a.save_out:
+            page.evaluate('() => { const g = window.gamePage; delete g.save; g.save(); }')
+            Path(a.save_out).write_text(page.evaluate('(k) => localStorage.getItem(k)', SAVE_KEY))
         logs = page.evaluate('window.kgAuto ? window.kgAuto.logLines.slice(0, %d) : []' % a.log)
         evald = page.evaluate('() => { const game = window.gamePage; return JSON.stringify(' + a.eval + '); }') if a.eval else None
         browser.close()

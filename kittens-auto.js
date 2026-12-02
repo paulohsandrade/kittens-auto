@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.4.0';
+  const VERSION = '0.5.0';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -35,12 +35,21 @@
       upgrades: true,  // workshop upgrades (surplus only)
       surplus: true,   // buy other buildings with resources about to hit their cap
       policies: true,
+      reset: true,     // follows "Reset automation" (none by default)
       hunt: true,
       praise: true,
     },
     goal: { targetKittens: 130 },
     resetMode: 'none',             // 'none' | 'religion' | 'full'  (used in stage 3)
-    religion: { buyStainedGlass: false, buyBasilica: false }, // used in stage 3
+    religion: {
+      buyStainedGlass: false, buyBasilica: false,
+      // User's guide: buy as they unlock; Transcendence at 125k worship; then Solar Chant, Golden Spire, Sun Altar first.
+      order: ['solarRevolution', 'solarchant', 'scholasticism', 'goldenSpire', 'sunAltar', 'stainedGlass', 'basilica',
+        'templars', 'apocripha', 'transcendence', 'frescoes'],
+      minPraiseBonusAfterTranscend: 0.10, // first runs: keep ~10% praise bonus after transcending (~15% to do it twice)
+      weight: 2,
+    },
+    resetWhen: { kittensAtLeast: 130, requireApocrypha: true, requireFullHousing: true },
     capTrigger: 0.95,
     foodShareMax: 0.5,             // max share of kittens that may be farmers before we prefer food buildings
     foodMargin: 0.05,              // keep at least this share of catnip storage through winter
@@ -50,6 +59,7 @@
     sideBoost: 1,                  // smaller boost for the other goal-level candidates
     housingWeight: 4,              // tie-break weight of the next planned house
     maxWaitSec: 300,
+    investAfterSec: 900,           // consider production investments for goals further away than this
     supportShareMax: 0.15,         // a support building may jump ahead only if it costs < this share of the goal target's shared resources               // support buildings may take over only if the goal target is further away than this                // extra weight for jobs producing what the target is missing
     skipTechs: ['drama', 'biology'],
     // Run-1 research path (goal-level targets, in order). Others are researched with spare science.
@@ -176,15 +186,32 @@
     if (CRAFTED.has(name) && depth < 3) {
       const craft = game.workshop.getCraft(name);
       if (!craft || !craft.unlocked) return Infinity;
+      // Crafts can be made in batches as inputs arrive: only ONE unit's inputs must fit in storage.
       const units = missing / (1 + craftRatio(name));
       let worst = 0;
-      for (const p of craft.prices) worst = Math.max(worst, secondsFor(p.name, p.val * units, depth + 1));
+      for (const p of craft.prices) {
+        const ir = res(p.name);
+        if (ir && ir.maxValue > 0 && p.val > ir.maxValue && !CRAFTED.has(p.name)) return Infinity;
+        const need = p.val * units - (ir ? ir.value : 0);
+        if (need <= 0) continue;
+        if (CRAFTED.has(p.name)) { worst = Math.max(worst, secondsFor(p.name, p.val * units, depth + 1)); continue; }
+        const rate = ratePerSec(p.name);
+        worst = Math.max(worst, rate > 0 ? need / rate : Infinity);
+      }
       return worst;
     }
     if (r.maxValue > 0 && amount > r.maxValue) return Infinity; // storage-blocked
     const rate = ratePerSec(name);
     return rate > 0 ? missing / rate : Infinity;
   }
+  // Output of one extra worker for a job-produced resource (per second, approximate).
+  const JOB_BASE = { wood: ['woodcutter', 0.018], minerals: ['miner', 0.05], science: ['scholar', 0.035], manpower: ['hunter', 0.06], faith: ['priest', 0.0015] };
+  function perWorkerSec(name) {
+    const jb = JOB_BASE[name];
+    if (!jb || !getJob(jb[0]) || !getJob(jb[0]).unlocked) return 0;
+    return jb[1] * (1 + eff(name + 'JobRatio')) * (1 + eff(name + 'Ratio')) * (game.village.happiness || 1) * tps();
+  }
+
   // Income per second, counting catnip that can be refined into wood.
   function ratePerSec(name) {
     let rate = perTick(name) * tps();
@@ -456,7 +483,7 @@
         // Production-seconds per kitten, ignoring what we already hold (plan-level cost).
         let secs = 0;
         for (const p of prices) {
-          const rate = ratePerSec(p.name);
+          const rate = Math.max(ratePerSec(p.name), 2 * perWorkerSec(p.name));
           const r = res(p.name);
           let s;
           if (CRAFTED.has(p.name)) s = secondsFor(p.name, p.val + (r ? r.value : 0));
@@ -590,7 +617,7 @@
       if (!((effects[resName + 'PerTickBase'] || 0) > 0)) continue;
       const prices = game.bld.getPrices(b.name);
       const inner = missingSource(prices);
-      if (inner === resName) continue;
+      if (inner === resName && ratePerSec(resName) <= 0) continue; // circular only matters with zero income
       const eta = etaFor(prices);
       const score = isFinite(eta) ? eta : 1e9 + prices.reduce((a, p) => a + p.val, 0);
       if (!best || score < best.score) best = { name: b.name, prices, score };
@@ -629,6 +656,172 @@
     const eta = block ? Infinity : etaFor(prices);
     const w = Number(S.policyWeight) || 1;
     return { kind: 'policy', name: p.name, label: p.label || p.name, prices, eta, block, weight: w, why: 'policy plan', tier: 2, score: (eta + 5) / w };
+  }
+
+  function religionAllowed(name) {
+    if (name === 'stainedGlass' && !S.religion.buyStainedGlass) return false;
+    if (name === 'basilica' && !S.religion.buyBasilica) return false;
+    return true;
+  }
+  const RU_CTRL = ['com.nuclearunicorn.game.ui.ReligionBtnController'];
+  function ruModel(name) {
+    const Cls = resolveClass(RU_CTRL);
+    if (!Cls) return null;
+    const ctrl = new Cls(game);
+    return { ctrl, model: ctrl.fetchModel({ id: name, building: name }) };
+  }
+  // Next religion upgrade in the guide's order that is visible (worship >= its threshold) and not owned.
+  function nextReligionUpgrade() {
+    if (!game.religion || !game.religion.getRU) return null;
+    for (const name of S.religion.order) {
+      const ru = game.religion.getRU(name);
+      if (!ru || !religionAllowed(name) || ru.on > 0) continue;
+      if ((game.religion.faith || 0) < (ru.faith || 0)) continue; // not visible yet
+      return ru;
+    }
+    return null;
+  }
+  function religionCandidate() {
+    const ru = nextReligionUpgrade();
+    if (!ru) return null;
+    let prices = ru.prices;
+    try { const m = ruModel(ru.name); if (m && m.model.prices) prices = m.model.prices; } catch (e) { /* keep */ }
+    const block = storageBlock(prices);
+    const eta = block ? Infinity : etaFor(prices);
+    const w = Number(S.religion.weight) || 1;
+    return { kind: 'religion', name: ru.name, label: ru.label || ru.name, prices, eta, block, weight: w, why: 'religion guide', tier: 2, score: (eta + 5) / w };
+  }
+  function buyReligion(name) {
+    const ru = game.religion.getRU(name);
+    const before = ru.on;
+    try {
+      const m = ruModel(name);
+      if (m && m.model.enabled) {
+        const prices = m.model.prices;
+        if (typeof m.ctrl.build === 'function') m.ctrl.build(m.model, 1); else m.ctrl.buyItem(m.model, {}, function () {});
+        if (ru.on > before) { record('religion:' + name, prices); log(`Religion: ${ru.label || name}`); return true; }
+      }
+    } catch (e) { console.warn('[KG Auto] religion buy failed', name, e); }
+    return false;
+  }
+
+  // Run a game action that normally asks "are you sure?" without the dialog.
+  function withoutConfirm(fn) {
+    const orig = game.ui.confirm;
+    game.ui.confirm = function (title, msg, ok) { if (ok) ok.apply(window); };
+    try { return fn(); } finally { game.ui.confirm = orig; }
+  }
+
+  // Transcend → Adore (→ Praise if staying in the run). Returns a short report.
+  function religionRoutine(stayingInRun) {
+    const rel = game.religion;
+    const report = [];
+    if (rel.getRU('transcendence') && rel.getRU('transcendence').on) {
+      for (let i = 0; i < 30; i++) {
+        const need = rel._getTranscendNextPrice();
+        if (!(rel.faithRatio > need)) break;
+        const saved = rel.faithRatio;
+        rel.faithRatio -= need;
+        const after = rel.getApocryphaBonus();
+        rel.faithRatio = saved;
+        if (after < S.religion.minPraiseBonusAfterTranscend) break;
+        withoutConfirm(() => rel.transcend());
+        report.push(`transcended to tier ${rel.transcendenceTier}`);
+      }
+    }
+    if (rel.getRU('apocripha') && rel.getRU('apocripha').on && rel.faith > 1) {
+      rel.resetFaith(1.01, false);
+      report.push('adored the galaxy');
+    }
+    if (stayingInRun && res('faith').value > 1) { rel.praise(); report.push('praised'); }
+    log('Religion routine: ' + (report.join(', ') || 'nothing to do'));
+    return report;
+  }
+
+  function resetReady() {
+    const w = S.resetWhen;
+    if (kittenCount() < w.kittensAtLeast) return false;
+    if (w.requireFullHousing && kittenCount() < maxKittens()) return false;
+    if (w.requireApocrypha && !(game.religion.getRU('apocripha') && game.religion.getRU('apocripha').on)) return false;
+    return true;
+  }
+
+  function backupSave() {
+    try {
+      game.save();
+      const key = Object.keys(localStorage).find((k) => /kittengame\.savedata$/.test(k)) || 'com.nuclearunicorn.kittengame.savedata';
+      localStorage.setItem('kgAuto.backup', localStorage.getItem(key));
+      localStorage.setItem('kgAuto.backupAt', new Date().toISOString());
+      return true;
+    } catch (e) { log('Backup failed: ' + e.message); return false; }
+  }
+
+  function resetModule() {
+    if (S.resetMode === 'none' || !resetReady()) return false;
+    if (state.resetDone) return false;
+    if (S.resetMode === 'religion') {
+      if (!state.religionPrepared) { religionRoutine(false); state.religionPrepared = true; log('Reset is ready: religion routine done — reset the game when you want.'); }
+      return false;
+    }
+    // full
+    if (!backupSave()) return false;
+    religionRoutine(false);
+    state.resetDone = true;
+    log('Resetting the game (full automation). Backup saved to localStorage "kgAuto.backup".');
+    withoutConfirm(() => game.reset());
+    return true;
+  }
+
+  // Invest in production: when a goal is far away, a producer of its bottleneck resource may bring it closer.
+  // Gain = goal ETA now − (time to afford the producer + goal ETA with the extra income). Positive → candidate.
+  function bottleneck(prices) {
+    let worst = null;
+    for (const p of prices) {
+      const t = secondsFor(p.name, p.val);
+      if (!worst || t > worst.t) worst = { name: p.name, t };
+    }
+    return worst;
+  }
+  function addedRate(b, resName) {
+    const e = bldEffects(b);
+    const base = (e[resName + 'PerTickBase'] || 0) * tps() * (1 + eff(resName + 'Ratio'));
+    const ratio = (e[resName + 'Ratio'] || 0) * Math.max(0, perTick(resName)) * tps();
+    return base + ratio;
+  }
+  function investCandidate(goal) {
+    if (!goal || !isFinite(goal.eta) || goal.eta < S.investAfterSec) return null;
+    let bn = bottleneck(goal.prices);
+    if (!bn) return null;
+    // A crafted bottleneck: look at its slowest input.
+    for (let d = 0; d < 3 && CRAFTED.has(bn.name); d++) {
+      const c = game.workshop.getCraft(bn.name);
+      if (!c) break;
+      const inner = bottleneck(c.prices.map((q) => ({ name: q.name, val: q.val * 1e3 })));
+      if (!inner) break;
+      bn = { name: inner.name, t: bn.t };
+    }
+    const rate = ratePerSec(bn.name);
+    // Resources the goal needs (directly or through crafting): a producer must not consume them.
+    const goalRes = new Set();
+    const addRes = (prices, d) => prices.forEach((p) => {
+      goalRes.add(p.name);
+      const c = CRAFTED.has(p.name) && d < 3 ? game.workshop.getCraft(p.name) : null;
+      if (c) addRes(c.prices, d + 1);
+    });
+    addRes(goal.prices, 0);
+    let best = null;
+    for (const b of game.bld.buildingsData) {
+      if (!b.unlocked || HOUSING[b.name] || b.name === goal.name) continue;
+      const add = addedRate(b, bn.name);
+      if (add <= 0) continue;
+      const c = candidate('invest', b.name, goal.weight, `more ${bn.name} for ${goal.label}`);
+      if (!c || c.block || !isFinite(c.eta)) continue;
+      if (c.prices.some((p) => goalRes.has(p.name) && p.name !== 'wood' && p.name !== 'minerals')) continue;
+      const newEta = rate > 0 ? bn.t * rate / (rate + add) : Infinity;
+      const gain = goal.eta - (c.eta + newEta);
+      if (gain > 0 && (!best || gain > best.gain)) { c.gain = gain; c.tier = goal.tier; c.score = goal.score * 0.99; best = c; }
+    }
+    return best;
   }
 
   function techCandidate() {
@@ -684,6 +877,8 @@
     if (uc) cands.push(uc);
     const pc = policyCandidate();
     if (pc) cands.push(pc);
+    const rc = religionCandidate();
+    if (rc) cands.push(rc);
 
     // 3. Support buildings.
     for (const name of Object.keys(S.support)) {
@@ -717,8 +912,20 @@
         if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; final.push(st); }
       } else final.push(c);
     }
+    // Support buildings may not take scarce resources (crafted, culture, science, faith…) a goal is saving.
+    const goalNeeds = {};
+    for (const c of final) if (c.tier <= 2 && isFinite(c.eta)) for (const p of c.prices) goalNeeds[p.name] = Math.max(goalNeeds[p.name] || 0, p.val);
+    const BASIC = new Set(['wood', 'minerals', 'catnip', 'iron', 'coal']);
+    for (let i = final.length - 1; i >= 0; i--) {
+      const c = final[i];
+      if (c.tier === 3 && c.prices.some((p) => !BASIC.has(p.name) && goalNeeds[p.name] > 0)) final.splice(i, 1);
+    }
+    state.goalNeeds = goalNeeds;
     final.sort((a, b) => (a.tier - b.tier) || (a.score - b.score));
-    const best = final[0] || null;
+    let best = final[0] || null;
+    // If the chosen goal is far away, investing in its bottleneck may be faster overall.
+    const inv = investCandidate(best);
+    if (inv) { final.unshift(inv); best = inv; }
     // Support buildings may jump ahead only while the goal target is far away.
     state.goalCands = final.filter((c) => c.tier <= 2);
     state.forcedJobs = forced;
@@ -812,6 +1019,16 @@
       raw.forEach((x) => { targets[x.n] = Math.floor(x.v); used += targets[x.n]; });
       raw.sort((a, b) => (b.v % 1) - (a.v % 1));
       for (let i = 0; used < rest && i < raw.length; i++, used++) targets[raw[i].n]++;
+    }
+    // Upkeep floor: buildings consume wood/minerals every tick; keep net income >= 0.
+    for (const resName of ['wood', 'minerals']) {
+      const job = JOB_BASE[resName][0];
+      const pw = perWorkerSec(resName) / tps();
+      const net = perTick(resName);
+      if (pw <= 0 || net >= 0 || targets[job] === undefined) continue;
+      const current = (getJob(job) || {}).value || 0;
+      state.forcedJobs = Object.assign({}, state.forcedJobs);
+      state.forcedJobs[job] = Math.max(state.forcedJobs[job] || 0, current + Math.ceil(-net / pw));
     }
     // Forced workers: a goal needs a resource that only this job produces.
     for (const [job, n] of Object.entries(state.forcedJobs || {})) {
@@ -937,7 +1154,7 @@
   }
 
   // Craft exactly the crafted items the target is missing, when their inputs are in stock.
-  function craftFor(target, depth) {
+  function craftFor(target, depth, spareOnly) {
     depth = depth || 0;
     if (!target || depth > 2) return;
     for (const p of target.prices) {
@@ -947,18 +1164,25 @@
       if (missing <= 0) continue;
       const c = game.workshop.getCraft(p.name);
       if (!c || !c.unlocked) continue;
-      const units = Math.ceil(missing / (1 + craftRatio(p.name)));
+      const want = Math.ceil(missing / (1 + craftRatio(p.name)));
+      craftFor({ prices: c.prices.map((q) => ({ name: q.name, val: q.val * want })) }, depth + 1, spareOnly); // e.g. compendium needs manuscripts first
+      // Craft as many as the inputs allow right now (batches), without exceeding what is missing.
+      let units = want;
+      for (const q of c.prices) {
+        const have = spareOnly ? spendable(q.name) : (res(q.name) ? res(q.name).value : 0);
+        units = Math.min(units, Math.floor(have / q.val));
+      }
+      if (units < 1) continue;
       const inputs = c.prices.map((q) => ({ name: q.name, val: q.val * units }));
-      craftFor({ prices: inputs }, depth + 1); // e.g. compendium needs manuscripts first
-      if (!canAfford(inputs)) continue;
-      if (game.workshop.craft(p.name, units)) { record('craft:' + p.name, inputs); log(`Crafted ${units} ${p.name} for ${target.label || 'target'}`); }
+      if (game.workshop.craft(p.name, units)) { record('craft:' + p.name, inputs); if (units === want || units >= 5) log(`Crafted ${units} ${p.name} for ${target.label || 'target'}`); }
     }
   }
 
   function executeTarget(target) {
     craftFor(target);
     if (!target || !isFinite(target.eta) || !canAfford(target.prices)) return false;
-    if (target.kind === 'policy') return policies();
+    if (target.kind === 'policy') return policies(true);
+    if (target.kind === 'religion') return buyReligion(target.name);
     if (target.kind === 'upgrade') {
       if (buyResearchLike('upgrade', target.name)) { log(`Upgrade: ${target.label}`); return true; }
       return false;
@@ -1034,7 +1258,7 @@
     openWoodlands: '+12.5% wood and minerals',
   };
 
-  function policies() {
+  function policies(asTarget) {
     if (S.policyMode !== 'auto') return false;
     const Cls = resolveClass(['classes.ui.PolicyBtnController']);
     if (!Cls || !game.science.getPolicy) return false;
@@ -1046,7 +1270,7 @@
         const ctrl = new Cls(game);
         const model = ctrl.fetchModel({ id: name });
         const prices = model.prices || p.prices;
-        if (!canAffordSurplus(prices)) continue;
+        if (!(asTarget ? canAfford(prices) : canAffordSurplus(prices))) continue;
         ctrl.buyItem(model, { boughtByQueue: true });
         if (p.researched) {
           record('policy:' + name, prices);
@@ -1071,6 +1295,12 @@
   function praise() {
     const faith = res('faith');
     if (!faith || faith.maxValue <= 0 || faith.value < faith.maxValue * S.capTrigger) return;
+    // Save faith for the next visible religion upgrade if it fits in faith storage (user's guide).
+    const next = nextReligionUpgrade();
+    if (next) {
+      const fp = (next.prices || []).find((p) => p.name === 'faith');
+      if (fp && fp.val <= faith.maxValue) return;
+    }
     game.religion.praise();
     log('Praised the sun');
   }
@@ -1105,6 +1335,10 @@
     const reserveFor = (c) => { if (c && isFinite(c.eta)) for (const p of c.prices) state.reserve[p.name] = Math.max(state.reserve[p.name] || 0, p.val); };
     reserveFor(target);
     (state.goalCands || []).forEach(reserveFor);
+    // Keep ~2 minutes of luxury upkeep in stock (happiness), never craft it away.
+    const keep = kittenCount() * 0.01 * tps() * 120;
+    state.reserve.furs = Math.max(state.reserve.furs || 0, keep);
+    state.reserve.ivory = Math.max(state.reserve.ivory || 0, keep * 0.7);
     const key = target ? target.name : '';
     if (key !== state.lastTargetKey) {
       state.lastTargetKey = key;
@@ -1117,11 +1351,14 @@
     step('jobs', () => rebalanceJobs(m, target, false));
     step('refine', () => refine(m, target));
     if (S.modules.planner) changed = step('planner', () => executeTarget(target)) || changed;
+    // Also craft toward the other goal candidates, with spare inputs only.
+    if (S.modules.planner) step('planner', () => { for (const c of state.goalCands || []) if (c !== target) craftFor(c, 0, true); });
     if (S.modules.planner && isBootstrap()) changed = step('planner', bootstrapFields) || changed;
     step('craft', () => craft(target));
     changed = step('research', research) || changed;
     changed = step('upgrades', upgrades) || changed;
     changed = step('policies', policies) || changed;
+    changed = step('reset', resetModule) || changed;
     changed = step('surplus', surplus) || changed;
     step('hunt', hunt);
     step('praise', praise);
@@ -1274,11 +1511,18 @@
       .concat(Object.keys(S.surplusMax).map((b) => numberField(b, () => S.surplusMax[b], (v) => { S.surplusMax[b] = v; })));
     const crafts = Object.keys(S.crafts).map((c) => checkbox(c, () => S.crafts[c], (v) => { S.crafts[c] = v; }));
     const resetRows = [
-      el('div', { className: 'kga-note', textContent: 'Stage 3 — saved now, not active yet.' }),
+      el('div', { className: 'kga-note', textContent: 'None: never acts. Religion only: when ready, Transcend → Adore, then you reset. Fully automatic: backup + religion routine + reset.' }),
       select('Reset automation', [['none', 'None (default)'], ['religion', 'Religion routine only'], ['full', 'Fully automatic']], () => S.resetMode, (v) => { S.resetMode = v; }),
       checkbox('Buy Stained Glass', () => S.religion.buyStainedGlass, (v) => { S.religion.buyStainedGlass = v; }),
       checkbox('Buy Basilica', () => S.religion.buyBasilica, (v) => { S.religion.buyBasilica = v; }),
+      numberField('Reset when kittens ≥', () => S.resetWhen.kittensAtLeast, (v) => { S.resetWhen.kittensAtLeast = v; }),
+      checkbox('…and Apocrypha bought', () => S.resetWhen.requireApocrypha, (v) => { S.resetWhen.requireApocrypha = v; }),
+      checkbox('…and housing full', () => S.resetWhen.requireFullHousing, (v) => { S.resetWhen.requireFullHousing = v; }),
+      numberField('Keep praise bonus ≥ (after transcending)', () => S.religion.minPraiseBonusAfterTranscend, (v) => { S.religion.minPraiseBonusAfterTranscend = v; }, 0.01),
     ];
+    const prepBtn = el('button', { textContent: 'Prepare reset (Transcend → Adore)' });
+    prepBtn.addEventListener('click', () => religionRoutine(false));
+    resetRows.push(prepBtn);
     const policyRows = [
       el('div', { className: 'kga-note', textContent: 'Bought in this order when unlocked and affordable with spare resources. Permanent for the run.' }),
       select('Policies', [['auto', 'Automatic (plan below)'], ['off', 'Off (choose yourself)']], () => S.policyMode, (v) => { S.policyMode = v; }),
@@ -1321,7 +1565,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
+        dbg: { buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);
