@@ -1,6 +1,14 @@
 # Changelog
 
-## dev (unreleased)
+## 0.6.0 — 2026-12-02 (morning)
+- Housing upgrades valued by plan savings: re-plans the path to the goal with the upgrade's price ratio (game's
+  diminishing returns included), gain = production-seconds saved − upgrade cost. Paying ones get top priority,
+  and upgrades that unlock them inherit it (Reinforced Warehouses → Ironwood: ~198M s saved on the y150 save).
+- Upkeep floor also catches empty stocks (consumers silently stop at 0): workers = building upkeep / worker output.
+- Research share only while science has room (11 scholars were idle at a full science cap at year 200).
+- Waste meter (`kgAuto.state.capped`), bench `--load`, saves y200.
+- Bench: fresh 200k 4 seeds 25.0 (0.5.0: 24.8); from y150 +50y: 44.5 (0.5.0: 40), happiness 1.15.
+
 - Trade module: explorers (1000 catpower reserved while races remain; one hunter kept for it), trades when goals
   need what a race sells (incl. crafted inputs) or the race's wanted resource would overflow; spare resources only.
 - Hunting uses only spare catpower (huntFraction).

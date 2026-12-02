@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.5.0';
+  const VERSION = '0.6.0';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -70,7 +70,8 @@
     researchShare: 0.3,
     luxuryHunterMaxShare: 0.12,
     maxTradesPerCycle: 20,    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
-    upgradeWeight: 3,              // workshop upgrades are goal-level targets (production multipliers pay back fast)
+    upgradeWeight: 3,
+    valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)              // workshop upgrades are goal-level targets (production multipliers pay back fast)
     skipUpgrades: [],
     // Policies (permanent for the run). Order = priority; conflicting ones are never both bought.
     // Reasons are in docs/NOTES.md ("Policy plan").
@@ -469,8 +470,19 @@
   const HOUSING = { hut: 2, logHouse: 1, mansion: 1 };
 
   // Greedy: add the cheapest next kitten (in seconds of current production) until the goal.
-  function planHousing() {
+  // Price ratio of a housing building after an extra price-ratio effect (game applies diminishing returns).
+  function ratioWith(name, extraEffect) {
+    const r = game.bld.getPriceRatio(name);
+    if (!extraEffect) return r;
+    const base = game.bld.getBuildingExt(name).get('priceRatio');
+    const diff = eff(name + 'PriceRatio') + eff('priceRatio') + eff('mapPriceReduction') + extraEffect;
+    return base + game.getLimitedDR(diff, base - 1);
+  }
+
+  function planHousing(ratioEffects) {
+    ratioEffects = ratioEffects || {};
     const target = S.goal.targetKittens;
+    let totalSecs = 0;
     let capacity = maxKittens();
     const extra = { hut: 0, logHouse: 0, mansion: 0 };
     const steps = [];
@@ -482,6 +494,10 @@
         if (!b || !b.unlocked) continue;
         let prices;
         try { prices = game.bld.getPrices(name, extra[name]); } catch (e) { continue; }
+        if (ratioEffects[name]) {
+          const k = Math.pow(ratioWith(name, ratioEffects[name]) / game.bld.getPriceRatio(name), b.val + extra[name]);
+          prices = prices.map((p) => ({ name: p.name, val: p.val * k }));
+        }
         // Production-seconds per kitten, ignoring what we already hold (plan-level cost).
         let secs = 0;
         for (const p of prices) {
@@ -497,6 +513,7 @@
         if (!best || perKitten < best.perKitten) best = { name, perKitten };
       }
       if (!best || !isFinite(best.perKitten)) break;
+      totalSecs += best.perKitten * HOUSING[best.name];
       extra[best.name]++;
       capacity += HOUSING[best.name];
       steps.push(best.name);
@@ -506,7 +523,7 @@
       const b = game.bld.get(name);
       counts[name] = { have: b ? b.val : 0, plan: (b ? b.val : 0) + extra[name] };
     }
-    return { counts, steps, reachable: capacity >= target, capacityPlanned: capacity };
+    return { counts, steps, reachable: capacity >= target, capacityPlanned: capacity, totalSecs };
   }
 
   // ===========================================================================
@@ -556,9 +573,39 @@
     return opts[0] || null;
   }
 
+  // Housing-cost upgrades: production-seconds saved on the path to the goal, minus the upgrade's own cost.
+  const housingGainCache = {};
+  function housingGain(up) {
+    const effects = {};
+    for (const [k, v] of Object.entries(up.effects || {})) {
+      const m = /^(hut|logHouse|mansion)PriceRatio$/.exec(k);
+      if (m) effects[m[1]] = v;
+    }
+    if (!Object.keys(effects).length || !state.plan) return null;
+    const key = up.name + '|' + kittenCount() + '|' + Math.floor(gameNow() / 60000);
+    if (housingGainCache[up.name] && housingGainCache[up.name].key === key) return housingGainCache[up.name].gain;
+    let gain = null;
+    try {
+      const withUp = planHousing(effects);
+      const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
+      const cost = prices.reduce((a, p) => { const r = ratePerSec(p.name) || perWorkerSec(p.name); return a + (r > 0 ? p.val / r : 0); }, 0);
+      if (isFinite(state.plan.totalSecs) && isFinite(withUp.totalSecs)) gain = state.plan.totalSecs - withUp.totalSecs - cost;
+    } catch (e) { gain = null; }
+    housingGainCache[up.name] = { key, gain };
+    return gain;
+  }
+  // Upgrades that unlock a paying housing upgrade inherit its priority (Reinforced Warehouses → Ironwood).
+  function unlocksPayingHousing(up) {
+    const ups = (up.unlocks && up.unlocks.upgrades) || [];
+    return ups.some((n) => { const u = game.workshop.get(n); return u && !u.researched && Object.keys(u.effects || {}).some((k) => /^(hut|logHouse|mansion)PriceRatio$/.test(k)); });
+  }
+
   // Value multiplier from an upgrade's effects (production multipliers and housing cost cuts first).
   function upgradeValue(up) {
     const keys = Object.keys(up.effects || {});
+    const hg = S.valueHousingUpgrades ? housingGain(up) : null;
+    if (hg !== null) return hg > 0 ? 6 : 0.5;
+    if (unlocksPayingHousing(up)) return 4;
     if (keys.some((k) => /PriceRatio$/.test(k) && /hut|logHouse|mansion/.test(k))) return 3;
     if (keys.some((k) => /JobRatio$|^hunterRatio$|^lumberMillRatio$|^barnRatio$|^warehouseRatio$|^craftRatio$/.test(k))) return 2;
     return 1;
@@ -1006,7 +1053,8 @@
     }
     // Research gets a fixed share of the non-farmer workers while a research-path tech is waiting
     // (otherwise slow research never becomes the target and never gets scholars).
-    if (weights.scholar !== undefined && techCandidate()) {
+    const sci = res('science');
+    if (weights.scholar !== undefined && techCandidate() && !(sci.maxValue > 0 && sci.value >= sci.maxValue * S.capTrigger)) {
       const others = Object.keys(weights).filter((n) => n !== 'scholar').reduce((a, n) => a + weights[n], 0);
       const share = Math.min(0.9, Math.max(0, S.researchShare));
       weights.scholar = Math.max(weights.scholar, others * share / (1 - share));
@@ -1027,10 +1075,20 @@
       const job = JOB_BASE[resName][0];
       const pw = perWorkerSec(resName) / tps();
       const net = perTick(resName);
-      if (pw <= 0 || net >= 0 || targets[job] === undefined) continue;
+      const r = res(resName);
+      // An empty stock hides the deficit (consumers just stop), so treat "empty and not growing" as a deficit too.
+      const starved = r && r.maxValue > 0 && r.value < r.maxValue * 0.02 && net <= 0;
+      if (pw <= 0 || (net >= 0 && !starved) || targets[job] === undefined) continue;
       const current = (getJob(job) || {}).value || 0;
+      // Exact need when starved: total building upkeep / one worker's output (no ratchet).
+      let upkeep = 0;
+      for (const bd of game.bld.buildingsData) {
+        const c = bldEffects(bd)[resName + 'PerTickCon'];
+        if (c < 0) upkeep += -c * (bd.on !== undefined ? bd.on : bd.val);
+      }
+      const need = starved ? Math.ceil(upkeep / pw) + 1 : current + Math.ceil(-net / pw);
       state.forcedJobs = Object.assign({}, state.forcedJobs);
-      state.forcedJobs[job] = Math.max(state.forcedJobs[job] || 0, current + Math.ceil(-net / pw));
+      state.forcedJobs[job] = Math.max(state.forcedJobs[job] || 0, need);
     }
     // Explorers need 1000 catpower: keep one hunter while races remain to be met.
     if (state.reserve && state.reserve.manpower >= 1000 && res('manpower').value < 1000) {
@@ -1425,6 +1483,14 @@
       state.lastRebalance = 0; // rebalance workers immediately for the new target
     }
 
+    // Waste meter: share of cycles each resource sits at its cap (production lost).
+    state.cycles = (state.cycles || 0) + 1;
+    state.capped = state.capped || {};
+    for (const n of ['catnip', 'wood', 'minerals', 'science', 'iron', 'coal', 'culture', 'faith', 'gold', 'manpower']) {
+      const r = res(n);
+      if (r && r.unlocked !== false && r.maxValue > 0 && r.value >= r.maxValue * 0.99) state.capped[n] = (state.capped[n] || 0) + 1;
+    }
+
     step('observe', observe);
     step('gather', gather);
     step('jobs', () => rebalanceJobs(m, target, false));
@@ -1646,7 +1712,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
+        dbg: { housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);

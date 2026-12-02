@@ -44,3 +44,11 @@ researchShare 0.45 (22), demandBoost 3 (22.5), investAfterSec 300 (23.5). Flat: 
 field payback, maxWaitSec 1800, policies off, religion off. → Defaults are near a local optimum; growth is limited
 STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/s (spring). Next log house
 1070 wood + 1338 minerals; four goals compete for wood. Levers must add wood or cut housing cost, not reshuffle.
+
+## Pace reference (user, 2026-12-02)
+User finished reset 1 within 3–4 real days of casual play ≈ 1.3–1.7M ticks ≈ game year 325–430 for 130 kittens.
+Our pace: ~25 kittens at year 50, ~45 at year 200 → still clearly behind. Happiness low early is expected.
+Community tier list (user upload): hut upgrades S, Geodesy S, Coal Furnace/Deep Mining/Gold Ore S, barn/warehouse
+upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the list is late game.)
+Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
+our waste meter shows we never sit at caps, so copying it wouldn't help.

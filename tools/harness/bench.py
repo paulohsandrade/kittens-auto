@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 KG = Path(__file__).resolve().parent / 'kg.py'
 
 def one(settings, a, seed):
-    cmd = [sys.executable, str(KG), '--scenario', a.scenario, '--ticks', str(a.ticks), '--json', '--seed', str(seed), '--settings', json.dumps(settings)]
+    cmd = [sys.executable, str(KG)] + (['--load', a.load] if a.load else []) + ['--scenario', a.scenario, '--ticks', str(a.ticks), '--json', '--seed', str(seed), '--settings', json.dumps(settings)]
     out = subprocess.run(cmd, capture_output=True, text=True, timeout=900).stdout.strip().splitlines()
     return json.loads(out[-1])
 
@@ -32,6 +32,7 @@ def run(name, settings, a):
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--scenario', default='fresh')
+ap.add_argument('--load', help='start every run from this save file')
 ap.add_argument('--ticks', type=int, default=40000)
 ap.add_argument('--variants', default='{"base":{}}')
 ap.add_argument('--variants-file')
