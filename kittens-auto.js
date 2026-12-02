@@ -71,12 +71,14 @@
     skipTechs: ['drama', 'biology'],
     // Run-1 research path (goal-level targets, in order). Others are researched with spare science.
     techPath: ['calendar', 'agriculture', 'mining', 'animal', 'construction', 'archery', 'math', 'civil',
-      'engineering', 'currency', 'writing', 'philosophy', 'theology', 'steel', 'astronomy', 'navigation', 'architecture'],
+      'engineering', 'currency', 'writing', 'philosophy', 'theology', 'steel', 'astronomy', 'navigation', 'architecture',
+      'archeology'],
     techWeight: 3,
     researchShare: 0.3,
     luxuryHunterMaxShare: 0.12,
     maxTradesPerCycle: 20,
-    maxStorageSteps: 15,           // a goal needing more storage buildings than this is skipped for now
+    maxStorageSteps: 15,
+    maxShips: 60,                  // ships crafted from spare plates/scaffolds while titanium is wanted (better zebra trades)           // a goal needing more storage buildings than this is skipped for now
     consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
     valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)
@@ -174,8 +176,10 @@
     const r = res(name);
     if (!r) return 0;
     const reserved = state.reserve[name] || 0;
-    // A resource about to hit its cap is never held back: it would be wasted anyway.
-    if (r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger) return r.value - Math.min(reserved, r.value * 0.5);
+    // Near the cap: if the reservation fits in storage, keep all of it (a goal priced at 98% of the cap must be
+    // able to fill up — 431k wood went to beams at year 300 this way). Only an unreachable reservation (above the
+    // cap) is relaxed, since that goal needs more storage first anyway.
+    if (r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger && reserved > r.maxValue) return r.value - r.value * 0.5;
     return r.value - reserved;
   }
   function canAffordSurplus(prices) { return prices.every((p) => spendable(p.name) >= p.val); }
@@ -224,8 +228,23 @@
   }
 
   // Income per second, counting catnip that can be refined into wood.
+  // Expected titanium per second from zebra trades (game: 15% + 0.35%/ship chance, (1.5 + 0.03×ships) × volume),
+  // limited by gold, slabs and catpower; zebras' standing −0.3 → ~70% of trades succeed.
+  function zebraTitaniumRate() {
+    const dip = game.diplomacy, z = dip && dip.get && dip.get('zebras');
+    if (!z || !z.unlocked || !dip.getGoldCost) return 0;
+    const ships = res('ship') ? res('ship').value : 0;
+    const vol = dip.getTradeVolume ? dip.getTradeVolume() : 1;
+    const goldRate = Math.max(0, perTick('gold')) * tps();
+    const slabRate = Math.max(0, perTick('minerals')) * tps() / 250 * (1 + craftRatio('slab'));
+    const mpRate = Math.max(0, perTick('manpower')) * tps();
+    const tradesPerSec = Math.min(goldRate / Math.max(1, dip.getGoldCost()), slabRate / (50 * vol), mpRate / Math.max(1, dip.getManpowerCost()));
+    return tradesPerSec * 0.7 * Math.min(1, 0.15 + 0.0035 * ships) * (1.5 + 0.03 * ships) * vol;
+  }
+
   function ratePerSec(name) {
     let rate = perTick(name) * tps();
+    if (name === 'titanium') rate += zebraTitaniumRate();
     // Hunts turn catpower into furs/ivory in bursts; count them as income.
     if (name === 'furs' || name === 'ivory') {
       rate = Math.max(0, rate); // luxury upkeep only drains furs that sit in stock; hunts can be crafted right away
@@ -1063,6 +1082,24 @@
     return best;
   }
 
+  // Titanium strategy: titanium only comes from zebras, and zebras only appear once a trade ship exists.
+  function titaniumWanted() {
+    const mansion = game.bld.get('mansion');
+    if (mansion && mansion.unlocked) return true;
+    return game.workshop.upgrades.some((u) => u.unlocked && !u.researched && (u.prices || []).some((p) => p.name === 'titanium'));
+  }
+  function shipCandidate() {
+    const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras');
+    if (!z || z.unlocked || !titaniumWanted()) return null;
+    if (res('ship') && res('ship').value >= 1) return null; // explorers will find the zebras
+    const craft = game.workshop.getCraft('ship');
+    if (!craft || !craft.unlocked) return null; // Navigation first (on the research path)
+    const prices = craft.prices.map((q) => ({ name: q.name, val: q.val }));
+    const eta = etaFor(prices);
+    const w = Number(S.housingWeight) || 1;
+    return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'meet the zebras (titanium for mansions)', tier: 2, score: (eta + 5) / w };
+  }
+
   function techCandidate() {
     for (const name of S.techPath) {
       const t = game.science.get(name);
@@ -1137,6 +1174,8 @@
     if (pc) cands.push(pc);
     const rc = religionCandidate();
     if (rc) cands.push(rc);
+    const sc = shipCandidate();
+    if (sc) cands.push(sc);
 
     // 3. Support buildings (legacy mode only; payback mode values them in the economy slot).
     for (const name of (S.economyMode === 'payback' ? [] : Object.keys(S.support))) {
@@ -1493,6 +1532,10 @@
     craftFor(target);
     if (!target || !isFinite(target.eta) || !canAfford(target.prices)) return false;
     if (target.kind === 'policy') return policies(true);
+    if (target.kind === 'craft') {
+      if (game.workshop.craft(target.name, 1)) { record('craft:' + target.name, target.prices); log(`Crafted a ${target.label} — ${target.why}`); return true; }
+      return false;
+    }
     if (target.kind === 'religion') return buyReligion(target.name);
     if (target.kind === 'upgrade') {
       if (buyResearchLike('upgrade', target.name)) { log(`Upgrade: ${target.label}`); return true; }
@@ -1509,7 +1552,18 @@
     return false;
   }
 
+  function moreShips() {
+    const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras');
+    const ship = res('ship'), c = game.workshop.getCraft('ship');
+    if (!z || !z.unlocked || !ship || !c || !c.unlocked || ship.value >= S.maxShips) return;
+    if (!wantedResources().has('titanium')) return;
+    if (c.prices.every((q) => spendable(q.name) >= q.val) && game.workshop.craft('ship', 1)) {
+      record('craft:ship', c.prices); log(`Crafted trade ship #${Math.round(ship.value)} (better zebra titanium)`);
+    }
+  }
+
   function craft(target) {
+    moreShips();
     for (const name of Object.keys(S.crafts)) {
       if (!S.crafts[name]) continue;
       const c = game.workshop.getCraft(name);
@@ -1638,7 +1692,8 @@
   function explore() {
     const dip = game.diplomacy;
     if (!dip || !dip.races || !dip.hasUnlockedRaces || !dip.hasUnlockedRaces()) return false;
-    if (!dip.races.some((r) => !r.unlocked && !r.hidden)) return false;
+    const zebrasFindable = dip.get('zebras') && !dip.get('zebras').unlocked && res('ship') && res('ship').value >= 1;
+    if (!dip.races.some((r) => !r.unlocked && !r.hidden) && !zebrasFindable) return false;
     if (spendable('manpower') < 1000) return false;
     game.resPool.addResEvent('manpower', -1000);
     const race = dip.unlockRandomRace();
@@ -1660,6 +1715,8 @@
       const r = res(name);
       if (r && r.value < need) add(name, 0);
     }
+    const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras');
+    if (wanted.has('titanium') && z && z.unlocked) { wanted.add('gold'); wanted.add('slab'); wanted.add('minerals'); }
     return wanted;
   }
 
@@ -1669,7 +1726,13 @@
     const mpCost = dip.getManpowerCost(), goldCost = dip.getGoldCost(), vol = dip.getTradeVolume();
     const wanted = wantedResources();
     let did = false;
-    for (const race of dip.races) {
+    // Titanium first: while it is wanted and the zebras are met, gold is kept for zebra trades
+    // (gold went to naga/lizard trades before). Zebras trade with all available gold; others only with the rest.
+    const z = dip.get('zebras');
+    const zebraFirst = z && z.unlocked && wanted.has('titanium');
+    const goldKeep = zebraFirst ? goldCost * 5 : 0;
+    const races = zebraFirst ? [z].concat(dip.races.filter((r) => r !== z)) : dip.races;
+    for (const race of races) {
       if (!race.unlocked || !race.buys || !race.buys.length) continue;
       const buy = race.buys[0];
       const main = (race.sells || []).filter((x) => (x.chance === undefined ? 1 : x.chance) >= 0.5 && !(x.minLevel > 0)).map((x) => x.name);
@@ -1679,7 +1742,8 @@
       const overflowing = br && br.maxValue > 0 && br.value >= br.maxValue * S.capTrigger;
       if (!useful.length && !(overflowing && main.some((n) => ['wood', 'catnip', 'iron', 'titanium', 'minerals'].includes(n)))) continue;
       const cost = buy.val * vol;
-      const amt = Math.floor(Math.min(spendable(buy.name) / cost, goldCost > 0 ? spendable('gold') / goldCost : 1e9,
+      const goldAvail = race === z && zebraFirst ? res('gold').value : spendable('gold') - goldKeep;
+      const amt = Math.floor(Math.min(spendable(buy.name) / cost, goldCost > 0 ? goldAvail / goldCost : 1e9,
         mpCost > 0 ? spendable('manpower') / mpCost : 1e9, S.maxTradesPerCycle));
       if (amt < 1) continue;
       const before = res(buy.name).value;
@@ -1753,7 +1817,8 @@
     // Save 1000 catpower for explorers while there are races left to meet (and the cap allows it).
     const dip = game.diplomacy;
     if (S.modules.trade && dip && dip.races && dip.hasUnlockedRaces && dip.hasUnlockedRaces() &&
-        dip.races.some((r) => !r.unlocked && !r.hidden) && res('manpower').maxValue >= 1000) {
+        (dip.races.some((r) => !r.unlocked && !r.hidden) || (dip.get('zebras') && !dip.get('zebras').unlocked && res('ship') && res('ship').value >= 1)) &&
+        res('manpower').maxValue >= 1000) {
       state.reserve.manpower = Math.max(state.reserve.manpower || 0, 1000);
     }
     // Keep ~2 minutes of luxury upkeep in stock (happiness), never craft it away.
