@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.8.1';
+  const VERSION = '0.8.2';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -314,12 +314,27 @@
     let modNow = SEASON_MOD[game.calendar.season] || 1;
     try { if (game.calendar.getWeatherMod) modNow = game.calendar.getWeatherMod({ name: 'catnip' }) || modNow; } catch (e) { /* keep */ }
     modNow = Math.max(modNow, 0.05);
-    // Base production (season-neutral) = (net + consumption) / current season modifier.
-    const base = Math.max(0, (perTick('catnip') + consumption) / modNow);
+    // Game formula: production = (fields × season modifier + farmers' output) × global ratios.
+    // Only the FIELDS part changes with the season; farmers work at full strength all year.
+    let para = 0;
+    try { para = game.prestige.getParagonProductionRatio() || 0; } catch (e) { /* none */ }
+    const M = (1 + eff('catnipGlobalRatio')) * (1 + eff('catnipRatio')) * (1 + eff('catnipRatioReligion')) * (1 + eff('catnipSuperRatio')) * (1 + para);
+    const fields = eff('catnipPerTickBase') * M; // season-neutral field output
     const farmer = getJob('farmer');
+    const farmers = farmer ? farmer.value : 0;
+    let jobProd = 0;
+    try { jobProd = (game.village.getResProduction() || {}).catnip || 0; } catch (e) { /* none */ }
     const happiness = game.village.happiness || 1;
-    const perFarmer = (1 + eff('catnipJobRatio')) * (1 + eff('catnipRatio')) * happiness;
-    return { kittens, demand, base, perFarmer, farmers: farmer ? farmer.value : 0, farmerUnlocked: !!(farmer && farmer.unlocked) };
+    const perFarmer = (farmers > 0 && jobProd > 0 ? jobProd / farmers : happiness) * (1 + eff('catnipJobRatio')) * M;
+    // Everything that is not fields (farmers included), from the real current income.
+    const other = perTick('catnip') + consumption - fields * modNow;
+    const base = fields + other; // legacy (season-average-ish), kept for callers that only need a rough size
+    return { kittens, demand, base, fields, other, perFarmer, farmers, farmerUnlocked: !!(farmer && farmer.unlocked) };
+  }
+
+  // Catnip production per tick in a season, with optional changes (farmers, extra field output, extra other output).
+  function prodAt(m, season, farmerDelta, extraField, extraOther) {
+    return (m.fields + (extraField || 0)) * SEASON_MOD[season] + m.other + (farmerDelta || 0) * m.perFarmer + (extraOther || 0);
   }
 
   // Simulate catnip stock until the end of the next winter. Returns the lowest stock reached.
@@ -330,7 +345,7 @@
     const fill = opts.fillToCapacity !== false; // kittens grow to max capacity on their own
     const kittens = Math.max(m.kittens, fill ? maxKittens() : m.kittens) + extraKittens;
     const cons = kittens * m.demand;
-    const base = m.base + extraBase + farmerDelta * m.perFarmer;
+    const extraOther = opts.extraOther || 0;
     const cap = (res('catnip').maxValue || Infinity) + (opts.extraCap || 0);
     let stock = res('catnip').value;
     let minStock = stock;
@@ -338,7 +353,7 @@
     let daysLeft = 100 - (game.calendar.day || 0);
     let wintersSeen = 0;
     for (let i = 0; i < 9 && wintersSeen < (season === 3 ? 2 : 1); i++) {
-      const net = base * SEASON_MOD[season] - cons;
+      const net = prodAt(m, season, farmerDelta, extraBase, extraOther) - cons;
       const ticks = daysLeft * 10;
       if (net < 0) {
         stock += net * ticks;
@@ -363,30 +378,30 @@
     if (!m.farmerUnlocked) return 0;
     const total = Math.max(m.kittens, maxKittens()) + (opts.extraKittens || 0);
     const cons = total * m.demand;
-    const baseNoFarm = Math.max(0, m.base - m.farmers * m.perFarmer);
-    const net = (f, season) => (baseNoFarm + f * m.perFarmer) * SEASON_MOD[season] - cons;
+    const net = (f, season) => prodAt(m, season, f - m.farmers) - cons;
     const cap = res('catnip').maxValue || Infinity;
     const stock = res('catnip').value;
     const season = game.calendar.season;
     const daysLeft = 100 - (game.calendar.day || 0);
-    const eps = cons * 0.02; // "slightly above 0"
-    const winterShare = Math.max(1, Math.floor(total * S.foodShareMax));
-    if (season === 3) {
-      for (let f = 0; f <= total; f++) if (stock + net(f, 3) * daysLeft * 10 >= foodMargin() || net(f, 3) >= eps) return f;
-      return total;
+    const eps = cons * 0.02; // "slightly above 0" (user's rule)
+    const minPositive = (s2) => { let f = 0; while (f < total && net(f, s2) < eps) f++; return f; };
+    let f = minPositive(season);
+    if (net(f, season) >= eps) {
+      // Positive this season. If winter can't be positive within the allowed share, fill the stock before it.
+      if (season !== 3 && minPositive(3) > Math.floor(total * S.foodShareMax)) {
+        const winterF = Math.floor(total * S.foodShareMax);
+        const stockAtWinter = (ff) => {
+          let st = stock;
+          for (let s2 = season; s2 < 3; s2++) st = Math.min(cap, st + net(ff, s2) * (s2 === season ? daysLeft : 100) * 10);
+          return st;
+        };
+        while (f < total && stockAtWinter(f) + net(winterF, 3) * 1000 < foodMargin() && stockAtWinter(f) < cap * 0.99) f++;
+      }
+      return f;
     }
-    // Lowest f that keeps this season positive.
-    let f = 0;
-    while (f < total && net(f, season) < eps) f++;
-    // Will the stock at winter start (with f until then) cover winter with at most the allowed winter share?
-    const stockAtWinter = (ff) => {
-      let st = stock;
-      for (let s2 = season; s2 < 3; s2++) st = Math.min(cap, st + net(ff, s2) * (s2 === season ? daysLeft : 100) * 10);
-      return st;
-    };
-    const winterOk = (ff) => stockAtWinter(ff) + net(winterShare, 3) * 1000 >= foodMargin();
-    while (f < total && !winterOk(f) && stockAtWinter(f) < cap * 0.99) f++;
-    return f;
+    // Can't be positive even with everyone farming: enough to last until the season ends.
+    for (let g = 0; g <= total; g++) if (stock + net(g, season) * daysLeft * 10 >= foodMargin()) return g;
+    return total;
   }
 
   // Steady-state food check used for housing decisions (independent of the current stock):
@@ -396,11 +411,11 @@
     opts = opts || {};
     const kittens = Math.max(m.kittens, maxKittens()) + (opts.extraKittens || 0);
     const farmers = m.farmerUnlocked ? Math.max(1, Math.floor(kittens * S.foodShareMax)) : 0;
-    const base = m.base + (opts.extraBase || 0) + (farmers - m.farmers) * m.perFarmer;
     const cons = kittens * m.demand;
     const cap = (res('catnip').maxValue || 0) + (opts.extraCap || 0);
-    const yearly = base * (1.5 + 1 + 1 + 0.25) * 1000 - cons * 4000;
-    const winterDeficit = Math.max(0, cons - base * SEASON_MOD[3]) * 1000;
+    const p = (s2) => prodAt(m, s2, farmers - m.farmers, opts.extraBase || 0, opts.extraOther || 0);
+    const yearly = (p(0) + p(1) + p(2) + p(3)) * 1000 - cons * 4000;
+    const winterDeficit = Math.max(0, cons - p(3)) * 1000;
     return Math.max(0, -yearly) + Math.max(0, winterDeficit - cap * (1 - S.foodMargin));
   }
 
@@ -424,8 +439,8 @@
       options.push({ name, prices, eta, score: gain / eta });
     };
     add('field', { extraBase: 0.125 * (1 + eff('catnipRatio')) });
-    add('aqueduct', { extraBase: 0.03 * m.base });
-    add('pasture', { extraBase: 0.005 * kittens * 0.85 });
+    add('aqueduct', { extraBase: 0.03 * m.fields, extraOther: 0.03 * Math.max(0, m.other) });
+    add('pasture', { extraOther: 0.005 * kittens * 0.85 });
     add('barn', { extraCap: 5000 * (1 + eff('barnRatio')) });
     options.sort((a, b) => b.score - a.score);
     return options[0] || null;
@@ -475,10 +490,10 @@
     const cons = kittens * m.demand;
     const season = game.calendar.season;
     const day = game.calendar.day || 0;
-    const winterNet = m.base * SEASON_MOD[3] - cons;
+    const winterNet = prodAt(m, 3) - cons;
     if (season === 3) return Math.max(0, -winterNet * (100 - day) * 10) + foodMargin();
     let gain = 0;
-    for (let s = season; s < 3; s++) gain += (m.base * SEASON_MOD[s] - cons) * (s === season ? 100 - day : 100) * 10;
+    for (let s = season; s < 3; s++) gain += (prodAt(m, s) - cons) * (s === season ? 100 - day : 100) * 10;
     const need = Math.max(0, -winterNet * 1000);
     return Math.min(res('catnip').maxValue || Infinity, Math.max(0, need - gain) + foodMargin());
   }
@@ -1204,8 +1219,7 @@
       }
       state.safetySeason = game.calendar.season;
       farmersWanted = Math.max(farmersWanted, Math.min(total, state.safetyFarmers || 0));
-      // Hysteresis: release at most one farmer per rebalance.
-      if (farmersWanted < m.farmers - 1) farmersWanted = m.farmers - 1;
+      // (moves per rebalance are limited elsewhere, so surplus farmers are released gradually)
     }
     // Boost jobs for every goal-level candidate (next house, next tech, food), not only the chosen target.
     // Focus: the chosen target's missing resources get the big boost, other goal candidates a small one.
@@ -1346,7 +1360,8 @@
     const offBy = (j) => (targets[j] || 0) - (counts[j] || 0);
     const outside = (j) => j === 'farmer' || Math.abs(offBy(j)) >= Math.max(S.jobDeadband, Math.ceil((targets[j] || 0) * 0.1));
     while (moves-- > 0) {
-      const u = under().filter(outside);
+      const overBand = Object.keys(counts).some((j) => (counts[j] || 0) - (targets[j] || 0) >= (j === 'farmer' ? 1 : Math.max(S.jobDeadband, Math.ceil((targets[j] || 0) * 0.1))));
+      const u = under().filter((j) => outside(j) || overBand);
       if (!u.length) break;
       const to = farmerShort > 0 && (counts.farmer || 0) < targets.farmer ? 'farmer' : u[0];
       const over = Object.keys(counts).filter((j) => j !== to && !received.has(j) && (counts[j] || 0) > (targets[j] || 0)).sort((a, b) => (counts[b] - (targets[b] || 0)) - (counts[a] - (targets[a] || 0)));

@@ -52,3 +52,9 @@ Community tier list (user upload): hut upgrades S, Geodesy S, Coal Furnace/Deep 
 upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the list is late game.)
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
+
+## Catnip formula (verified in game.js calcResourcePerTick, 2026-12-02)
+perTick = (catnipPerTickBase [fields] × weatherMod [season ± weather]) + job production × (1 + catnipJobRatio)
+then × (1+GlobalRatio)(1+Ratio)(1+RatioReligion)(1+SuperRatio)(1+paragon)(1+pollution) + autoprod.
+Season/weather only touch FIELDS. Farmers are full strength in winter. (Earlier notes saying "farmers ×0.25 in
+winter" were wrong.)

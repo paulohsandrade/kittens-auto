@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.2 — 2026-12-02 (user report: 13 farmers with +37/s catnip in winter)
+- Food model fixed to the game's formula (game.calcResourcePerTick): production = (fields × season modifier +
+  job output) × global ratios — the season modifier applies ONLY to fields; farmers work at full strength all year.
+  Old model treated farmers as ×0.25 in winter → asked for ~4× too many winter farmers.
+- Farmers = fewest that keep income ≥ +2% of consumption in the current season (user's rule), all year; the
+  "fill the stock before winter" step only when winter can't be positive within the allowed share.
+- Fix deadlock: farmer release was limited to −1 per rebalance and the deadband only moved kittens to jobs short
+  by ≥ 2 → surplus farmers never moved. Now surplus jobs can always release (≤ 2 moves per rebalance).
+- Test (y50 save with 15 farmers): spring 15 → 2–0, winter 8 with income ≈ −3/s (flat stock 12.6k), spring → 0.
+- Bench: y50 4 seeds 26.0 (best so far); y100 4 seeds 43.5 (0.8.1: 48.5, seed spread 40–54) — to investigate.
+
 ## 0.8.1 — 2026-12-02
 - Resource value by need: each resource's worth = goals' unmet need in seconds of income relative to the
   bottleneck (floor `usefulFloor` 0.4; full resources 0.05). Stops overvaluing plentiful resources (mines).
