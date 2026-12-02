@@ -37,3 +37,10 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - zebraRelationsAppeasement: titanium trades. fascism: log houses −50% AND per-kitten unhappiness set to 0.
 - sustainability (+5 happiness), openWoodlands (+12.5% wood/minerals) later.
 - Culture has NO income until amphitheatres/temples/chapels exist; amphitheatre needs parchment → furs → hunters.
+
+## Tuning sweep (fresh, 200k ticks, 2 seeds) — 2026-12-02 morning
+Base 26 kittens. No knob beat it; most within ±2 (seed noise). Worse: foodMargin 0 (21), supportShareMax 0.4 (22.5),
+researchShare 0.45 (22), demandBoost 3 (22.5), investAfterSec 300 (23.5). Flat: housing/tech/upgrade weights,
+field payback, maxWaitSec 1800, policies off, religion off. → Defaults are near a local optimum; growth is limited
+STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/s (spring). Next log house
+1070 wood + 1338 minerals; four goals compete for wood. Levers must add wood or cut housing cost, not reshuffle.

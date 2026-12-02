@@ -35,6 +35,7 @@
       upgrades: true,  // workshop upgrades (surplus only)
       surplus: true,   // buy other buildings with resources about to hit their cap
       policies: true,
+      trade: true,     // explore for races, trade for what goals need
       reset: true,     // follows "Reset automation" (none by default)
       hunt: true,
       praise: true,
@@ -67,7 +68,8 @@
       'engineering', 'currency', 'writing', 'philosophy', 'theology', 'steel', 'astronomy', 'navigation', 'architecture'],
     techWeight: 3,
     researchShare: 0.3,
-    luxuryHunterMaxShare: 0.12,    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
+    luxuryHunterMaxShare: 0.12,
+    maxTradesPerCycle: 20,    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
     upgradeWeight: 3,              // workshop upgrades are goal-level targets (production multipliers pay back fast)
     skipUpgrades: [],
     // Policies (permanent for the run). Order = priority; conflicting ones are never both bought.
@@ -1030,6 +1032,11 @@
       state.forcedJobs = Object.assign({}, state.forcedJobs);
       state.forcedJobs[job] = Math.max(state.forcedJobs[job] || 0, current + Math.ceil(-net / pw));
     }
+    // Explorers need 1000 catpower: keep one hunter while races remain to be met.
+    if (state.reserve && state.reserve.manpower >= 1000 && res('manpower').value < 1000) {
+      state.forcedJobs = Object.assign({}, state.forcedJobs);
+      state.forcedJobs.hunter = Math.max(state.forcedJobs.hunter || 0, 1);
+    }
     // Forced workers: a goal needs a resource that only this job produces.
     for (const [job, n] of Object.entries(state.forcedJobs || {})) {
       if (targets[job] === undefined && !(getJob(job) && getJob(job).unlocked)) continue;
@@ -1282,13 +1289,79 @@
     return false;
   }
 
+  // ---------------------------------------------------------------------------
+  // Trade: explore for races; trade when a goal needs what a race sells, or what it buys would overflow.
+  // Pays only with spare resources (the reserve system protects what goals are saving).
+  // ---------------------------------------------------------------------------
+  function explore() {
+    const dip = game.diplomacy;
+    if (!dip || !dip.races || !dip.hasUnlockedRaces || !dip.hasUnlockedRaces()) return false;
+    if (!dip.races.some((r) => !r.unlocked && !r.hidden)) return false;
+    if (spendable('manpower') < 1000) return false;
+    game.resPool.addResEvent('manpower', -1000);
+    const race = dip.unlockRandomRace();
+    if (!race) { game.resPool.addResEvent('manpower', 1000); return false; }
+    record('explore', [{ name: 'manpower', val: 1000 }]);
+    log(`Explorers met the ${race.title || race.name}`);
+    return true;
+  }
+
+  // Resources goals still lack, including the inputs of crafted ones (beam → wood, plate → iron…).
+  function wantedResources() {
+    const wanted = new Set();
+    const add = (name, depth) => {
+      wanted.add(name);
+      const c = CRAFTED.has(name) && depth < 3 ? game.workshop.getCraft(name) : null;
+      if (c) c.prices.forEach((q) => add(q.name, depth + 1));
+    };
+    for (const [name, need] of Object.entries(state.goalNeeds || {})) {
+      const r = res(name);
+      if (r && r.value < need) add(name, 0);
+    }
+    return wanted;
+  }
+
+  function trade() {
+    const dip = game.diplomacy;
+    if (!dip || !dip.races || !dip.tradeMultiple) return false;
+    const mpCost = dip.getManpowerCost(), goldCost = dip.getGoldCost(), vol = dip.getTradeVolume();
+    const wanted = wantedResources();
+    let did = false;
+    for (const race of dip.races) {
+      if (!race.unlocked || !race.buys || !race.buys.length) continue;
+      const buy = race.buys[0];
+      const main = (race.sells || []).filter((x) => (x.chance === undefined ? 1 : x.chance) >= 0.5 && !(x.minLevel > 0)).map((x) => x.name);
+      if (race.name === 'zebras') main.push('titanium');
+      const useful = main.filter((n) => wanted.has(n));
+      const br = res(buy.name);
+      const overflowing = br && br.maxValue > 0 && br.value >= br.maxValue * S.capTrigger;
+      if (!useful.length && !(overflowing && main.some((n) => ['wood', 'catnip', 'iron', 'titanium', 'minerals'].includes(n)))) continue;
+      const cost = buy.val * vol;
+      const amt = Math.floor(Math.min(spendable(buy.name) / cost, goldCost > 0 ? spendable('gold') / goldCost : 1e9,
+        mpCost > 0 ? spendable('manpower') / mpCost : 1e9, S.maxTradesPerCycle));
+      if (amt < 1) continue;
+      const before = res(buy.name).value;
+      dip.tradeMultiple(race, amt);
+      if (res(buy.name).value >= before) continue; // trade did not happen
+      record('trade:' + race.name, [{ name: buy.name, val: cost * amt }, { name: 'gold', val: goldCost * amt }, { name: 'manpower', val: mpCost * amt }]);
+      log(`Traded ${amt}× with ${race.title || race.name} (${buy.name} → ${(useful.length ? useful : main).join('/')})`);
+      did = true;
+    }
+    return did;
+  }
+
   function hunt() {
     const mp = res('manpower');
     if (!mp || mp.maxValue <= 0 || !getJob('hunter') || !getJob('hunter').unlocked) return;
     const needFurs = (state.forcedJobs && state.forcedJobs.hunter) ||
       (state.goalCands || []).some((c) => missingJobs(c.prices).has('hunter')) || (res('furs').value <= 0 && (state.jobTargets || {}).hunter > 0);
-    if (mp.value < 100 || (mp.value < mp.maxValue * S.capTrigger && !needFurs)) return;
-    game.village.huntAll();
+    if (spendable('manpower') < 100 || (mp.value < mp.maxValue * S.capTrigger && !needFurs)) return;
+    // Hunt only with spare catpower (explorers may have 1000 reserved).
+    const cost = Math.max(1, 100 - eff('huntCatpowerDiscount'));
+    const all = Math.floor(mp.value / cost), want = Math.floor(spendable('manpower') / cost);
+    if (want < 1 || all < 1) return;
+    if (want >= all || !game.village.huntFraction) game.village.huntAll();
+    else game.village.huntFraction(all / want);
     log('Sent hunters');
   }
 
@@ -1335,6 +1408,12 @@
     const reserveFor = (c) => { if (c && isFinite(c.eta)) for (const p of c.prices) state.reserve[p.name] = Math.max(state.reserve[p.name] || 0, p.val); };
     reserveFor(target);
     (state.goalCands || []).forEach(reserveFor);
+    // Save 1000 catpower for explorers while there are races left to meet (and the cap allows it).
+    const dip = game.diplomacy;
+    if (S.modules.trade && dip && dip.races && dip.hasUnlockedRaces && dip.hasUnlockedRaces() &&
+        dip.races.some((r) => !r.unlocked && !r.hidden) && res('manpower').maxValue >= 1000) {
+      state.reserve.manpower = Math.max(state.reserve.manpower || 0, 1000);
+    }
     // Keep ~2 minutes of luxury upkeep in stock (happiness), never craft it away.
     const keep = kittenCount() * 0.01 * tps() * 120;
     state.reserve.furs = Math.max(state.reserve.furs || 0, keep);
@@ -1358,6 +1437,8 @@
     changed = step('research', research) || changed;
     changed = step('upgrades', upgrades) || changed;
     changed = step('policies', policies) || changed;
+    changed = step('trade', explore) || changed;
+    changed = step('trade', trade) || changed;
     changed = step('reset', resetModule) || changed;
     changed = step('surplus', surplus) || changed;
     step('hunt', hunt);

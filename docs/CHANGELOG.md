@@ -1,5 +1,13 @@
 # Changelog
 
+## dev (unreleased)
+- Trade module: explorers (1000 catpower reserved while races remain; one hunter kept for it), trades when goals
+  need what a race sells (incl. crafted inputs) or the race's wanted resource would overflow; spare resources only.
+- Hunting uses only spare catpower (huntFraction).
+- Tuning sweep tool: tools/harness/variants/sweep.json. Findings in NOTES ("Tuning sweep").
+- Result: fresh run meets only sharks by year 50 (catpower cap < 1000 until mid-game); from y100 save +50y:
+  lizards met, 3 trades (gold-limited: 15/trade, income ~0.004/tick), 37 kittens (≈ 0.5.0).
+
 ## 0.5.0 — 2026-12-02 (overnight)
 - Stage 3: religion upgrades as goal targets (user's order; Stained Glass/Basilica off unless toggled), praise saves
   faith for the next visible upgrade, Transcend → Adore → Praise routine (keeps praise bonus ≥ 10% after
