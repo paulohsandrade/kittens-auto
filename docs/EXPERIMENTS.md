@@ -12,6 +12,7 @@ Kitten Scientists studied: generic "build when every price resource ≥ trigger 
 our waste meter shows we never sit at caps, so copying it wouldn't help.
 
 ## Results by version (fresh unless noted; "y50" = 200k ticks)
+- 2026-12-02 gate baseline (0.9.0+tooling, PC): fresh y50 avg 27.5 (4 seeds), y200 save +50y avg 62.0 (start 42), 0 deaths.
 - 0.9.0: fresh y50 27 (all seeds equal). Long run (PC, 2 seeds): y100 48/47, y200 68/69, y300 68/73, y400 73/77,
   3–5 mansions. From y200 save +50y: 64 (prev 56).
 - 0.8.3: long run y100 42/49, y200 56/63, y400 67/70 after stall fixes.

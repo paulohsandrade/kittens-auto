@@ -4,7 +4,7 @@
 1. Commit + push to `dev`. 2. Device shell: `R=$HOME/mnt/kittens-sim/kittens-auto-git/tools/runner;`
    `bash $R/run.sh pull "git pull --ff-only" 60 1`. 3. Put all variants in ONE bench job:
    `bash $R/run.sh NAME "python tools/harness/bench.py --ticks 200000 --seeds 4 --variants '{...}'" 170 N`
-   (if it prints STILL RUNNING: `bash $R/wait.sh NAME 170 N` in the next step).
+   (names get a time suffix; if it prints STILL RUNNING, run the printed wait.sh command next step).
 4. Log one entry in docs/EXPERIMENTS.md (date, version, command, result, conclusion). Commit.
 
 ## Release (dev → main)
