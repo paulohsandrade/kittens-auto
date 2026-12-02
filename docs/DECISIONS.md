@@ -1,0 +1,50 @@
+# Decisions log
+
+Why things are the way they are. Add a dated line when a decision is made or reversed. Never silently undo one.
+
+## User decisions (binding unless the user changes them)
+- 2026-12-01 Goal of run 1: 130 kittens (≥ 60 paragon → Engineering, Golden Ratio, Diplomacy at end of run 2).
+  Hardcoded goals for now.
+- 2026-12-01 Reset automation: none (default) / religion only / full.
+- 2026-12-01 Stained Glass & Basilica: skipped by default, toggle to buy.
+- 2026-12-01 Policies: reason from the run's goal (incl. what each blocks/unlocks); fallback Monstrous Advice.
+- 2026-12-01 Pollution: support both on and off.
+- 2026-12-01 Bootstrap: gather + fields + refine until woodcutters out-produce refining; no winter gating there.
+- 2026-12-01 Food forecast runs on events (new kittens, capacity, season…), plus a cheap per-cycle safety net.
+- 2026-12-02 Food: farmers = minimum that keeps catnip income slightly above 0. Keep catnip reserves full;
+  no catnip refining after the start.
+- 2026-12-02 Consumers (smelters etc.) are switched OFF when their output isn't needed, never sold.
+  Wood and minerals are precious early; consumers must be justified.
+- 2026-12-02 Workers must not jump around (min stay, deadband, smoothing).
+- 2026-12-02 Zebras are THE titanium source in run 1; more ships = better zebra trades.
+- 2026-12-02 Project workflow: backlog as a markdown file; agents used sparingly (Pro plan, credits are expensive).
+- Push freely to `dev`; merge to `main` only after the quality gate passes. The user tests in-game and resets often.
+
+## User's religion guide (run 1)
+1. Buy religion upgrades as they unlock (skip Stained Glass/Basilica by default). No faith reset yet.
+2. Buy Transcendence at 125k faith; then Solar Chant, Golden Spire, Sun Altar first.
+3. At reset: transcend if praise bonus allows (first time: keep ~10%, ~15% for two), adore (faith reset), then reset.
+Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore gives +1% vs auto on reset.
+
+## Policy plan (run 1, reasoned from game data)
+- tradition (not liberty): manuscripts 20 parchment/300 culture (theology, astronomy, temples need them).
+- monarchy: leader effects ×1.95; republic would block fascism.
+- diplomacy: −5 catpower per trade (zebra titanium for mansions).
+- stoicism (NOT epicureanism): luxury demand −50% → half the hunters to keep furs/ivory; epicureanism is only +1 per luxury.
+- clearCutting: +30% wood (housing bottleneck); costs 2% happiness and 5% pollution.
+- mysticism: +5% faith/culture (religion goals); culturalExchange: +5% culture (policies cost culture).
+- zebraRelationsAppeasement: titanium trades. fascism: log houses −50% AND per-kitten unhappiness set to 0.
+- sustainability (+5 happiness), openWoodlands (+12.5% wood/minerals) later.
+- Culture has NO income until amphitheatres/temples/chapels exist; amphitheatre needs parchment → furs → hunters.
+
+## Model decisions
+- Housing gate uses a steady-state food check (yearly balance + winter deficit fits storage, with max farmer share),
+  NOT the stock forecast (that one blocked housing forever right after winter).
+- Stock forecast (through end of next winter) only sets farmer counts.
+- Targets by tier: urgent food → goal (next house / its food or storage, path tech, workshop upgrade) → support.
+  Support may jump ahead only if the goal is > maxWaitSec away AND costs < supportShareMax of shared resources.
+- Reserve resources for every reachable goal-level candidate, not only the current target.
+- 2026-12-02 Season affects only fields (farmers full strength all year) — earlier model was wrong.
+- 2026-12-02 Job boosts only for each goal's bottleneck resource.
+- 2026-12-02 Storage chosen by total cost; goals needing > maxStorageSteps storage buildings are skipped.
+- 2026-12-02 Gold kept for zebra trades first.

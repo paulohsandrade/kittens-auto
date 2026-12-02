@@ -167,10 +167,12 @@ def main():
             page.evaluate('() => { const g = window.gamePage; delete g.save; g.save(); }')
             Path(a.save_out).write_text(page.evaluate('(k) => localStorage.getItem(k)', SAVE_KEY))
         logs = page.evaluate('window.kgAuto ? window.kgAuto.logLines.slice(0, %d) : []' % a.log)
+        final['scriptVersion'] = page.evaluate('window.kgAuto ? window.kgAuto.VERSION : null')
         evald = page.evaluate('() => { const game = window.gamePage; return JSON.stringify(' + a.eval + '); }') if a.eval else None
         browser.close()
 
     if a.json:
+        final['errors'] = errors[:5]
         print(json.dumps(final)); return
     def line(s):
         b = ' '.join(f'{k}:{v}' for k, v in s['bld'].items())

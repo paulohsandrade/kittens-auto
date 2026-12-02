@@ -1,6 +1,6 @@
 # Handover — Kittens Auto
 
-Read this first in a new session. Keep it short and current.
+How to set up and run things. Rules are in CLAUDE.md; what to do next is in BACKLOG.md.
 
 ## Layout
 - `loader.user.js` — tiny Tampermonkey script; loads `kittens-auto.js` from `main` on every page load.
@@ -8,6 +8,7 @@ Read this first in a new session. Keep it short and current.
 - `tools/harness/kg.py` — runs the REAL game (clone of nuclear-unicorn/kittensgame at `../nuclear-unicorn/kittensgame`)
   headless in Chromium, fast-forwarding `game.tick()` (≈4000 ticks/s). `--eval` prints any JS expression at the end.
 - `tools/harness/bench.py` — compare settings variants, one line each (runs in parallel).
+- `tools/harness/gate.py` — quality gate before releases (baselines in baselines.json).
 - `tools/harness/ledger.sh [ticks] [resource]` — where a resource was spent (script's spending ledger).
 - `tools/harness/scenarios/*.js` — starting states (only `fresh` so far).
 
@@ -31,18 +32,5 @@ Chrome: `/usr/bin/google-chrome`; Python Playwright is installed. No npm/pip ins
   tools/runner if setup wasn't run there). MSYS2 python has no pip.
 - i5-10400F (12 threads): 8 seeds × 200k ticks in ~96 s.
 
-## User decisions (2026-12-01)
-- Goal run 1: 130 kittens (≥60 paragon), religion steps per user's guide (see docs/NOTES.md).
-- Reset automation modes: none (default) / religion only / full.
-- Stained Glass & Basilica: skip by default, toggle to buy.
-- Policies: reason about the run's goal (incl. what each blocks/unlocks); fallback Monstrous Advice.
-- Pollution: support both on and off.
-- Bootstrap: gather + fields + refine until woodcutters out-produce refining; no winter forecast gating there.
-- Forecast runs on events (kittens, capacity, season, food/storage buildings, upgrades/techs), plus a cheap per-cycle safety net.
-- Push freely to `dev`; merge to `main` only when tested. User tests in-game themselves and resets often.
-
 ## Status
-See docs/CHANGELOG.md. Released 0.5.0 (stages 1–3 done). Saves for fast tests: tools/harness/saves/y100.txt, y150.txt
-(`kg.py --load …`). Next ideas: overall speed (kittens grow slowly: ~26 at year 50, ~37 at year 150), gold income
-(geologists/Geodesy) for religion upgrades, mansions path (titanium via zebra trade — no trade module yet!),
-festivals, a 'when to reset' estimate in the panel.
+Released 0.9.0 on main; dev = main + tooling. Next work: docs/BACKLOG.md "Now".
