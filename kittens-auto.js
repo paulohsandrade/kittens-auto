@@ -34,6 +34,7 @@
       research: true,  // research affordable techs (surplus science only)
       upgrades: true,  // workshop upgrades (surplus only)
       surplus: true,   // buy other buildings with resources about to hit their cap
+      policies: true,
       hunt: true,
       praise: true,
     },
@@ -59,6 +60,12 @@
     luxuryHunterMaxShare: 0.12,    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
     upgradeWeight: 3,              // workshop upgrades are goal-level targets (production multipliers pay back fast)
     skipUpgrades: [],
+    // Policies (permanent for the run). Order = priority; conflicting ones are never both bought.
+    // Reasons are in docs/NOTES.md ("Policy plan").
+    policyWeight: 3,
+    policyMode: 'auto',            // 'auto' | 'off'
+    policyPlan: ['tradition', 'monarchy', 'diplomacy', 'stoicism', 'clearCutting', 'mysticism', 'culturalExchange',
+      'zebraRelationsAppeasement', 'fascism', 'sustainability', 'openWoodlands'],
     bootstrapFieldPayback: 120,    // bootstrap: buy a field while it pays for itself within this many seconds
     // Support buildings the executor may choose as targets. Weight > 1 = more important.
     support: {
@@ -181,6 +188,13 @@
   // Income per second, counting catnip that can be refined into wood.
   function ratePerSec(name) {
     let rate = perTick(name) * tps();
+    // Hunts turn catpower into furs/ivory in bursts; count them as income.
+    if (name === 'furs' || name === 'ivory') {
+      rate = Math.max(0, rate); // luxury upkeep only drains furs that sit in stock; hunts can be crafted right away
+      const hr = eff('hunterRatio');
+      const cp = Math.max(0, perTick('manpower')) * tps();
+      rate += name === 'furs' ? cp * (0.40 + 0.325 * hr) : cp * (0.45 + 0.02 * hr) * (0.25 + 0.2 * hr);
+    }
     if (name === 'wood') rate += Math.max(0, perTick('catnip') * tps()) / 100 * (1 + craftRatio('wood'));
     return rate;
   }
@@ -470,8 +484,17 @@
   // Executor: choose one target
   // ===========================================================================
   // A building whose upkeep would eat more than half of a resource's current income is not affordable to run.
+  // Effects of a building, including staged buildings (library, amphitheatre, pasture, aqueduct, warehouse).
+  function bldEffects(b) {
+    if (b.stages && b.stages.length) {
+      const st = b.stages[b.stage || 0];
+      if (st && st.effects) return st.effects;
+    }
+    return b.effects || {};
+  }
+
   function upkeepTooHigh(b) {
-    const effects = b.effects || {};
+    const effects = bldEffects(b);
     for (const key of Object.keys(effects)) {
       if (!key.endsWith('PerTickCon') || !(effects[key] < 0)) continue;
       const resName = key.slice(0, -'PerTickCon'.length);
@@ -495,7 +518,7 @@
     const opts = [];
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name]) continue;
-      const effects = b.effects || {};
+      const effects = bldEffects(b);
       if (!((effects[resName + 'Max'] || 0) > 0)) continue;
       const c = candidate('storage', b.name, 3, `raise ${resName} storage`);
       if (c && !c.block) opts.push(c);
@@ -524,6 +547,88 @@
       if (!best || c.score < best.score) best = c;
     }
     return best;
+  }
+
+  // Cheapest unlocked building that produces resName (e.g. amphitheatre for culture).
+  function producerFor(resName) {
+    const opts = [];
+    for (const b of game.bld.buildingsData) {
+      if (!b.unlocked || HOUSING[b.name]) continue;
+      const effects = bldEffects(b);
+      if (!((effects[resName + 'PerTickBase'] || 0) > 0 || (effects[resName + 'PerTick'] || 0) > 0)) continue;
+      const c = candidate('producer', b.name, 3, `produce ${resName}`);
+      if (c && !c.block && isFinite(c.eta)) opts.push(c);
+    }
+    opts.sort((a, b) => a.eta - b.eta);
+    return opts[0] || null;
+  }
+  // The base resource behind these prices (following crafts) that nothing produces right now.
+  function missingSource(prices, depth) {
+    depth = depth || 0;
+    for (const p of prices) {
+      const r = res(p.name);
+      if (!r || r.value >= p.val) continue;
+      if (CRAFTED.has(p.name)) {
+        const craft = game.workshop.getCraft(p.name);
+        if (craft && craft.unlocked && depth < 3) {
+          const m = missingSource(craft.prices.map((q) => ({ name: q.name, val: q.val * 1e9 })), depth + 1);
+          if (m) return m;
+        }
+        continue;
+      }
+      if (ratePerSec(p.name) <= 0) return p.name;
+    }
+    return null;
+  }
+  // Best producer building for resName: skips circular ones (their inputs need resName itself),
+  // prefers the soonest affordable, then the one whose missing inputs can be resolved.
+  function anyProducer(resName) {
+    let best = null;
+    for (const b of game.bld.buildingsData) {
+      if (!b.unlocked || HOUSING[b.name]) continue;
+      const effects = bldEffects(b);
+      if (!((effects[resName + 'PerTickBase'] || 0) > 0)) continue;
+      const prices = game.bld.getPrices(b.name);
+      const inner = missingSource(prices);
+      if (inner === resName) continue;
+      const eta = etaFor(prices);
+      const score = isFinite(eta) ? eta : 1e9 + prices.reduce((a, p) => a + p.val, 0);
+      if (!best || score < best.score) best = { name: b.name, prices, score };
+    }
+    return best;
+  }
+  // Resolve a missing source: a job to staff, or a producer building (whose own inputs are resolved too).
+  function resolveSource(src, forced, depth) {
+    depth = depth || 0;
+    const job = RES_TO_JOB[src];
+    if (job && getJob(job) && getJob(job).unlocked) { forced[job] = Math.max(forced[job] || 0, 2); return null; }
+    const prod = anyProducer(src);
+    if (!prod) return null;
+    const inner = missingSource(prod.prices);
+    if (inner && depth < 3) resolveSource(inner, forced, depth + 1);
+    return candidate('producer', prod.name, 3, `produce ${src}`);
+  }
+
+  function nextPolicy() {
+    if (S.policyMode !== 'auto' || !game.science.getPolicy) return null;
+    for (const name of S.policyPlan) {
+      const p = game.science.getPolicy(name);
+      if (!p || !p.unlocked || p.researched || p.blocked) continue;
+      if ((p.blocks || []).some((b) => { const q = game.science.getPolicy(b); return q && q.researched; })) continue;
+      return p;
+    }
+    return null;
+  }
+
+  function policyCandidate() {
+    const p = nextPolicy();
+    if (!p) return null;
+    let prices = p.prices;
+    try { const Cls = resolveClass(['classes.ui.PolicyBtnController']); prices = new Cls(game).fetchModel({ id: p.name }).prices || prices; } catch (e) { /* keep */ }
+    const block = storageBlock(prices);
+    const eta = block ? Infinity : etaFor(prices);
+    const w = Number(S.policyWeight) || 1;
+    return { kind: 'policy', name: p.name, label: p.label || p.name, prices, eta, block, weight: w, why: 'policy plan', tier: 2, score: (eta + 5) / w };
   }
 
   function techCandidate() {
@@ -577,6 +682,8 @@
     if (tc) cands.push(tc);
     const uc = upgradeCandidate();
     if (uc) cands.push(uc);
+    const pc = policyCandidate();
+    if (pc) cands.push(pc);
 
     // 3. Support buildings.
     for (const name of Object.keys(S.support)) {
@@ -589,9 +696,22 @@
       if (c) { c.tier = 3; cands.push(c); }
     }
 
-    // Storage-blocked candidates get a storage building in their place.
+    // Storage-blocked candidates get a storage building in their place; candidates with a resource
+    // nobody produces get a producer building and/or forced workers (state.forcedJobs).
     const final = [];
+    const forced = {};
     for (const c of cands) {
+      const noSource = !c.block && !isFinite(c.eta) ? missingSource(c.prices) : null;
+      if (noSource) {
+        let pr = resolveSource(noSource, forced);
+        if (pr && pr.block) {
+          const st = storageFor(pr.block);
+          if (st) st.why = `${pr.label} (for ${noSource}) needs more ${pr.block} storage`;
+          pr = st;
+        }
+        if (pr) { if (!pr.why.includes('storage')) pr.why = `${c.label} needs ${noSource} income`; pr.weight = c.weight; pr.tier = c.tier; pr.score = (pr.eta + 5) / pr.weight; final.push(pr); }
+        continue;
+      }
       if (c.block) {
         const st = storageFor(c.block);
         if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; final.push(st); }
@@ -601,6 +721,7 @@
     const best = final[0] || null;
     // Support buildings may jump ahead only while the goal target is far away.
     state.goalCands = final.filter((c) => c.tier <= 2);
+    state.forcedJobs = forced;
     const cheapNextTo = (c, goal) => c.prices.every((p) => {
       const g = goal.prices.find((q) => q.name === p.name);
       return !g || p.val <= g.val * S.supportShareMax;
@@ -691,6 +812,16 @@
       raw.forEach((x) => { targets[x.n] = Math.floor(x.v); used += targets[x.n]; });
       raw.sort((a, b) => (b.v % 1) - (a.v % 1));
       for (let i = 0; used < rest && i < raw.length; i++, used++) targets[raw[i].n]++;
+    }
+    // Forced workers: a goal needs a resource that only this job produces.
+    for (const [job, n] of Object.entries(state.forcedJobs || {})) {
+      if (targets[job] === undefined && !(getJob(job) && getJob(job).unlocked)) continue;
+      let move = n - (targets[job] || 0);
+      while (move-- > 0) {
+        const donor = Object.keys(targets).filter((j) => j !== 'farmer' && j !== job && targets[j] > 0).sort((a, b) => targets[b] - targets[a])[0];
+        if (!donor) break;
+        targets[donor]--; targets[job] = (targets[job] || 0) + 1;
+      }
     }
     // Luxury hunters: enough catpower to keep furs (and usually ivory) in stock, if it is cheap enough.
     const hunter = getJob('hunter');
@@ -805,8 +936,29 @@
     }
   }
 
+  // Craft exactly the crafted items the target is missing, when their inputs are in stock.
+  function craftFor(target, depth) {
+    depth = depth || 0;
+    if (!target || depth > 2) return;
+    for (const p of target.prices) {
+      if (!CRAFTED.has(p.name)) continue;
+      const r = res(p.name);
+      const missing = p.val - (r ? r.value : 0);
+      if (missing <= 0) continue;
+      const c = game.workshop.getCraft(p.name);
+      if (!c || !c.unlocked) continue;
+      const units = Math.ceil(missing / (1 + craftRatio(p.name)));
+      const inputs = c.prices.map((q) => ({ name: q.name, val: q.val * units }));
+      craftFor({ prices: inputs }, depth + 1); // e.g. compendium needs manuscripts first
+      if (!canAfford(inputs)) continue;
+      if (game.workshop.craft(p.name, units)) { record('craft:' + p.name, inputs); log(`Crafted ${units} ${p.name} for ${target.label || 'target'}`); }
+    }
+  }
+
   function executeTarget(target) {
+    craftFor(target);
     if (!target || !isFinite(target.eta) || !canAfford(target.prices)) return false;
+    if (target.kind === 'policy') return policies();
     if (target.kind === 'upgrade') {
       if (buyResearchLike('upgrade', target.name)) { log(`Upgrade: ${target.label}`); return true; }
       return false;
@@ -873,10 +1025,45 @@
     return bought;
   }
 
+  const POLICY_WHY = {
+    tradition: 'cheaper manuscripts (theology/astronomy/temples)', monarchy: 'leader ×1.95, keeps fascism open',
+    diplomacy: 'cheaper trades (zebra titanium for mansions)', stoicism: 'halves luxury use → furs/ivory affordable',
+    clearCutting: '+30% wood (the housing bottleneck)', mysticism: '+5% faith/culture (religion goals)',
+    culturalExchange: '+5% culture (policies cost culture)', zebraRelationsAppeasement: 'better zebra trades (titanium)',
+    fascism: 'log houses −50% and no per-kitten unhappiness', sustainability: '+5% happiness, less pollution',
+    openWoodlands: '+12.5% wood and minerals',
+  };
+
+  function policies() {
+    if (S.policyMode !== 'auto') return false;
+    const Cls = resolveClass(['classes.ui.PolicyBtnController']);
+    if (!Cls || !game.science.getPolicy) return false;
+    for (const name of S.policyPlan) {
+      const p = game.science.getPolicy(name);
+      if (!p || !p.unlocked || p.researched || p.blocked) continue;
+      if ((p.blocks || []).some((b) => { const q = game.science.getPolicy(b); return q && q.researched; })) continue;
+      try {
+        const ctrl = new Cls(game);
+        const model = ctrl.fetchModel({ id: name });
+        const prices = model.prices || p.prices;
+        if (!canAffordSurplus(prices)) continue;
+        ctrl.buyItem(model, { boughtByQueue: true });
+        if (p.researched) {
+          record('policy:' + name, prices);
+          log(`Policy: ${p.label || name} — ${POLICY_WHY[name] || 'policy plan'}`);
+          return true;
+        }
+      } catch (e) { console.warn('[KG Auto] policy failed', name, e); }
+    }
+    return false;
+  }
+
   function hunt() {
     const mp = res('manpower');
-    if (!mp || mp.maxValue <= 0 || mp.value < mp.maxValue * S.capTrigger) return;
-    if (!getJob('hunter') || !getJob('hunter').unlocked) return;
+    if (!mp || mp.maxValue <= 0 || !getJob('hunter') || !getJob('hunter').unlocked) return;
+    const needFurs = (state.forcedJobs && state.forcedJobs.hunter) ||
+      (state.goalCands || []).some((c) => missingJobs(c.prices).has('hunter')) || (res('furs').value <= 0 && (state.jobTargets || {}).hunter > 0);
+    if (mp.value < 100 || (mp.value < mp.maxValue * S.capTrigger && !needFurs)) return;
     game.village.huntAll();
     log('Sent hunters');
   }
@@ -934,6 +1121,7 @@
     step('craft', () => craft(target));
     changed = step('research', research) || changed;
     changed = step('upgrades', upgrades) || changed;
+    changed = step('policies', policies) || changed;
     changed = step('surplus', surplus) || changed;
     step('hunt', hunt);
     step('praise', praise);
@@ -1091,6 +1279,10 @@
       checkbox('Buy Stained Glass', () => S.religion.buyStainedGlass, (v) => { S.religion.buyStainedGlass = v; }),
       checkbox('Buy Basilica', () => S.religion.buyBasilica, (v) => { S.religion.buyBasilica = v; }),
     ];
+    const policyRows = [
+      el('div', { className: 'kga-note', textContent: 'Bought in this order when unlocked and affordable with spare resources. Permanent for the run.' }),
+      select('Policies', [['auto', 'Automatic (plan below)'], ['off', 'Off (choose yourself)']], () => S.policyMode, (v) => { S.policyMode = v; }),
+    ].concat(S.policyPlan.map((n) => el('div', { className: 'kga-note', textContent: `${n}: ${POLICY_WHY[n] || ''}` })));
 
     const diagBtn = el('button', { textContent: 'Run diagnostics' });
     diagBtn.addEventListener('click', diagnostics);
@@ -1106,6 +1298,7 @@
       section('Support buildings (targets)', support),
       section('Surplus buildings', surplusRows),
       section('Crafts', crafts),
+      section('Policies', policyRows),
       section('Reset & religion', resetRows),
       el('div', {}, [diagBtn, resetBtn]),
       logBox,
@@ -1127,7 +1320,8 @@
       game = g;
       buildPanel();
       restartTimer();
-      window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing };
+      window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
+        dbg: { anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);

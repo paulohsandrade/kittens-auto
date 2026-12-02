@@ -1,5 +1,15 @@
 # Changelog
 
+## dev (unreleased)
+- Policies module + policy plan (auto/off), reasoned for run 1 (see NOTES "Policy plan"); policies are goal-level targets.
+- Producer substitution: a goal whose resource has no income gets a producer building (non-circular, soonest)
+  and/or forced workers (e.g. Tradition → culture → amphitheatre → parchment → furs → 2 hunters).
+- Craft toward the target (`craftFor`): exactly the missing crafted items when inputs are in stock.
+- Hunting counts as fur/ivory income; hunts when a goal needs furs; staged-building effects read correctly.
+- Debug hook `kgAuto.dbg` (planner internals).
+- 200k ticks: 24 kittens (seed noise vs 0.4.0's 26). 400k ticks (year 100): 34 kittens, 2 policies, 0 deaths.
+  Open issue: minerals at 0 while wood piles up at year 100 (log houses need both).
+
 ## 0.4.0 — 2026-12-02 (overnight)
 - Headless harness on the real game source (`tools/harness`), benchmark and ledger tools.
 - Game-time clock (throttles work in fast-forward / background tabs); `window.kgAuto` debug hook; `KGA_MANUAL` mode.

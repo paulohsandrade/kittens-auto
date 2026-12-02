@@ -26,3 +26,14 @@
 2. Buy Transcendence at 125k faith; then Solar Chant, Golden Spire, Sun Altar first.
 3. At reset: transcend if praise bonus allows (first time: keep ~10%, ~15% for two), adore (faith reset), then reset.
 Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore gives +1% vs auto on reset.
+
+## Policy plan (run 1, reasoned from game data — differs from Monstrous Advice where numbers say so)
+- tradition (not liberty): manuscripts 20 parchment/300 culture (theology, astronomy, temples need them).
+- monarchy: leader effects ×1.95; republic would block fascism.
+- diplomacy: −5 catpower per trade (zebra titanium for mansions).
+- stoicism (NOT epicureanism): luxury demand −50% → half the hunters to keep furs/ivory; epicureanism is only +1 per luxury.
+- clearCutting: +30% wood (housing bottleneck); costs 2% happiness and 5% pollution.
+- mysticism: +5% faith/culture (religion goals); culturalExchange: +5% culture (policies cost culture).
+- zebraRelationsAppeasement: titanium trades. fascism: log houses −50% AND per-kitten unhappiness set to 0.
+- sustainability (+5 happiness), openWoodlands (+12.5% wood/minerals) later.
+- Culture has NO income until amphitheatres/temples/chapels exist; amphitheatre needs parchment → furs → hunters.
