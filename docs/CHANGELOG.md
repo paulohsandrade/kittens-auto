@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — 2026-12-02 (morning, user idea)
+- Switchable consumers (smelters, and any building with upkeep + automatic products): run only as many as goals
+  need. Off when no goal needs the products (iron/gold/coal/titanium, incl. via plates/steel) or they are full;
+  while goals need wood/minerals, they may burn at most `consumerBudget` (50%) of that income.
+- Smelters no longer built by habit (support/spare lists); only via production investment when a goal lacks iron.
+  Producer/investment logic now recognizes automatic producers (PerTickAutoprod), not only base producers.
+- Bench: fresh 4 seeds 25.2 (unchanged); from y150 +50y: 49.5 (0.6.0: 44.5, 0.5.0: 40), happiness 1.27.
+
 ## 0.6.0 — 2026-12-02 (morning)
 - Housing upgrades valued by plan savings: re-plans the path to the goal with the upgrade's price ratio (game's
   diminishing returns included), gain = production-seconds saved − upgrade cost. Paying ones get top priority,

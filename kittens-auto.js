@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.6.0';
+  const VERSION = '0.7.0';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -36,6 +36,7 @@
       surplus: true,   // buy other buildings with resources about to hit their cap
       policies: true,
       trade: true,     // explore for races, trade for what goals need
+      switch: true,    // run smelters etc. only when goals need their products
       reset: true,     // follows "Reset automation" (none by default)
       hunt: true,
       praise: true,
@@ -69,7 +70,8 @@
     techWeight: 3,
     researchShare: 0.3,
     luxuryHunterMaxShare: 0.12,
-    maxTradesPerCycle: 20,    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
+    maxTradesPerCycle: 20,
+    consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
     upgradeWeight: 3,
     valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)              // workshop upgrades are goal-level targets (production multipliers pay back fast)
     skipUpgrades: [],
@@ -82,12 +84,12 @@
     bootstrapFieldPayback: 120,    // bootstrap: buy a field while it pays for itself within this many seconds
     // Support buildings the executor may choose as targets. Weight > 1 = more important.
     support: {
-      workshop: 1.2, library: 0.8, academy: 0.3, mine: 0.8, lumberMill: 0.6, smelter: 0.5,
+      workshop: 1.2, library: 0.8, academy: 0.3, mine: 0.8, lumberMill: 0.6, smelter: 0,
       barn: 0.4, warehouse: 0.4, temple: 0.5, tradepost: 0.4, amphitheatre: 0.5, observatory: 0.4,
     },
     // Max counts for surplus buying (-1 = unlimited, 0 = never). Housing and food are planner-only.
     surplusMax: {
-      library: -1, academy: -1, mine: -1, workshop: -1, smelter: -1, lumberMill: -1, barn: -1,
+      library: -1, academy: -1, mine: -1, workshop: -1, smelter: 0, lumberMill: -1, barn: -1,
       warehouse: -1, tradepost: -1, amphitheatre: -1, temple: -1, unicornPasture: -1, observatory: -1,
       chapel: -1, harbor: -1, quarry: -1,
     },
@@ -631,7 +633,7 @@
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name]) continue;
       const effects = bldEffects(b);
-      if (!((effects[resName + 'PerTickBase'] || 0) > 0 || (effects[resName + 'PerTick'] || 0) > 0)) continue;
+      if (!((effects[resName + 'PerTickBase'] || 0) > 0 || (effects[resName + 'PerTick'] || 0) > 0 || (effects[resName + 'PerTickAutoprod'] || 0) > 0)) continue;
       const c = candidate('producer', b.name, 3, `produce ${resName}`);
       if (c && !c.block && isFinite(c.eta)) opts.push(c);
     }
@@ -663,7 +665,7 @@
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name]) continue;
       const effects = bldEffects(b);
-      if (!((effects[resName + 'PerTickBase'] || 0) > 0)) continue;
+      if (!((effects[resName + 'PerTickBase'] || 0) > 0 || (effects[resName + 'PerTickAutoprod'] || 0) > 0)) continue;
       const prices = game.bld.getPrices(b.name);
       const inner = missingSource(prices);
       if (inner === resName && ratePerSec(resName) <= 0) continue; // circular only matters with zero income
@@ -833,7 +835,7 @@
   }
   function addedRate(b, resName) {
     const e = bldEffects(b);
-    const base = (e[resName + 'PerTickBase'] || 0) * tps() * (1 + eff(resName + 'Ratio'));
+    const base = ((e[resName + 'PerTickBase'] || 0) + (e[resName + 'PerTickAutoprod'] || 0)) * tps() * (1 + eff(resName + 'Ratio'));
     const ratio = (e[resName + 'Ratio'] || 0) * Math.max(0, perTick(resName)) * tps();
     return base + ratio;
   }
@@ -1348,6 +1350,44 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Switchable consumers (smelters…): run only as many as current goals need, within a wood/mineral budget.
+  // ---------------------------------------------------------------------------
+  function switchConsumers() {
+    const wanted = wantedResources();
+    if (S.modules.trade && game.diplomacy && game.diplomacy.races && game.diplomacy.races.some((r) => r.unlocked)) wanted.add('gold');
+    let changed = false;
+    for (const b of game.bld.buildingsData) {
+      if (!b.val || b.togglableOnOff || b.stages) continue;
+      const e = bldEffects(b);
+      const cons = Object.keys(e).filter((k) => k.endsWith('PerTickCon') && e[k] < 0).map((k) => ({ res: k.slice(0, -10), per: -e[k] }));
+      const prods = Object.keys(e).filter((k) => k.endsWith('PerTickAutoprod') && e[k] > 0).map((k) => k.slice(0, -15));
+      if (!cons.length || !prods.length) continue;
+      // Is any product needed (and not already full)?
+      const needed = prods.some((p) => { const r = res(p); return wanted.has(p) && !(r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger); });
+      let want = needed ? b.val : 0;
+      for (const c of cons) {
+        const r = res(c.res);
+        if (!r) continue;
+        const gross = perTick(c.res) + c.per * b.on; // income before these buildings
+        const share = wanted.has(c.res) ? S.consumerBudget : 1;
+        want = Math.min(want, Math.max(0, Math.floor(gross * share / c.per)));
+      }
+      if (want === b.on) continue;
+      try {
+        const Cls = resolveClass(['classes.ui.btn.BuildingBtnModernController', 'com.nuclearunicorn.game.ui.BuildingBtnModernController']);
+        const ctrl = new Cls(game);
+        const model = ctrl.fetchModel({ building: b.name, key: b.name });
+        if (want > b.on) ctrl.on(model, want - b.on); else ctrl.off(model, b.on - want);
+        changed = true;
+        state.lastSwitch = state.lastSwitch || {};
+        if (state.lastSwitch[b.name] !== want) log(`${b.label || b.name}: ${want}/${b.val} running (${needed ? 'goals need ' + prods.filter((p) => wanted.has(p)).join('/') : 'nothing needs ' + prods.join('/')})`);
+        state.lastSwitch[b.name] = want;
+      } catch (e) { console.warn('[KG Auto] switch failed', b.name, e); }
+    }
+    return changed;
+  }
+
+  // ---------------------------------------------------------------------------
   // Trade: explore for races; trade when a goal needs what a race sells, or what it buys would overflow.
   // Pays only with spare resources (the reserve system protects what goals are saving).
   // ---------------------------------------------------------------------------
@@ -1494,6 +1534,7 @@
     step('observe', observe);
     step('gather', gather);
     step('jobs', () => rebalanceJobs(m, target, false));
+    if (gameNow() - (state.lastSwitchAt || -1e12) > S.rebalanceEverySec * 1000) { state.lastSwitchAt = gameNow(); step('switch', switchConsumers); }
     step('refine', () => refine(m, target));
     if (S.modules.planner) changed = step('planner', () => executeTarget(target)) || changed;
     // Also craft toward the other goal candidates, with spare inputs only.
@@ -1712,7 +1753,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
+        dbg: { wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);
