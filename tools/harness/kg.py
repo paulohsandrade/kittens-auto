@@ -107,6 +107,7 @@ def main():
     ap.add_argument('--no-script', action='store_true')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--save-out', help='write the game save to this file at the end')
+    ap.add_argument('--export-out', help='write an in-game Import string (base64) to this file at the end')
     ap.add_argument('--load', help='boot from a save file written by --save-out (scenario still applies after)')
     ap.add_argument('--settings', default='{}', help='JSON merged into script settings')
     ap.add_argument('--json', action='store_true', help='print final snapshot as JSON only')
@@ -128,6 +129,8 @@ def main():
         boot(page, a.scenario, not a.no_script, json.loads(a.settings))
         res = page.evaluate(RUN_JS, {'ticks': a.ticks, 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
         final = page.evaluate('window.__kgSnapshot()')
+        if a.export_out:
+            Path(a.export_out).write_text(page.evaluate('() => { const g = window.gamePage; delete g.save; return g.compressLZData(JSON.stringify(g.save())); }'))
         if a.save_out:
             page.evaluate('() => { const g = window.gamePage; delete g.save; g.save(); }')
             Path(a.save_out).write_text(page.evaluate('(k) => localStorage.getItem(k)', SAVE_KEY))

@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.7.0';
+  const VERSION = '0.8.0';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -56,9 +56,13 @@
     foodShareMax: 0.5,             // max share of kittens that may be farmers before we prefer food buildings
     foodMargin: 0.05,              // keep at least this share of catnip storage through winter
     rebalanceEverySec: 10,
+    minStaySec: 200,               // a kitten keeps its job at least this long (one season) unless food needs it
+    jobDeadband: 2,                // move non-farmers only when a job is off target by at least this (or 10%)
     baseJobWeights: { woodcutter: 2, miner: 1, scholar: 1, hunter: 0.5, priest: 0.5, geologist: 0.5 },
     demandBoost: 6,
-    sideBoost: 1,                  // smaller boost for the other goal-level candidates
+    sideBoost: 1,
+    economyMode: 'payback',        // 'payback' (worker-time economy) | 'legacy' (old housing plan + support weights)
+    paybackMaxSec: 14400,          // investments must pay back within this many game seconds                  // smaller boost for the other goal-level candidates
     housingWeight: 4,              // tie-break weight of the next planned house
     maxWaitSec: 300,
     investAfterSec: 900,           // consider production investments for goals further away than this
@@ -350,15 +354,38 @@
 
   function foodMargin() { return Math.max(50, (res('catnip').maxValue || 0) * S.foodMargin); }
 
-  // Smallest farmer count that keeps the forecast safe (given optional extra kittens / base production).
+  // Farmers, per season (user's rule): the fewest farmers that keep catnip income slightly above 0.
+  // Winter can't be positive early on, so the stock carries it: before winter, enough farmers that the
+  // stock at winter start covers the winter shortfall; in winter, enough to last until spring.
   function farmersNeeded(m, opts) {
     opts = opts || {};
     if (!m.farmerUnlocked) return 0;
     const total = Math.max(m.kittens, maxKittens()) + (opts.extraKittens || 0);
-    for (let f = 0; f <= total; f++) {
-      if (forecastMinStock(m, Object.assign({}, opts, { farmerDelta: f - m.farmers })) >= foodMargin()) return f;
+    const cons = total * m.demand;
+    const baseNoFarm = Math.max(0, m.base - m.farmers * m.perFarmer);
+    const net = (f, season) => (baseNoFarm + f * m.perFarmer) * SEASON_MOD[season] - cons;
+    const cap = res('catnip').maxValue || Infinity;
+    const stock = res('catnip').value;
+    const season = game.calendar.season;
+    const daysLeft = 100 - (game.calendar.day || 0);
+    const eps = cons * 0.02; // "slightly above 0"
+    const winterShare = Math.max(1, Math.floor(total * S.foodShareMax));
+    if (season === 3) {
+      for (let f = 0; f <= total; f++) if (stock + net(f, 3) * daysLeft * 10 >= foodMargin() || net(f, 3) >= eps) return f;
+      return total;
     }
-    return Infinity;
+    // Lowest f that keeps this season positive.
+    let f = 0;
+    while (f < total && net(f, season) < eps) f++;
+    // Will the stock at winter start (with f until then) cover winter with at most the allowed winter share?
+    const stockAtWinter = (ff) => {
+      let st = stock;
+      for (let s2 = season; s2 < 3; s2++) st = Math.min(cap, st + net(ff, s2) * (s2 === season ? daysLeft : 100) * 10);
+      return st;
+    };
+    const winterOk = (ff) => stockAtWinter(ff) + net(winterShare, 3) * 1000 >= foodMargin();
+    while (f < total && !winterOk(f) && stockAtWinter(f) < cap * 0.99) f++;
+    return f;
   }
 
   // Steady-state food check used for housing decisions (independent of the current stock):
@@ -526,6 +553,100 @@
       counts[name] = { have: b ? b.val : 0, plan: (b ? b.val : 0) + extra[name] };
     }
     return { counts, steps, reachable: capacity >= target, capacityPlanned: capacity, totalSecs };
+  }
+
+  // ===========================================================================
+  // Economy in kitten work-time (worker-seconds). Cost = worker-seconds to produce a price;
+  // value of a building = worker-seconds it saves per second; payback = cost / value.
+  // ===========================================================================
+  function wsRate(name) {
+    if (name === 'catnip') {
+      const f = getJob('farmer');
+      if (!f || !f.unlocked) return 0;
+      return (1 + eff('catnipJobRatio')) * (1 + eff('catnipRatio')) * (game.village.happiness || 1) * tps() * 0.94;
+    }
+    return perWorkerSec(name);
+  }
+  // Worker-seconds to produce these prices (crafted → inputs; non-job resources → seconds at current income).
+  function costWS(prices, depth) {
+    depth = depth || 0;
+    let total = 0;
+    for (const p of prices) {
+      if (CRAFTED.has(p.name) && depth < 3) {
+        const c = game.workshop.getCraft(p.name);
+        if (c) { total += costWS(c.prices.map((q) => ({ name: q.name, val: q.val * p.val / (1 + craftRatio(p.name)) })), depth + 1); continue; }
+      }
+      const w = wsRate(p.name);
+      if (w > 0) { total += p.val / w; continue; }
+      const r = ratePerSec(p.name);
+      total += r > 0 ? p.val / r : Infinity;
+    }
+    return total;
+  }
+  function usefulness(name, wanted) {
+    const r = res(name);
+    if (r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger) return 0.2;
+    return wanted.has(name) ? 1 : 0.6;
+  }
+  // Average crafted-input flow in worker-seconds per second (for workshops).
+  function craftFlowWS() {
+    let ws = 0;
+    for (const [k, v] of Object.entries(state.spent || {})) {
+      if (!k.startsWith('craft:') || k === 'craft:wood') continue;
+      ws += costWS(Object.entries(v).map(([n, val]) => ({ name: n, val })));
+    }
+    const secs = Math.max(600, gameNow() / 1000);
+    return isFinite(ws) ? ws / secs : 0;
+  }
+  function valueWS(b, wanted) {
+    const e = bldEffects(b);
+    let v = 0;
+    for (const name of ['wood', 'minerals', 'science', 'catnip']) {
+      const w = wsRate(name);
+      if (!(w > 0)) continue;
+      const u = usefulness(name, wanted);
+      const ratio = e[name + 'Ratio'] || 0;
+      if (ratio > 0) {
+        const income = name === 'catnip' ? Math.max(0, perTick('catnip') + kittenCount() * 0.85) * tps() : Math.max(0, perTick(name)) * tps();
+        v += ratio * income / w * u;
+      }
+      const base = (e[name + 'PerTickBase'] || 0) + (e[name + 'PerTickAutoprod'] || 0);
+      if (base > 0) v += base * tps() * (1 + eff(name + 'Ratio')) / w * u;
+      const con = e[name + 'PerTickCon'] || 0;
+      if (con < 0) v += con * tps() / w;
+    }
+    if ((e.catnipDemandRatio || 0) < 0 && wsRate('catnip') > 0) v += -e.catnipDemandRatio * kittenCount() * 0.85 * tps() / wsRate('catnip');
+    if ((e.craftRatio || 0) > 0) v += e.craftRatio / (1 + eff('craftRatio')) * craftFlowWS();
+    return v;
+  }
+  // Payback of one more kitten of housing: cost per kitten / (worker gained − farmer-time to feed it).
+  function housingPayback(name) {
+    const b = game.bld.get(name);
+    if (!b || !b.unlocked) return null;
+    const prices = game.bld.getPrices(name);
+    const feed = wsRate('catnip') > 0 ? 0.85 * tps() / wsRate('catnip') : 0;
+    const gain = Math.max(0.05, (game.village.happiness || 1) - feed);
+    const perKitten = costWS(prices) / HOUSING[name];
+    return { name, prices, payback: perKitten / gain, perKitten };
+  }
+  function economyOptions() {
+    const wanted = wantedResources();
+    const opts = [];
+    for (const name of Object.keys(HOUSING)) {
+      const h = housingPayback(name);
+      if (h && isFinite(h.payback)) opts.push({ kind: 'housing', name, payback: h.payback, why: `+${HOUSING[name]} kittens, ${Math.round(h.perKitten)} worker-s per kitten` });
+    }
+    for (const b of game.bld.buildingsData) {
+      if (!b.unlocked || HOUSING[b.name] || upkeepTooHigh(b)) continue;
+      const v = valueWS(b, wanted);
+      if (!(v > 0)) continue;
+      const cost = costWS(game.bld.getPrices(b.name));
+      const pb = cost / v;
+      if (isFinite(pb) && pb <= S.paybackMaxSec) opts.push({ kind: 'invest', name: b.name, payback: pb, why: `pays back in ${fmtTime(pb)}` });
+    }
+    opts.sort((a, b) => a.payback - b.payback);
+    state.economy = opts.slice(0, 6);
+    return opts;
   }
 
   // ===========================================================================
@@ -906,8 +1027,22 @@
       }
     }
 
-    // 2. Housing: the next unit in the plan, if food allows it.
-    if (plan && plan.steps.length) {
+    // 2. Economy slot (payback mode): the best-paying house or production building.
+    if (S.economyMode === 'payback') {
+      const best = economyOptions()[0];
+      if (best) {
+        const isHouse = best.kind === 'housing';
+        if (!isHouse || boot || fcSafe(m, HOUSING[best.name])) {
+          const c = candidate(best.kind, best.name, Number(S.housingWeight) || 1, best.why);
+          if (c) { c.tier = 2; cands.push(c); }
+        } else {
+          const fb = fcBest(m, HOUSING[best.name]);
+          if (fb) { const c = candidate('food', fb.name, 2, `food needed before more ${best.name}s`); if (c) { c.tier = 2; cands.push(c); } }
+        }
+      }
+    }
+    // 2 (legacy). Housing: the next unit in the plan, if food allows it.
+    if (S.economyMode !== 'payback' && plan && plan.steps.length) {
       const next = plan.steps[0];
       if (boot || fcSafe(m, HOUSING[next])) {
         const c = candidate('housing', next, Number(S.housingWeight) || 1, `+${HOUSING[next]} kittens (goal ${S.goal.targetKittens})`);
@@ -931,8 +1066,8 @@
     const rc = religionCandidate();
     if (rc) cands.push(rc);
 
-    // 3. Support buildings.
-    for (const name of Object.keys(S.support)) {
+    // 3. Support buildings (legacy mode only; payback mode values them in the economy slot).
+    for (const name of (S.economyMode === 'payback' ? [] : Object.keys(S.support))) {
       const w = Number(S.support[name]) || 0;
       if (w <= 0) continue;
       const max = S.surplusMax[name];
@@ -972,6 +1107,11 @@
       if (c.tier === 3 && c.prices.some((p) => !BASIC.has(p.name) && goalNeeds[p.name] > 0)) final.splice(i, 1);
     }
     state.goalNeeds = goalNeeds;
+    // Everything goals need, including goals that can't be afforded yet because a source is missing
+    // (e.g. Iron Axe with no iron income) — used to decide which producers should run.
+    const allNeeds = Object.assign({}, goalNeeds);
+    for (const c of cands) if (c.tier <= 2) for (const p of c.prices) allNeeds[p.name] = Math.max(allNeeds[p.name] || 0, p.val);
+    state.goalNeedsAll = allNeeds;
     final.sort((a, b) => (a.tier - b.tier) || (a.score - b.score));
     let best = final[0] || null;
     // If the chosen goal is far away, investing in its bottleneck may be faster overall.
@@ -1061,6 +1201,13 @@
       const share = Math.min(0.9, Math.max(0, S.researchShare));
       weights.scholar = Math.max(weights.scholar, others * share / (1 - share));
     }
+    // Smooth the weights so a target change doesn't swing the whole workforce at once.
+    state.wEma = state.wEma || {};
+    for (const n of Object.keys(weights)) {
+      const prev = state.wEma[n];
+      weights[n] = prev === undefined ? weights[n] : prev * 0.8 + weights[n] * 0.2;
+      state.wEma[n] = weights[n];
+    }
     const rest = Math.max(0, total - farmersWanted);
     const sumW = Object.values(weights).reduce((a, b) => a + b, 0);
     const targets = { farmer: farmersWanted };
@@ -1133,15 +1280,21 @@
     return counts;
   }
 
-  function moveKitten(from, to) {
+  function moveKitten(from, to, urgent) {
     if (from) {
-      const kitten = game.village.sim.kittens.find((k) => k.job === from);
+      const now = gameNow();
+      const pool = game.village.sim.kittens.filter((k) => k.job === from);
+      const settled = pool.filter((k) => !(k.__kgaMoved > 0) || now - k.__kgaMoved >= S.minStaySec * 1000);
+      const kitten = (settled.length ? settled : urgent ? pool : [])[0];
       if (!kitten) return false;
       game.village.unassignJob(kitten);
     }
     const job = getJob(to);
     if (!job) return false;
     game.village.assignJob(job, 1);
+    // Stamp the kitten that just got the job (assignJob picks a free kitten).
+    const k = game.village.sim.kittens.find((x) => x.job === to && !(x.__kgaMoved > 0)) || game.village.sim.kittens.filter((x) => x.job === to).slice(-1)[0];
+    if (k) k.__kgaMoved = gameNow();
     return true;
   }
 
@@ -1165,13 +1318,15 @@
     state.lastRebalance = now;
     let moves = farmerShort > 0 ? Math.min(5, farmerShort) : 2;
     const received = new Set();
+    const offBy = (j) => (targets[j] || 0) - (counts[j] || 0);
+    const outside = (j) => j === 'farmer' || Math.abs(offBy(j)) >= Math.max(S.jobDeadband, Math.ceil((targets[j] || 0) * 0.1));
     while (moves-- > 0) {
-      const u = under();
+      const u = under().filter(outside);
       if (!u.length) break;
       const to = farmerShort > 0 && (counts.farmer || 0) < targets.farmer ? 'farmer' : u[0];
       const over = Object.keys(counts).filter((j) => j !== to && !received.has(j) && (counts[j] || 0) > (targets[j] || 0)).sort((a, b) => (counts[b] - (targets[b] || 0)) - (counts[a] - (targets[a] || 0)));
       if (!over.length) break;
-      if (!moveKitten(over[0], to)) break;
+      if (!moveKitten(over[0], to, to === 'farmer')) break;
       counts[over[0]]--; counts[to] = (counts[to] || 0) + 1; received.add(to);
       log(`Jobs: ${over[0]} → ${to}`);
     }
@@ -1200,9 +1355,10 @@
     if (!woodCraft || !woodCraft.unlocked) return;
     const boot = isBootstrap();
     const wantsWood = !!target && target.prices.some((p) => p.name === 'wood' || p.name === 'beam');
-    const overflowing = catnip.maxValue > 0 && catnip.value >= catnip.maxValue * S.capTrigger;
-    // Catnip becomes wood when the target needs wood (any phase) or when it would overflow anyway.
-    if (!wantsWood && !overflowing) return;
+    const overflowing = catnip.maxValue > 0 && catnip.value >= catnip.maxValue * 0.99;
+    // Bootstrap: catnip becomes wood for the first huts. Afterwards only catnip that is literally full
+    // (it would be lost) — a full catnip stock is what carries the village through winter (user's rule).
+    if (!(boot && wantsWood) && !overflowing) return;
     const perUnit = 1 + craftRatio('wood');
     const woodPrice = target && target.prices.find((p) => p.name === 'wood');
     const room = wood.maxValue > 0 ? wood.maxValue - wood.value : Infinity;
@@ -1210,8 +1366,8 @@
     woodNeed = Math.min(woodNeed, room);
     if (!(woodNeed > 0)) return;
     const reserve = winterReserve(m);
-    let spare = catnip.value - reserve;
-    if (overflowing) spare = Math.max(spare, catnip.value - catnip.maxValue * S.capTrigger * 0.9);
+    let spare = boot ? catnip.value - reserve : 0;
+    if (overflowing) spare = Math.max(spare, catnip.value - catnip.maxValue * 0.97);
     const units = Math.min(Math.floor(spare / 100), Math.ceil(woodNeed / perUnit));
     if (units >= 1 && game.workshop.craft('wood', units)) {
       record('craft:wood', [{ name: 'catnip', val: units * 100 }]);
@@ -1412,7 +1568,7 @@
       const c = CRAFTED.has(name) && depth < 3 ? game.workshop.getCraft(name) : null;
       if (c) c.prices.forEach((q) => add(q.name, depth + 1));
     };
-    for (const [name, need] of Object.entries(state.goalNeeds || {})) {
+    for (const [name, need] of Object.entries(state.goalNeedsAll || state.goalNeeds || {})) {
       const r = res(name);
       if (r && r.value < need) add(name, 0);
     }
@@ -1520,7 +1676,7 @@
     if (key !== state.lastTargetKey) {
       state.lastTargetKey = key;
       if (target) log(`Target: ${target.label} (${target.why}), ETA ${fmtTime(target.eta)}`);
-      state.lastRebalance = 0; // rebalance workers immediately for the new target
+      // (no immediate rebalance on target change: workers move on the normal schedule)
     }
 
     // Waste meter: share of cycles each resource sits at its cap (production lost).
@@ -1640,6 +1796,7 @@
       lines.push(`Housing plan: ${h || '—'}${onlyHuts ? ' (only huts unlocked — plan will change with Construction)' : p.reachable ? '' : ' (not reachable yet)'}`);
       lines.push(`Next housing: ${p.steps.slice(0, 6).join(' → ') || '—'}`);
     }
+    if (state.economy && state.economy.length) lines.push('Best paybacks: ' + state.economy.slice(0, 4).map((o) => `${o.name} ${fmtTime(o.payback)}`).join(', '));
     const t = state.target;
     lines.push(t ? `Target: ${t.label} — ${t.why}\n  ETA ${fmtTime(t.eta)} | ${t.prices.map((x) => `${x.name} ${fmt(res(x.name).value)}/${fmt(x.val)}`).join(', ')}` : 'Target: —');
     if (m) {
@@ -1753,7 +1910,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
+        dbg: { economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);

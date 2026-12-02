@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 — 2026-12-02 (user's economy review)
+- Fix: goals waiting on a missing source (Iron Axe with no iron income) now count as wanted → smelters run
+  (before: built "for iron" but kept switched off).
+- Food, user's rule: per season, the fewest farmers that keep catnip income slightly above 0; winter is carried by
+  the stock (before winter: enough farmers that the stock at winter start covers winter; in winter: enough to last).
+  Farmers at year 50: 15 → 2–5.
+- Refining after the bootstrap only for catnip that is literally full (a full stock carries winter).
+- Worker stability: minimum stay of one season per kitten (except food), deadband (≥2 or 10%), smoothed weights,
+  no instant rebalance on target change.
+- Economy in kitten work-time (`economyMode: 'payback'`): cost = worker-seconds; value of production buildings =
+  worker-seconds saved per second (ratio/base/autoprod, aqueduct, pasture, workshop via craft flow, minus upkeep);
+  new kitten = +1 worker − farmer-time to feed it. The best payback (≤ 4 h) is the goal-level economy candidate,
+  replacing the old housing plan pick and fixed support weights (legacy mode kept for comparison).
+- Bench: fresh y50 4 seeds 25.0 (legacy 21.0); y100 2 seeds 49.0 (legacy 40.5; 0.4.0 ≈ 34); from y150 +50y 52.5.
+  Wood income at y50: 5.69/s (was 0.54).
+
 ## 0.7.0 — 2026-12-02 (morning, user idea)
 - Switchable consumers (smelters, and any building with upkeep + automatic products): run only as many as goals
   need. Off when no goal needs the products (iron/gold/coal/titanium, incl. via plates/steel) or they are full;
