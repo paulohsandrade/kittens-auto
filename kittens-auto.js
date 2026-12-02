@@ -89,6 +89,8 @@
     policyMode: 'auto',            // 'auto' | 'off'
     policyPlan: ['tradition', 'monarchy', 'diplomacy', 'stoicism', 'clearCutting', 'mysticism', 'culturalExchange',
       'zebraRelationsAppeasement', 'fascism', 'sustainability', 'openWoodlands'],
+    feedFromSurplus: true,
+    potentialSources: true,        // housing priced even before its resource has income (log houses before mines)         // housing payback: surplus catnip feeds new kittens for free
     bootstrapFieldPayback: 120,    // bootstrap: buy a field while it pays for itself within this many seconds
     // Support buildings the executor may choose as targets. Weight > 1 = more important.
     support: {
@@ -221,9 +223,17 @@
   }
   // Output of one extra worker for a job-produced resource (per second, approximate).
   const JOB_BASE = { wood: ['woodcutter', 0.018], minerals: ['miner', 0.05], science: ['scholar', 0.035], manpower: ['hunter', 0.06], faith: ['priest', 0.0015] };
-  function perWorkerSec(name) {
+  // potential: also count a job that is still locked but whose unlocking building can be built now
+  // (miners before the first mine) — used to price housing whose resource has no income yet.
+  const JOB_UNLOCK = { miner: 'mine' };
+  function perWorkerSec(name, potential) {
     const jb = JOB_BASE[name];
-    if (!jb || !getJob(jb[0]) || !getJob(jb[0]).unlocked) return 0;
+    const j = jb && getJob(jb[0]);
+    if (!j) return 0;
+    if (!j.unlocked) {
+      const ub = potential && JOB_UNLOCK[jb[0]] && game.bld.get(JOB_UNLOCK[jb[0]]);
+      if (!ub || !ub.unlocked) return 0;
+    }
     return jb[1] * (1 + eff(name + 'JobRatio')) * (1 + eff(name + 'Ratio')) * (game.village.happiness || 1) * tps();
   }
 
@@ -595,24 +605,24 @@
   // Economy in kitten work-time (worker-seconds). Cost = worker-seconds to produce a price;
   // value of a building = worker-seconds it saves per second; payback = cost / value.
   // ===========================================================================
-  function wsRate(name) {
+  function wsRate(name, potential) {
     if (name === 'catnip') {
       const f = getJob('farmer');
       if (!f || !f.unlocked) return 0;
       return (1 + eff('catnipJobRatio')) * (1 + eff('catnipRatio')) * (game.village.happiness || 1) * tps() * 0.94;
     }
-    return perWorkerSec(name);
+    return perWorkerSec(name, potential);
   }
   // Worker-seconds to produce these prices (crafted → inputs; non-job resources → seconds at current income).
-  function costWS(prices, depth) {
+  function costWS(prices, depth, potential) {
     depth = depth || 0;
     let total = 0;
     for (const p of prices) {
       if (CRAFTED.has(p.name) && depth < 3) {
         const c = game.workshop.getCraft(p.name);
-        if (c) { total += costWS(c.prices.map((q) => ({ name: q.name, val: q.val * p.val / (1 + craftRatio(p.name)) })), depth + 1); continue; }
+        if (c) { total += costWS(c.prices.map((q) => ({ name: q.name, val: q.val * p.val / (1 + craftRatio(p.name)) })), depth + 1, potential); continue; }
       }
-      const w = wsRate(p.name);
+      const w = wsRate(p.name, potential);
       if (w > 0) { total += p.val / w; continue; }
       const r = ratePerSec(p.name);
       total += r > 0 ? p.val / r : Infinity;
@@ -684,9 +694,30 @@
     const b = game.bld.get(name);
     if (!b || !b.unlocked) return null;
     const prices = game.bld.getPrices(name);
-    const feed = wsRate('catnip') > 0 ? 0.85 * tps() / wsRate('catnip') : 0;
+    let feed = wsRate('catnip') > 0 ? 0.85 * tps() / wsRate('catnip') : 0;
+    // Food already produced in surplus (fields, year average) feeds new kittens for free; only the
+    // uncovered part costs farmer time. (Before: every kitten was charged a farmer → huts looked
+    // worse than libraries early while catnip sat at its cap.)
+    const m = state.m;
+    if (S.feedFromSurplus && m && m.demand > 0) {
+      const kits = Math.max(m.kittens, maxKittens());
+      let p = 0;
+      for (let k = 0; k < 4; k++) p += prodAt(m, k);
+      const surplus = p / 4 - kits * m.demand;
+      feed *= 1 - Math.min(1, Math.max(0, surplus / (HOUSING[name] * m.demand)));
+    }
     const gain = Math.max(0.05, (game.village.happiness || 1) - feed);
-    const perKitten = costWS(prices) / HOUSING[name];
+    let perKitten = costWS(prices) / HOUSING[name];
+    if (!isFinite(perKitten) && S.potentialSources) {
+      // A resource has no income yet (minerals before the first mine): price it as if its job ran,
+      // plus the building that unlocks the job. The executor then builds that source (missingSource).
+      let unlock = 0;
+      for (const p of prices) {
+        const jb = JOB_BASE[p.name], j = jb && getJob(jb[0]);
+        if (j && !j.unlocked && JOB_UNLOCK[jb[0]]) unlock += costWS(game.bld.getPrices(JOB_UNLOCK[jb[0]]));
+      }
+      perKitten = (costWS(prices, 0, true) + unlock) / HOUSING[name];
+    }
     return { name, prices, payback: perKitten / gain, perKitten };
   }
   function economyOptions() {
@@ -1797,6 +1828,7 @@
     if (!S.enabled || !game) return;
     let changed = false;
     const m = catnipModel();
+    state.m = m;
 
     if (gameNow() - lastPlanAt > 15000 || !state.plan) {
       try { state.plan = planHousing(); } catch (e) { console.error(e); }
