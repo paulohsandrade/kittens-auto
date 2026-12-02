@@ -64,7 +64,7 @@
     economyMode: 'payback',        // 'payback' (worker-time economy) | 'legacy' (old housing plan + support weights)
     paybackMaxSec: 14400,          // investments must pay back within this many game seconds
     usefulFloor: 0.4,              // value of a resource goals don't currently lack (bottleneck = 1)
-    housingWeight: 4,              // tie-break weight of the next planned house
+    housingWeight: 8,              // tie-break weight of the next planned house
     maxWaitSec: 300,
     investAfterSec: 900,           // consider production investments for goals further away than this
     supportShareMax: 0.15,         // a support building may jump ahead only if it costs < this share of the goal target's shared resources
