@@ -5,10 +5,13 @@ Automation userscript with a control panel for [Kittens Game](https://kittensgam
 ## Install
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
-2. Open the install link: https://raw.githubusercontent.com/paulohsandrade/kittens-auto/main/kittens-auto.user.js
-3. Tampermonkey shows an install page. Click **Install**.
+2. If you installed an older "Kittens Auto (v0.1)" script, delete it in the Tampermonkey dashboard.
+3. Open the loader link: https://raw.githubusercontent.com/paulohsandrade/kittens-auto/main/loader.user.js
+4. Tampermonkey shows an install page. Click **Install**.
 
-Updates arrive on their own: Tampermonkey checks the link above and installs new versions when `@version` goes up. To check right away, use **Check for userscript updates** in the Tampermonkey menu.
+## Updates
+
+The loader never changes. Each time the game page loads, it downloads the latest `kittens-auto.js` from this repository and runs it. To get a new version, just reload the game page. The panel title shows which version is running.
 
 ## Use
 

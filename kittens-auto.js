@@ -1,21 +1,12 @@
-// ==UserScript==
-// @name         Kittens Auto (v0.1)
-// @namespace    kittens-auto
-// @version      0.1.2
-// @description  Automation with a control panel for Kittens Game (early game modules)
-// @homepageURL  https://github.com/paulohsandrade/kittens-auto
-// @updateURL    https://raw.githubusercontent.com/paulohsandrade/kittens-auto/main/kittens-auto.user.js
-// @downloadURL  https://raw.githubusercontent.com/paulohsandrade/kittens-auto/main/kittens-auto.user.js
-// @match        https://kittensgame.com/web/*
-// @match        https://kittensgame.com/beta/*
-// @match        https://kittensgame.com/alpha/*
-// @match        http://localhost/*
-// @grant        none
-// @run-at       document-idle
-// ==/UserScript==
+// Kittens Auto — main script.
+// Loaded at runtime by loader.user.js (installed in Tampermonkey). Do not install this file directly.
 
 (function () {
   'use strict';
+
+  const VERSION = '0.2.0';
+  if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
+  window.__kgAutoLoaded = VERSION;
 
   // ---------------------------------------------------------------------------
   // Settings (persisted in localStorage)
@@ -437,7 +428,7 @@
       log(S.enabled ? 'Automation started' : 'Automation stopped');
     });
 
-    const title = el('div', { className: 'kga-title' }, [el('span', { textContent: 'Kittens Auto v' + (typeof GM_info !== 'undefined' ? GM_info.script.version : '?') }), masterBtn]);
+    const title = el('div', { className: 'kga-title' }, [el('span', { textContent: 'Kittens Auto v' + VERSION }), masterBtn]);
     title.addEventListener('click', () => panel.classList.toggle('kga-min'));
 
     const moduleRows = ORDER.map((m) => checkbox(m, () => S.modules[m], (v) => { S.modules[m] = v; }));
