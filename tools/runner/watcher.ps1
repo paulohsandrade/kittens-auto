@@ -23,6 +23,7 @@ $allowedPrefixes = @(
     'python tools/harness/bench.py ',
     'python tools/harness/longrun.py ',
     'python tools/harness/profile.py ',
+    'python tools/harness/gate.py',
     'git pull --ff-only',
     'python --version'
 )

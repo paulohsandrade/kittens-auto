@@ -1,4 +1,5 @@
 #!/bin/bash
+# (LF line endings are required; see .gitattributes)
 # usage: wait.sh NAME [max_seconds] [lines] -> waits for results/NAME.txt.done, prints the last lines
 R="${KGA_RUNNER:-$HOME/mnt/kittens-sim/kittens-auto-git/tools/runner}"
 [ -d "$R" ] || R="$HOME/mnt/kittens-sim/kittens-auto/tools/runner"

@@ -1,4 +1,5 @@
 #!/bin/bash
+# (LF line endings are required; see .gitattributes)
 # Run from the device shell (Claude). usage: run.sh NAME "python tools/harness/..." [max_seconds] [lines]
 # Queues the job for the runner on the PC and waits inside this one call; prints only the last lines.
 R="${KGA_RUNNER:-$HOME/mnt/kittens-sim/kittens-auto-git/tools/runner}"
