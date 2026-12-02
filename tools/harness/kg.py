@@ -21,6 +21,7 @@ KG_SRC = Path(os.environ.get('KG_SRC', ROOT.parent / 'nuclear-unicorn' / 'kitten
 SCRIPT = ROOT / 'kittens-auto.js'
 SCEN_DIR = Path(__file__).resolve().parent / 'scenarios'
 HOST = 'http://localhost:8123/'
+CACHE_EVERY = 25
 SAVE_KEY = 'com.nuclearunicorn.kittengame.savedata'
 
 RUN_JS = """
@@ -60,6 +61,20 @@ window.__kgSnapshot = () => {
 """
 
 
+def launch_browser(p):
+    """Chrome from KG_CHROME, then common install paths, then the system Chrome channel, then Playwright's Chromium."""
+    paths = [os.environ.get('KG_CHROME'), '/usr/bin/google-chrome',
+             r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+             r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe']
+    for path in paths:
+        if path and Path(path).is_file():
+            return p.chromium.launch(executable_path=path, args=['--no-sandbox'])
+    try:
+        return p.chromium.launch(channel='chrome', args=['--no-sandbox'])
+    except Exception:
+        return p.chromium.launch(args=['--no-sandbox'])
+
+
 def route_local(route):
     url = route.request.url
     if not url.startswith(HOST):
@@ -86,6 +101,20 @@ def boot(page, scenario, use_script, settings):
       g.heartbeat = () => {};
       g.msg = () => {};
     }""")
+    if CACHE_EVERY != 5:
+        # Effect caches refresh on a 5-tick timer (and after every purchase via game.upgrade). In tests,
+        # refreshing them less often is a big speed-up (profile: ~35-40% of a tick).
+        found = page.evaluate('''(n) => { const g = window.gamePage, t = g.timer, orig = g.updateCaches; let hit = 0;
+          for (const h of (t.handlers || [])) {
+            if (h.frequency !== 5) continue;
+            let called = false; g.updateCaches = () => { called = true; };
+            try { h.handler(); } catch (e) {}
+            g.updateCaches = orig;
+            if (called) { h.frequency = n; hit++; }
+          }
+          return hit; }''', CACHE_EVERY)
+        if found != 1:
+            print(f'WARNING: cache timer handlers patched: {found}', file=sys.stderr)
     page.evaluate(SNAPSHOT_JS)
     if scenario:
         code = (SCEN_DIR / f'{scenario}.js').read_text()
@@ -106,6 +135,7 @@ def main():
     ap.add_argument('--log', type=int, default=15, help='script log lines to print at the end')
     ap.add_argument('--no-script', action='store_true')
     ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--cache-every', type=int, default=25, help='effect-cache refresh interval in ticks (game: 5; 25 verified identical, ~1.2x faster)')
     ap.add_argument('--save-out', help='write the game save to this file at the end')
     ap.add_argument('--export-out', help='write an in-game Import string (base64) to this file at the end')
     ap.add_argument('--load', help='boot from a save file written by --save-out (scenario still applies after)')
@@ -113,9 +143,11 @@ def main():
     ap.add_argument('--json', action='store_true', help='print final snapshot as JSON only')
     ap.add_argument('--eval', default='', help='JS expression evaluated at the end (game = gamePage); result printed as JSON')
     a = ap.parse_args()
+    global CACHE_EVERY
+    CACHE_EVERY = a.cache_every
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        browser = launch_browser(p)
         page = browser.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))

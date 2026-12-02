@@ -4,7 +4,7 @@
   python3 tools/harness/bench.py --ticks 40000 --variants '{"base":{}, "noSupport":{"maxWaitSec":1e9}}'
   python3 tools/harness/bench.py --variants-file tools/harness/variants/early.json
 """
-import argparse, json, subprocess, sys
+import argparse, json, os, subprocess, sys
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
@@ -36,7 +36,7 @@ ap.add_argument('--load', help='start every run from this save file')
 ap.add_argument('--ticks', type=int, default=40000)
 ap.add_argument('--variants', default='{"base":{}}')
 ap.add_argument('--variants-file')
-ap.add_argument('--parallel', type=int, default=3)
+ap.add_argument('--parallel', type=int, default=max(1, (os.cpu_count() or 2) - 1), help='parallel games (default: CPU threads - 1)')
 ap.add_argument('--seeds', type=int, default=1, help='average over seeds 1..N (deterministic randomness)')
 a = ap.parse_args()
 variants = json.loads(Path(a.variants_file).read_text()) if a.variants_file else json.loads(a.variants)
