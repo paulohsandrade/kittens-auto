@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kittens Auto (v0.1)
 // @namespace    kittens-auto
-// @version      0.1.1
+// @version      0.1.2
 // @description  Automation with a control panel for Kittens Game (early game modules)
 // @homepageURL  https://github.com/paulohsandrade/kittens-auto
 // @updateURL    https://raw.githubusercontent.com/paulohsandrade/kittens-auto/main/kittens-auto.user.js
@@ -437,7 +437,7 @@
       log(S.enabled ? 'Automation started' : 'Automation stopped');
     });
 
-    const title = el('div', { className: 'kga-title' }, [el('span', { textContent: 'Kittens Auto v0.1' }), masterBtn]);
+    const title = el('div', { className: 'kga-title' }, [el('span', { textContent: 'Kittens Auto v' + (typeof GM_info !== 'undefined' ? GM_info.script.version : '?') }), masterBtn]);
     title.addEventListener('click', () => panel.classList.toggle('kga-min'));
 
     const moduleRows = ORDER.map((m) => checkbox(m, () => S.modules[m], (v) => { S.modules[m] = v; }));
