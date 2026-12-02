@@ -1,48 +1,72 @@
 // Kittens Auto — main script.
 // Loaded at runtime by loader.user.js (installed in Tampermonkey). Do not install this file directly.
+//
+// Architecture (v0.3):
+//   Goal     — hardcoded for now: run 1 = 130 kittens (+ religion steps in a later stage).
+//   Planner  — housing mix toward the goal, winter food forecast, farmer target.
+//   Executor — picks ONE target at a time, reserves its resources, refines catnip into wood
+//              and moves workers toward what the target is missing. Other spending only
+//              uses surplus (resources not reserved, or resources about to hit their cap).
 
 (function () {
   'use strict';
 
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
-  // ---------------------------------------------------------------------------
-  // Settings (persisted in localStorage)
-  // ---------------------------------------------------------------------------
-  const STORAGE_KEY = 'kgAuto.settings.v1';
+  // ===========================================================================
+  // Settings
+  // ===========================================================================
+  const STORAGE_KEY = 'kgAuto.settings.v2';
 
   const DEFAULTS = {
-    enabled: false,          // master switch — starts OFF so nothing happens until you turn it on
+    enabled: false,
     intervalMs: 2000,
     modules: {
-      observe: true,         // click astronomical events
-      gather: true,          // click "Gather catnip" while catnip production is tiny
-      food: true,            // keep catnip positive (assign farmers)
-      jobs: true,            // assign free kittens by ratio
-      build: true,           // buy bonfire buildings
-      craft: true,           // craft before storage caps
-      research: true,        // research affordable techs
-      upgrades: true,        // buy affordable workshop upgrades
-      hunt: true,            // hunt when catpower is near cap
-      praise: true,          // praise the sun when faith is near cap
+      observe: true,   // click astronomical events
+      gather: true,    // click "Gather catnip" very early
+      food: true,      // winter forecast -> farmer target
+      jobs: true,      // rebalance workers toward the current target
+      planner: true,   // housing / food / support buildings via the executor
+      refine: true,    // catnip -> wood when the target needs wood and food is safe
+      craft: true,     // craft surplus near the storage cap
+      research: true,  // research affordable techs (surplus science only)
+      upgrades: true,  // workshop upgrades (surplus only)
+      surplus: true,   // buy other buildings with resources about to hit their cap
+      hunt: true,
+      praise: true,
     },
-    capTrigger: 0.95,        // "near cap" threshold for craft/hunt/praise
-    craftShare: 0.5,         // share of craftable amount to use per craft action
-    jobRatios: { farmer: 0, woodcutter: 3, miner: 2, scholar: 2, hunter: 1, priest: 1, geologist: 1 },
-    buildings: {             // name: max count (0 = disabled, -1 = no limit)
-      field: -1, pasture: -1, aqueduct: -1, hut: -1, logHouse: -1, library: -1,
-      academy: -1, barn: -1, warehouse: -1, mine: -1, workshop: -1, smelter: -1,
-      lumberMill: -1, tradepost: -1, amphitheatre: -1, temple: -1, unicornPasture: -1,
+    goal: { targetKittens: 130 },
+    resetMode: 'none',             // 'none' | 'religion' | 'full'  (used in stage 3)
+    religion: { buyStainedGlass: false, buyBasilica: false }, // used in stage 3
+    capTrigger: 0.95,
+    foodShareMax: 0.5,             // max share of kittens that may be farmers before we prefer food buildings
+    foodMargin: 0.05,              // keep at least this share of catnip storage through winter
+    rebalanceEverySec: 10,
+    baseJobWeights: { woodcutter: 3, miner: 2, scholar: 2, hunter: 1, priest: 1, geologist: 1 },
+    demandBoost: 6,
+    housingWeight: 4,              // tie-break weight of the next planned house
+    maxWaitSec: 300,               // support buildings may take over only if the goal target is further away than this                // extra weight for jobs producing what the target is missing
+    skipTechs: ['drama', 'biology'],
+    // Support buildings the executor may choose as targets. Weight > 1 = more important.
+    support: {
+      workshop: 1.2, library: 0.8, academy: 0.7, mine: 0.8, lumberMill: 0.6, smelter: 0.5,
+      barn: 0.4, warehouse: 0.4, temple: 0.5, tradepost: 0.4, amphitheatre: 0.5, observatory: 0.4,
     },
-    crafts: { wood: false, beam: true, slab: true, plate: true, steel: true, parchment: true, manuscript: true, compedium: true, blueprint: false },
+    // Max counts for surplus buying (-1 = unlimited, 0 = never). Housing and food are planner-only.
+    surplusMax: {
+      library: -1, academy: -1, mine: -1, workshop: -1, smelter: -1, lumberMill: -1, barn: -1,
+      warehouse: -1, tradepost: -1, amphitheatre: -1, temple: -1, unicornPasture: -1, observatory: -1,
+      chapel: -1, harbor: -1, quarry: -1,
+    },
+    crafts: { beam: true, slab: true, plate: true, steel: true, parchment: true, manuscript: true, compedium: true, blueprint: false, scaffold: false, gear: false },
   };
 
   function deepMerge(base, over) {
     const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
     for (const k in over) {
-      if (over[k] && typeof over[k] === 'object' && !Array.isArray(over[k]) && base[k] && typeof base[k] === 'object') {
+      if (over[k] && typeof over[k] === 'object' && !Array.isArray(over[k]) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
         out[k] = deepMerge(base[k], over[k]);
       } else {
         out[k] = over[k];
@@ -50,16 +74,12 @@
     }
     return out;
   }
-
   function loadSettings() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? deepMerge(DEFAULTS, JSON.parse(raw)) : deepMerge(DEFAULTS, {});
-    } catch (e) {
-      return deepMerge(DEFAULTS, {});
-    }
+      return deepMerge(DEFAULTS, raw ? JSON.parse(raw) : {});
+    } catch (e) { return deepMerge(DEFAULTS, {}); }
   }
-
   function saveSettings() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
   }
@@ -67,60 +87,110 @@
   let S = loadSettings();
   let game = null;
   let timer = null;
+  const state = { plan: null, target: null, reserve: {}, lastRebalance: 0, lastTargetKey: '' };
 
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
   // Logging
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
   const logLines = [];
   function log(msg) {
     const t = new Date().toLocaleTimeString();
     logLines.unshift(`[${t}] ${msg}`);
-    if (logLines.length > 60) logLines.pop();
+    if (logLines.length > 80) logLines.pop();
     console.log('[KG Auto]', msg);
     renderLog();
   }
 
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
   // Game helpers
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
   const res = (name) => game.resPool.get(name);
-  const perTick = (name) => game.getResourcePerTick(name, true);
+  const perTick = (name) => game.getResourcePerTick(name, true) || 0;
+  const tps = () => game.ticksPerSecond || 5;
+  const eff = (name) => { try { return game.getEffect(name) || 0; } catch (e) { return 0; } };
+  const fmt = (n) => (!isFinite(n) ? '∞' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : n.toFixed(n < 10 ? 1 : 0));
+  const fmtTime = (s) => (!isFinite(s) ? 'never' : s < 60 ? Math.ceil(s) + 's' : s < 3600 ? Math.round(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h');
 
-  function canAfford(prices) {
-    return prices.every((p) => res(p.name) && res(p.name).value >= p.val);
+  function kittenCount() { return game.village.getKittens ? game.village.getKittens() : game.village.sim.kittens.length; }
+  function maxKittens() { return game.village.maxKittens || kittenCount(); }
+
+  function getJob(name) {
+    if (typeof game.village.getJob === 'function') return game.village.getJob(name);
+    return game.village.jobs.find((j) => j.name === name);
   }
 
-  // Resolve a constructor by trying several dotted paths on window.
   function resolveClass(paths) {
     for (const path of paths) {
       let obj = window;
-      for (const part of path.split('.')) {
-        obj = obj ? obj[part] : undefined;
-      }
+      for (const part of path.split('.')) obj = obj ? obj[part] : undefined;
       if (typeof obj === 'function') return obj;
     }
     return null;
   }
 
-  const STAGED = new Set(['pasture', 'aqueduct', 'library', 'warehouse', 'amphitheatre']);
+  // Effective amount still free to spend after the current target's reservation.
+  function spendable(name) {
+    const r = res(name);
+    if (!r) return 0;
+    const reserved = state.reserve[name] || 0;
+    // A resource about to hit its cap is never held back: it would be wasted anyway.
+    if (r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger) return r.value - Math.min(reserved, r.value * 0.5);
+    return r.value - reserved;
+  }
+  function canAffordSurplus(prices) { return prices.every((p) => spendable(p.name) >= p.val); }
+  function canAfford(prices) { return prices.every((p) => res(p.name) && res(p.name).value >= p.val); }
 
-  function getBuildingController(name) {
-    const Cls = STAGED.has(name)
-      ? resolveClass(['classes.ui.btn.StagingBldBtnController', 'com.nuclearunicorn.game.ui.StagingBldBtnController'])
-      : resolveClass(['classes.ui.btn.BuildingBtnModernController', 'com.nuclearunicorn.game.ui.BuildingBtnModernController']);
-    return Cls ? new Cls(game) : null;
+  // Crafted resources: expand into base inputs (per 1 unit of output).
+  const CRAFTED = new Set(['beam', 'slab', 'plate', 'steel', 'gear', 'scaffold', 'parchment', 'manuscript', 'compedium', 'blueprint', 'alloy', 'concrate', 'megalith', 'ship']);
+  function craftRatio(name) {
+    try { return game.getResCraftRatio ? game.getResCraftRatio(name) : eff('craftRatio'); } catch (e) { return 0; }
   }
 
-  // Try to buy one building. Returns true if the count went up.
+  // Seconds until `amount` of resource `name` is available (Infinity if no income or over the cap).
+  function secondsFor(name, amount, depth) {
+    depth = depth || 0;
+    const r = res(name);
+    if (!r) return Infinity;
+    const missing = amount - r.value;
+    if (missing <= 0) return 0;
+    if (CRAFTED.has(name) && depth < 3) {
+      const craft = game.workshop.getCraft(name);
+      if (!craft || !craft.unlocked) return Infinity;
+      const units = missing / (1 + craftRatio(name));
+      let worst = 0;
+      for (const p of craft.prices) worst = Math.max(worst, secondsFor(p.name, p.val * units, depth + 1));
+      return worst;
+    }
+    if (r.maxValue > 0 && amount > r.maxValue) return Infinity; // storage-blocked
+    let rate = perTick(name) * tps();
+    if (name === 'wood' && S.modules.refine) rate += Math.max(0, perTick('catnip') * tps()) / 100 * (1 + craftRatio('wood'));
+    return rate > 0 ? missing / rate : Infinity;
+  }
+  function etaFor(prices) { return prices.reduce((m, p) => Math.max(m, secondsFor(p.name, p.val)), 0); }
+
+  // Which capped resource blocks these prices (price above storage)?
+  function storageBlock(prices) {
+    for (const p of prices) {
+      const r = res(p.name);
+      if (r && r.maxValue > 0 && p.val > r.maxValue && !CRAFTED.has(p.name)) return p.name;
+    }
+    return null;
+  }
+
+  // ===========================================================================
+  // Buying
+  // ===========================================================================
+  const STAGED = new Set(['pasture', 'aqueduct', 'library', 'warehouse', 'amphitheatre']);
   function buyBuilding(name) {
     const bld = game.bld.get(name);
     if (!bld) return false;
     const before = bld.val;
-
-    // Path 1: construct a controller and build through it (what the UI does).
     try {
-      const ctrl = getBuildingController(name);
-      if (ctrl) {
+      const Cls = STAGED.has(name)
+        ? resolveClass(['classes.ui.btn.StagingBldBtnController', 'com.nuclearunicorn.game.ui.StagingBldBtnController'])
+        : resolveClass(['classes.ui.btn.BuildingBtnModernController', 'com.nuclearunicorn.game.ui.BuildingBtnModernController']);
+      if (Cls) {
+        const ctrl = new Cls(game);
         const model = ctrl.fetchModel({ building: name, key: name });
         if (model && model.enabled) {
           if (typeof ctrl.build === 'function') ctrl.build(model, 1);
@@ -128,19 +198,16 @@
         }
       }
     } catch (e) { console.warn('[KG Auto] controller build failed', name, e); }
-
-    // Path 2: use the live Bonfire tab button, if it exists.
     if (bld.val === before && game.bldTab && game.bldTab.children) {
       try {
         const btn = game.bldTab.children.find((b) => b.model && b.model.metadata && b.model.metadata.name === name);
         if (btn && btn.model.enabled) btn.controller.buyItem(btn.model, {}, function () {});
-      } catch (e) { console.warn('[KG Auto] tab button build failed', name, e); }
+      } catch (e) { /* ignore */ }
     }
     return bld.val > before;
   }
 
   function buyResearchLike(kind, name) {
-    // kind: 'tech' | 'upgrade'
     const meta = kind === 'tech' ? game.science.get(name) : game.workshop.get(name);
     if (!meta || meta.researched) return false;
     const Cls = kind === 'tech'
@@ -155,181 +222,501 @@
     return !!meta.researched;
   }
 
-  function getJob(name) {
-    if (typeof game.village.getJob === 'function') return game.village.getJob(name);
-    return game.village.jobs.find((j) => j.name === name);
+  // ===========================================================================
+  // Food model
+  // ===========================================================================
+  const SEASON_MOD = [1.5, 1, 1, 0.25];
+
+  function catnipModel() {
+    const kittens = kittenCount();
+    const demand = 0.85 * Math.max(0, 1 + eff('catnipDemandRatio'));
+    const consumption = kittens * demand;
+    let modNow = SEASON_MOD[game.calendar.season] || 1;
+    try { if (game.calendar.getWeatherMod) modNow = game.calendar.getWeatherMod({ name: 'catnip' }) || modNow; } catch (e) { /* keep */ }
+    modNow = Math.max(modNow, 0.05);
+    // Base production (season-neutral) = (net + consumption) / current season modifier.
+    const base = Math.max(0, (perTick('catnip') + consumption) / modNow);
+    const farmer = getJob('farmer');
+    const happiness = game.village.happiness || 1;
+    const perFarmer = (1 + eff('catnipJobRatio')) * (1 + eff('catnipRatio')) * happiness;
+    return { kittens, demand, base, perFarmer, farmers: farmer ? farmer.value : 0, farmerUnlocked: !!(farmer && farmer.unlocked) };
   }
 
-  // Season catnip multiplier (spring 1.5, summer 1, autumn 1, winter 0.25).
-  function seasonCatnipMod() {
-    try {
-      if (typeof game.calendar.getWeatherMod === 'function') return game.calendar.getWeatherMod({ name: 'catnip' });
-    } catch (e) { /* fall through */ }
-    return [1.5, 1, 1, 0.25][game.calendar.season] || 1;
+  // Simulate catnip stock until the end of the next winter. Returns the lowest stock reached.
+  function forecastMinStock(m, opts) {
+    const extraKittens = opts.extraKittens || 0;
+    const farmerDelta = opts.farmerDelta || 0;
+    const extraBase = opts.extraBase || 0;
+    const fill = opts.fillToCapacity !== false; // kittens grow to max capacity on their own
+    const kittens = Math.max(m.kittens, fill ? maxKittens() : m.kittens) + extraKittens;
+    const cons = kittens * m.demand;
+    const base = m.base + extraBase + farmerDelta * m.perFarmer;
+    const cap = (res('catnip').maxValue || Infinity) + (opts.extraCap || 0);
+    let stock = res('catnip').value;
+    let minStock = stock;
+    let season = game.calendar.season;
+    let daysLeft = 100 - (game.calendar.day || 0);
+    let wintersSeen = 0;
+    for (let i = 0; i < 9 && wintersSeen < (season === 3 ? 2 : 1); i++) {
+      const net = base * SEASON_MOD[season] - cons;
+      const ticks = daysLeft * 10;
+      if (net < 0) {
+        stock += net * ticks;
+        minStock = Math.min(minStock, stock);
+      } else {
+        stock = Math.min(cap, stock + net * ticks);
+      }
+      if (season === 3) wintersSeen++;
+      season = (season + 1) % 4;
+      daysLeft = 100;
+    }
+    return minStock;
   }
 
-  // Rough estimate of catnip per tick in winter, optionally with extra kittens.
-  function winterCatnipEstimate(extraKittens) {
-    const kittens = game.village.getKittens ? game.village.getKittens() : game.village.sim.kittens.length;
-    const consumption = kittens * 0.85;
-    const production = perTick('catnip') + consumption;
-    const winterProd = production * (0.25 / Math.max(seasonCatnipMod(), 0.01));
-    return winterProd - consumption - (extraKittens || 0) * 0.85;
+  function foodMargin() { return Math.max(50, (res('catnip').maxValue || 0) * S.foodMargin); }
+
+  // Smallest farmer count that keeps the forecast safe (given optional extra kittens / base production).
+  function farmersNeeded(m, opts) {
+    opts = opts || {};
+    if (!m.farmerUnlocked) return 0;
+    const total = Math.max(m.kittens, maxKittens()) + (opts.extraKittens || 0);
+    for (let f = 0; f <= total; f++) {
+      if (forecastMinStock(m, Object.assign({}, opts, { farmerDelta: f - m.farmers })) >= foodMargin()) return f;
+    }
+    return Infinity;
   }
 
-  const KITTEN_BUILDINGS = { hut: 2, logHouse: 1, mansion: 1 };
+  function foodSafeWith(m, extraKittens) {
+    const total = Math.max(m.kittens, maxKittens()) + extraKittens;
+    if (!m.farmerUnlocked) return forecastMinStock(m, { extraKittens }) >= foodMargin();
+    const f = farmersNeeded(m, { extraKittens });
+    return f <= Math.max(1, Math.floor(total * S.foodShareMax));
+  }
 
-  // ---------------------------------------------------------------------------
-  // Modules
-  // ---------------------------------------------------------------------------
-  const Modules = {
-    observe() {
-      const cal = game.calendar;
-      if (cal.observeBtn || cal.observeRemainingTime > 0) {
-        try { cal.observeHandler(); log('Observed the sky'); } catch (e) { /* ignore */ }
+  // Best food building = biggest improvement of the lowest winter stock per second of waiting.
+  // Barns count too: when the winter deficit is bigger than catnip storage, more fields can't help.
+  function bestFoodBuilding(m, extraKittens) {
+    extraKittens = extraKittens || 0;
+    const total = Math.max(m.kittens, maxKittens()) + extraKittens;
+    const farmerCap = m.farmerUnlocked ? Math.max(1, Math.floor(total * S.foodShareMax)) : 0;
+    const baseOpts = { extraKittens, farmerDelta: farmerCap - m.farmers };
+    const baseline = forecastMinStock(m, baseOpts);
+    const options = [];
+    const add = (name, extra) => {
+      const b = game.bld.get(name);
+      if (!b || !b.unlocked) return;
+      const gain = forecastMinStock(m, Object.assign({}, baseOpts, extra)) - baseline;
+      if (gain <= 1) return;
+      const prices = game.bld.getPrices(name);
+      if (storageBlock(prices)) return;
+      const eta = Math.max(1, etaFor(prices));
+      options.push({ name, prices, eta, score: gain / eta });
+    };
+    const barnRatio = 1 + eff('barnRatio');
+    add('field', { extraBase: 0.125 * (1 + eff('catnipRatio')) });
+    add('aqueduct', { extraBase: 0.03 * m.base });
+    add('pasture', { extraBase: 0.005 * total * 0.85 });
+    add('barn', { extraCap: 5000 * barnRatio });
+    options.sort((a, b) => b.score - a.score);
+    return options[0] || null;
+  }
+
+  // ===========================================================================
+  // Housing planner
+  // ===========================================================================
+  const HOUSING = { hut: 2, logHouse: 1, mansion: 1 };
+
+  // Greedy: add the cheapest next kitten (in seconds of current production) until the goal.
+  function planHousing() {
+    const target = S.goal.targetKittens;
+    let capacity = maxKittens();
+    const extra = { hut: 0, logHouse: 0, mansion: 0 };
+    const steps = [];
+    let guard = 0;
+    while (capacity < target && guard++ < 400) {
+      let best = null;
+      for (const name of Object.keys(HOUSING)) {
+        const b = game.bld.get(name);
+        if (!b || !b.unlocked) continue;
+        let prices;
+        try { prices = game.bld.getPrices(name, extra[name]); } catch (e) { continue; }
+        // Production-seconds per kitten, ignoring what we already hold (plan-level cost).
+        let secs = 0;
+        for (const p of prices) {
+          const rate = perTick(p.name) * tps();
+          const r = res(p.name);
+          let s;
+          if (CRAFTED.has(p.name)) s = secondsFor(p.name, p.val + (r ? r.value : 0));
+          else s = rate > 0 ? p.val / rate : Infinity;
+          if (r && r.maxValue > 0 && p.val > r.maxValue) s *= 1.5; // needs storage first
+          secs = Math.max(secs, s);
+        }
+        const perKitten = secs / HOUSING[name];
+        if (!best || perKitten < best.perKitten) best = { name, perKitten };
       }
-    },
+      if (!best || !isFinite(best.perKitten)) break;
+      extra[best.name]++;
+      capacity += HOUSING[best.name];
+      steps.push(best.name);
+    }
+    const counts = {};
+    for (const name of Object.keys(HOUSING)) {
+      const b = game.bld.get(name);
+      counts[name] = { have: b ? b.val : 0, plan: (b ? b.val : 0) + extra[name] };
+    }
+    return { counts, steps, reachable: capacity >= target, capacityPlanned: capacity };
+  }
 
-    gather() {
-      // Only useful very early, before fields carry the economy.
-      if (perTick('catnip') > 1) return;
-      const btn = Array.from(document.querySelectorAll('.btn .btnContent, .btn'))
-        .find((el) => /gather catnip/i.test(el.textContent));
-      if (btn) for (let i = 0; i < 10; i++) btn.click();
-    },
+  // ===========================================================================
+  // Executor: choose one target
+  // ===========================================================================
+  function candidate(kind, name, weight, why) {
+    const b = game.bld.get(name);
+    if (!b || !b.unlocked) return null;
+    const prices = game.bld.getPrices(name);
+    const block = storageBlock(prices);
+    const eta = block ? Infinity : etaFor(prices);
+    return { kind, name, label: b.label || name, prices, eta, block, weight, why, score: (eta + 5) / weight };
+  }
 
-    food() {
-      const farmer = getJob('farmer');
-      if (!farmer || !farmer.unlocked) return;
-      const catnip = res('catnip');
-      const tick = perTick('catnip');
-      const risky = tick < 0 || (game.calendar.season >= 2 && winterCatnipEstimate(0) < 0 && catnip.value < catnip.maxValue * 0.5);
-      if (!risky) return;
+  function storageFor(resName) {
+    // Cheapest building that raises the cap of resName.
+    const opts = [];
+    for (const name of ['barn', 'warehouse', 'harbor']) {
+      const b = game.bld.get(name);
+      if (!b || !b.unlocked) continue;
+      const effects = b.effects || {};
+      if (!((effects[resName + 'Max'] || 0) > 0)) continue;
+      const c = candidate('storage', name, 3, `raise ${resName} storage`);
+      if (c && !c.block) opts.push(c);
+    }
+    opts.sort((a, b) => a.eta - b.eta);
+    return opts[0] || null;
+  }
 
-      if (game.village.getFreeKittens() > 0) {
-        game.village.assignJob(farmer, 1);
-        log('Food: assigned a free kitten to farmer');
-        return;
+  function chooseTarget(m) {
+    const cands = [];
+    const plan = state.plan;
+
+    // 1. Food: needed when the farmer target is above the allowed share.
+    const fNeed = farmersNeeded(m);
+    const total = Math.max(m.kittens, maxKittens());
+    const foodUrgent = !foodSafeWith(m, 0) || (!m.farmerUnlocked && forecastMinStock(m, {}) < foodMargin());
+    if (foodUrgent || (m.farmerUnlocked && fNeed > total * S.foodShareMax)) {
+      const fb = bestFoodBuilding(m, 0);
+      if (fb) {
+        const c = candidate('food', fb.name, foodUrgent ? 50 : 3, 'feed the village through winter');
+        if (c) { c.tier = foodUrgent ? 1 : 2; cands.push(c); }
       }
-      // Pull one kitten from the most crowded non-farmer job.
-      const kittens = game.village.sim.kittens;
-      const counts = {};
-      kittens.forEach((k) => { if (k.job && k.job !== 'farmer') counts[k.job] = (counts[k.job] || 0) + 1; });
-      const from = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-      if (!from) return;
-      const kitten = kittens.find((k) => k.job === from);
-      game.village.unassignJob(kitten);
-      game.village.assignJob(farmer, 1);
-      log(`Food: moved a kitten from ${from} to farmer`);
-    },
+    }
 
-    jobs() {
-      let free = game.village.getFreeKittens();
-      if (free <= 0) return;
-      const jobs = Object.keys(S.jobRatios)
-        .map((n) => ({ name: n, job: getJob(n), w: Number(S.jobRatios[n]) || 0 }))
-        .filter((j) => j.job && j.job.unlocked && j.w > 0);
-      if (!jobs.length) return;
-      const totalW = jobs.reduce((a, j) => a + j.w, 0);
-      while (free > 0) {
-        const total = jobs.reduce((a, j) => a + j.job.value, 0) + 1;
-        // Pick the job furthest below its target share.
-        jobs.sort((a, b) => (a.job.value / total - a.w / totalW) - (b.job.value / total - b.w / totalW));
-        const pick = jobs[0];
-        game.village.assignJob(pick.job, 1);
-        log(`Jobs: assigned a kitten to ${pick.name}`);
-        free--;
-      }
-    },
-
-    build() {
-      let bought = false;
-      for (const name of Object.keys(S.buildings)) {
-        const limit = Number(S.buildings[name]);
-        if (limit === 0) continue;
-        const bld = game.bld.get(name);
-        if (!bld || !bld.unlocked) continue;
-        if (limit > 0 && bld.val >= limit) continue;
-        if (!canAfford(game.bld.getPrices(name))) continue;
-        // Food guard: don't add kittens we can't feed through winter.
-        if (KITTEN_BUILDINGS[name] && winterCatnipEstimate(KITTEN_BUILDINGS[name]) < 0) continue;
-        if (buyBuilding(name)) {
-          log(`Built ${bld.label || name} (#${bld.val})`);
-          bought = true;
+    // 2. Housing: the next unit in the plan, if food allows it.
+    if (plan && plan.steps.length) {
+      const next = plan.steps[0];
+      if (foodSafeWith(m, HOUSING[next])) {
+        const c = candidate('housing', next, Number(S.housingWeight) || 1, `+${HOUSING[next]} kittens (goal ${S.goal.targetKittens})`);
+        if (c) { c.tier = 2; cands.push(c); }
+      } else {
+        const fb = bestFoodBuilding(m, HOUSING[next]);
+        if (fb) {
+          const c = candidate('food', fb.name, 2, `food needed before more ${next}s`);
+          if (c) { c.tier = 2; cands.push(c); }
         }
       }
-      return bought;
-    },
+    }
 
-    craft() {
-      for (const name of Object.keys(S.crafts)) {
-        if (!S.crafts[name]) continue;
-        const craft = game.workshop.getCraft(name);
-        if (!craft || !craft.unlocked) continue;
-        // Trigger when any capped input is near its cap.
-        const nearCap = craft.prices.some((p) => {
-          const r = res(p.name);
-          return r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger;
-        });
-        if (!nearCap) continue;
-        const amt = Math.floor(game.workshop.getCraftAllCount(name) * S.craftShare);
-        if (amt < 1) continue;
-        if (game.workshop.craft(name, amt)) log(`Crafted ${amt} ${name}`);
-      }
-    },
+    // 3. Support buildings.
+    for (const name of Object.keys(S.support)) {
+      const w = Number(S.support[name]) || 0;
+      if (w <= 0) continue;
+      const max = S.surplusMax[name];
+      const b = game.bld.get(name);
+      if (!b || (max >= 0 && b.val >= max)) continue;
+      const c = candidate('support', name, w, 'support building');
+      if (c) { c.tier = 3; cands.push(c); }
+    }
 
-    research() {
-      let bought = false;
-      for (const tech of game.science.techs) {
-        if (!tech.unlocked || tech.researched) continue;
-        if (!canAfford(game.science.getPrices(tech))) continue;
-        if (buyResearchLike('tech', tech.name)) { log(`Researched ${tech.label || tech.name}`); bought = true; }
-      }
-      return bought;
-    },
+    // Storage-blocked candidates get a storage building in their place.
+    const final = [];
+    for (const c of cands) {
+      if (c.block) {
+        const st = storageFor(c.block);
+        if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; final.push(st); }
+      } else final.push(c);
+    }
+    final.sort((a, b) => (a.tier - b.tier) || (a.score - b.score));
+    const best = final[0] || null;
+    // Support buildings may jump ahead only while the goal target is far away.
+    if (best && best.tier === 2 && best.eta > S.maxWaitSec) {
+      const sup = final.filter((c) => c.tier === 3 && c.eta < best.eta).sort((a, b) => a.score - b.score)[0];
+      if (sup) { sup.why += ` (goal target ${best.label} is ${fmtTime(best.eta)} away)`; return sup; }
+    }
+    return best;
+  }
 
-    upgrades() {
-      let bought = false;
-      for (const up of game.workshop.upgrades) {
-        if (!up.unlocked || up.researched) continue;
-        const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
-        if (!canAfford(prices)) continue;
-        if (buyResearchLike('upgrade', up.name)) { log(`Upgrade: ${up.label || up.name}`); bought = true; }
-      }
-      return bought;
-    },
-
-    hunt() {
-      const mp = res('manpower');
-      if (!mp || mp.maxValue <= 0 || mp.value < mp.maxValue * S.capTrigger) return;
-      if (!getJob('hunter') || !getJob('hunter').unlocked) return;
-      game.village.huntAll();
-      log('Sent hunters');
-    },
-
-    praise() {
-      const faith = res('faith');
-      if (!faith || faith.maxValue <= 0 || faith.value < faith.maxValue * S.capTrigger) return;
-      game.religion.praise();
-      log('Praised the sun');
-    },
+  // ===========================================================================
+  // Jobs
+  // ===========================================================================
+  const RES_TO_JOB = {
+    wood: 'woodcutter', minerals: 'miner', science: 'scholar', manpower: 'hunter', furs: 'hunter',
+    ivory: 'hunter', faith: 'priest', coal: 'geologist', gold: 'geologist', catnip: 'farmer',
   };
 
-  const ORDER = ['observe', 'gather', 'food', 'jobs', 'craft', 'research', 'upgrades', 'build', 'hunt', 'praise'];
+  function missingJobs(prices, depth) {
+    depth = depth || 0;
+    const jobs = new Set();
+    for (const p of prices || []) {
+      const r = res(p.name);
+      if (r && r.value >= p.val) continue;
+      if (CRAFTED.has(p.name) && depth < 3) {
+        const craft = game.workshop.getCraft(p.name);
+        if (craft) missingJobs(craft.prices.map((q) => ({ name: q.name, val: q.val * 1e9 })), depth + 1).forEach((j) => jobs.add(j));
+        continue;
+      }
+      if (p.name === 'iron') { jobs.add('miner'); continue; } // smelters turn minerals into iron
+      if (RES_TO_JOB[p.name]) jobs.add(RES_TO_JOB[p.name]);
+    }
+    return jobs;
+  }
+
+  function jobTargets(m, target) {
+    const total = kittenCount();
+    let farmersWanted = m.farmers;
+    if (m.farmerUnlocked && S.modules.food) {
+      // Cap the farmer share; allow more only in a real emergency (negative income and low stock).
+      const catnip = res('catnip');
+      const emergency = perTick('catnip') < 0 && catnip.value < (catnip.maxValue || 0) * 0.2;
+      const cap = Math.max(1, Math.floor(total * (emergency ? 0.8 : S.foodShareMax)));
+      farmersWanted = Math.min(total, cap, farmersNeeded(m));
+    }
+    const boosted = target ? missingJobs(target.prices) : new Set();
+    if (target && target.kind !== 'food' && boosted.has('farmer')) boosted.delete('farmer');
+    const weights = {};
+    for (const name of Object.keys(S.baseJobWeights)) {
+      const job = getJob(name);
+      if (!job || !job.unlocked) continue;
+      weights[name] = (Number(S.baseJobWeights[name]) || 0) + (boosted.has(name) ? S.demandBoost : 0);
+    }
+    const rest = Math.max(0, total - farmersWanted);
+    const sumW = Object.values(weights).reduce((a, b) => a + b, 0);
+    const targets = { farmer: farmersWanted };
+    if (sumW > 0) {
+      // Largest remainder allocation.
+      const raw = Object.keys(weights).map((n) => ({ n, v: rest * weights[n] / sumW }));
+      let used = 0;
+      raw.forEach((x) => { targets[x.n] = Math.floor(x.v); used += targets[x.n]; });
+      raw.sort((a, b) => (b.v % 1) - (a.v % 1));
+      for (let i = 0; used < rest && i < raw.length; i++, used++) targets[raw[i].n]++;
+    }
+    if (!getJob('farmer') || !getJob('farmer').unlocked) delete targets.farmer;
+    return targets;
+  }
+
+  function currentJobCounts() {
+    const counts = {};
+    for (const job of game.village.jobs) if (job.unlocked) counts[job.name] = job.value;
+    return counts;
+  }
+
+  function moveKitten(from, to) {
+    if (from) {
+      const kitten = game.village.sim.kittens.find((k) => k.job === from);
+      if (!kitten) return false;
+      game.village.unassignJob(kitten);
+    }
+    const job = getJob(to);
+    if (!job) return false;
+    game.village.assignJob(job, 1);
+    return true;
+  }
+
+  function rebalanceJobs(m, target, force) {
+    const targets = jobTargets(m, target);
+    state.jobTargets = targets;
+    const counts = currentJobCounts();
+    const under = () => Object.keys(targets).filter((j) => (counts[j] || 0) < targets[j]).sort((a, b) => ((counts[a] || 0) - targets[a]) - ((counts[b] || 0) - targets[b]));
+    // Free kittens first.
+    let free = game.village.getFreeKittens();
+    while (free > 0) {
+      const u = under();
+      const to = u.length ? u[0] : Object.keys(targets)[0];
+      if (!to || !moveKitten(null, to)) break;
+      counts[to] = (counts[to] || 0) + 1; free--;
+    }
+    // Then move kittens between jobs (farmers urgent, otherwise throttled).
+    const farmerShort = (targets.farmer || 0) - (counts.farmer || 0);
+    const now = Date.now();
+    if (!force && farmerShort <= 0 && now - state.lastRebalance < S.rebalanceEverySec * 1000) return;
+    state.lastRebalance = now;
+    let moves = farmerShort > 0 ? Math.min(5, farmerShort) : 2;
+    while (moves-- > 0) {
+      const u = under();
+      if (!u.length) break;
+      const to = farmerShort > 0 && (counts.farmer || 0) < targets.farmer ? 'farmer' : u[0];
+      const over = Object.keys(counts).filter((j) => j !== to && (counts[j] || 0) > (targets[j] || 0)).sort((a, b) => (counts[b] - (targets[b] || 0)) - (counts[a] - (targets[a] || 0)));
+      if (!over.length) break;
+      if (!moveKitten(over[0], to)) break;
+      counts[over[0]]--; counts[to] = (counts[to] || 0) + 1;
+      log(`Jobs: ${over[0]} → ${to}`);
+    }
+  }
+
+  // ===========================================================================
+  // Modules
+  // ===========================================================================
+  function observe() {
+    const cal = game.calendar;
+    if (cal.observeBtn || cal.observeRemainingTime > 0) {
+      try { cal.observeHandler(); log('Observed the sky'); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function gather() {
+    if (perTick('catnip') > 1) return;
+    const btn = Array.from(document.querySelectorAll('.btn')).find((el) => /gather catnip/i.test(el.textContent));
+    if (btn) for (let i = 0; i < 10; i++) btn.click();
+  }
+
+  function refine(m, target) {
+    const wood = res('wood');
+    const catnip = res('catnip');
+    const woodCraft = game.workshop.getCraft('wood');
+    if (!woodCraft || !woodCraft.unlocked) return;
+    const wantsWood = !!target && target.prices.some((p) => p.name === 'wood' || p.name === 'beam');
+    const overflowing = catnip.maxValue > 0 && catnip.value >= catnip.maxValue * S.capTrigger;
+    if (!wantsWood && !overflowing) return;
+    const woodPrice = target && target.prices.find((p) => p.name === 'wood');
+    const woodNeed = woodPrice ? woodPrice.val - wood.value : (wood.maxValue - wood.value);
+    if (woodNeed <= 0) return;
+    // Only spend catnip the winter forecast doesn't need.
+    const spareCatnip = Math.min(res('catnip').value, forecastMinStock(m, {}) - foodMargin());
+    const units = Math.floor(Math.min(spareCatnip / 100, woodNeed / (1 + craftRatio('wood')), (wood.maxValue - wood.value) / (1 + craftRatio('wood'))));
+    if (units >= 1 && game.workshop.craft('wood', units)) log(`Refined ${fmt(units * 100)} catnip into wood`);
+  }
+
+  function executeTarget(target) {
+    if (!target || !isFinite(target.eta) || !canAfford(target.prices)) return false;
+    if (buyBuilding(target.name)) {
+      log(`Built ${target.label} (#${game.bld.get(target.name).val}) — ${target.why}`);
+      return true;
+    }
+    return false;
+  }
+
+  function craft(target) {
+    for (const name of Object.keys(S.crafts)) {
+      if (!S.crafts[name]) continue;
+      const c = game.workshop.getCraft(name);
+      if (!c || !c.unlocked) continue;
+      const nearCap = c.prices.some((p) => { const r = res(p.name); return r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger; });
+      if (!nearCap) continue;
+      // Never craft away what the target is saving for (unless it's overflowing).
+      let units = Infinity;
+      for (const p of c.prices) units = Math.min(units, Math.floor(spendable(p.name) / p.val));
+      units = Math.floor(units * 0.5);
+      if (units >= 1 && game.workshop.craft(name, units)) log(`Crafted ${units} ${name}`);
+    }
+  }
+
+  function research() {
+    let bought = false;
+    for (const tech of game.science.techs) {
+      if (!tech.unlocked || tech.researched || S.skipTechs.includes(tech.name)) continue;
+      if (!canAffordSurplus(game.science.getPrices(tech))) continue;
+      if (buyResearchLike('tech', tech.name)) { log(`Researched ${tech.label || tech.name}`); bought = true; }
+    }
+    return bought;
+  }
+
+  function upgrades() {
+    let bought = false;
+    for (const up of game.workshop.upgrades) {
+      if (!up.unlocked || up.researched) continue;
+      const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
+      if (!canAffordSurplus(prices)) continue;
+      if (buyResearchLike('upgrade', up.name)) { log(`Upgrade: ${up.label || up.name}`); bought = true; }
+    }
+    return bought;
+  }
+
+  function surplus() {
+    let bought = false;
+    for (const name of Object.keys(S.surplusMax)) {
+      const max = Number(S.surplusMax[name]);
+      if (max === 0) continue;
+      const b = game.bld.get(name);
+      if (!b || !b.unlocked || (max > 0 && b.val >= max)) continue;
+      const prices = game.bld.getPrices(name);
+      // Surplus = every price resource is either uncapped-and-unreserved or about to overflow.
+      if (!canAffordSurplus(prices)) continue;
+      if (buyBuilding(name)) { log(`Built ${b.label || name} with spare resources`); bought = true; }
+    }
+    return bought;
+  }
+
+  function hunt() {
+    const mp = res('manpower');
+    if (!mp || mp.maxValue <= 0 || mp.value < mp.maxValue * S.capTrigger) return;
+    if (!getJob('hunter') || !getJob('hunter').unlocked) return;
+    game.village.huntAll();
+    log('Sent hunters');
+  }
+
+  function praise() {
+    const faith = res('faith');
+    if (!faith || faith.maxValue <= 0 || faith.value < faith.maxValue * S.capTrigger) return;
+    game.religion.praise();
+    log('Praised the sun');
+  }
+
+  // ===========================================================================
+  // Main cycle
+  // ===========================================================================
+  let lastPlanAt = 0;
+  function step(name, fn) {
+    if (!S.modules[name]) return false;
+    try { return fn() === true; } catch (e) { console.error('[KG Auto]', name, e); log(`Error in ${name}: ${e.message}`); return false; }
+  }
 
   function cycle() {
     if (!S.enabled || !game) return;
     let changed = false;
-    for (const key of ORDER) {
-      if (!S.modules[key]) continue;
-      try {
-        if (Modules[key]() === true) changed = true;
-      } catch (e) {
-        console.error('[KG Auto] module error:', key, e);
-        log(`Error in ${key}: ${e.message}`);
-      }
+    const m = catnipModel();
+
+    if (Date.now() - lastPlanAt > 15000 || !state.plan) {
+      try { state.plan = planHousing(); } catch (e) { console.error(e); }
+      lastPlanAt = Date.now();
     }
-    if (changed && typeof game.render === 'function') game.render();
+
+    // Pick the target and reserve its resources.
+    let target = null;
+    if (S.modules.planner) {
+      try { target = chooseTarget(m); } catch (e) { console.error('[KG Auto] chooseTarget', e); }
+    }
+    state.target = target;
+    state.reserve = {};
+    if (target) for (const p of target.prices) state.reserve[p.name] = p.val;
+    const key = target ? target.name : '';
+    if (key !== state.lastTargetKey) {
+      state.lastTargetKey = key;
+      if (target) log(`Target: ${target.label} (${target.why}), ETA ${fmtTime(target.eta)}`);
+      state.lastRebalance = 0; // rebalance workers immediately for the new target
+    }
+
+    step('observe', observe);
+    step('gather', gather);
+    step('jobs', () => rebalanceJobs(m, target, false));
+    step('refine', () => refine(m, target));
+    if (S.modules.planner) changed = step('planner', () => executeTarget(target)) || changed;
+    step('craft', () => craft(target));
+    changed = step('research', research) || changed;
+    changed = step('upgrades', upgrades) || changed;
+    changed = step('surplus', surplus) || changed;
+    step('hunt', hunt);
+    step('praise', praise);
+
+    if (changed) { lastPlanAt = 0; if (typeof game.render === 'function') game.render(); }
+    renderPlan(m);
   }
 
   function restartTimer() {
@@ -337,82 +724,104 @@
     timer = setInterval(cycle, Math.max(250, Number(S.intervalMs) || 2000));
   }
 
-  // ---------------------------------------------------------------------------
-  // Diagnostics — checks which game APIs this script relies on actually exist.
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // Diagnostics
+  // ===========================================================================
   function diagnostics() {
     const checks = {
-      'gamePage': !!window.gamePage,
       'resPool.get': typeof game.resPool.get === 'function',
       'getResourcePerTick': typeof game.getResourcePerTick === 'function',
+      'getEffect': typeof game.getEffect === 'function',
       'bld.get / getPrices': typeof game.bld.get === 'function' && typeof game.bld.getPrices === 'function',
       'Building controller': !!resolveClass(['classes.ui.btn.BuildingBtnModernController', 'com.nuclearunicorn.game.ui.BuildingBtnModernController']),
       'Staged building controller': !!resolveClass(['classes.ui.btn.StagingBldBtnController', 'com.nuclearunicorn.game.ui.StagingBldBtnController']),
       'Tech controller': !!resolveClass(['com.nuclearunicorn.game.ui.TechButtonController', 'classes.ui.btn.TechButtonController']),
       'Upgrade controller': !!resolveClass(['com.nuclearunicorn.game.ui.UpgradeButtonController', 'classes.ui.btn.UpgradeButtonController']),
-      'science.techs / getPrices': Array.isArray(game.science.techs) && typeof game.science.getPrices === 'function',
-      'workshop.craft / getCraftAllCount': typeof game.workshop.craft === 'function' && typeof game.workshop.getCraftAllCount === 'function',
-      'workshop.upgrades': Array.isArray(game.workshop.upgrades),
+      'workshop.craft / getCraft': typeof game.workshop.craft === 'function' && typeof game.workshop.getCraft === 'function',
       'village.assignJob / unassignJob': typeof game.village.assignJob === 'function' && typeof game.village.unassignJob === 'function',
-      'village.getFreeKittens': typeof game.village.getFreeKittens === 'function',
-      'village.huntAll': typeof game.village.huntAll === 'function',
+      'village.sim.kittens': !!(game.village.sim && Array.isArray(game.village.sim.kittens)),
+      'village.maxKittens': typeof game.village.maxKittens === 'number',
+      'village.happiness': typeof game.village.happiness === 'number',
+      'calendar.season / day': typeof game.calendar.season === 'number' && typeof game.calendar.day === 'number',
+      'calendar.getWeatherMod': typeof game.calendar.getWeatherMod === 'function',
       'religion.praise': typeof game.religion.praise === 'function',
-      'calendar.observeHandler': typeof game.calendar.observeHandler === 'function',
     };
-    const lines = Object.keys(checks).map((k) => `${checks[k] ? 'OK  ' : 'MISSING'}  ${k}`);
+    const lines = Object.keys(checks).map((k) => `${checks[k] ? 'OK     ' : 'MISSING'}  ${k}`);
     console.log('[KG Auto] Diagnostics\n' + lines.join('\n'));
-    log('Diagnostics: ' + Object.values(checks).filter(Boolean).length + '/' + lines.length + ' OK (details in console)');
+    log('Diagnostics: ' + Object.values(checks).filter(Boolean).length + '/' + lines.length + ' OK');
     lines.filter((l) => l.startsWith('MISSING')).forEach((l) => log(l));
   }
 
-  // ---------------------------------------------------------------------------
-  // Control panel
-  // ---------------------------------------------------------------------------
-  let panel, logBox;
-
+  // ===========================================================================
+  // Panel
+  // ===========================================================================
+  let panel, logBox, planBox;
   function el(tag, attrs, children) {
     const e = document.createElement(tag);
     Object.assign(e, attrs || {});
     (children || []).forEach((c) => e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
     return e;
   }
-
   function checkbox(label, get, set) {
     const input = el('input', { type: 'checkbox', checked: get() });
     input.addEventListener('change', () => { set(input.checked); saveSettings(); });
     return el('label', { className: 'kga-row' }, [input, ' ' + label]);
   }
-
   function numberField(label, get, set, step) {
     const input = el('input', { type: 'number', value: get(), step: step || 1, className: 'kga-num' });
     input.addEventListener('change', () => { set(Number(input.value)); saveSettings(); });
     return el('label', { className: 'kga-row' }, [label + ' ', input]);
   }
-
-  function section(title, body) {
+  function select(label, options, get, set) {
+    const s = el('select');
+    options.forEach(([v, t]) => s.appendChild(el('option', { value: v, textContent: t, selected: get() === v })));
+    s.addEventListener('change', () => { set(s.value); saveSettings(); });
+    return el('label', { className: 'kga-row' }, [label + ' ', s]);
+  }
+  function section(title, body, open) {
     const content = el('div', { className: 'kga-body' }, body);
-    content.style.display = 'none';
-    const head = el('div', { className: 'kga-head', textContent: '▸ ' + title });
+    content.style.display = open ? 'block' : 'none';
+    const head = el('div', { className: 'kga-head', textContent: (open ? '▾ ' : '▸ ') + title });
     head.addEventListener('click', () => {
-      const open = content.style.display === 'none';
-      content.style.display = open ? 'block' : 'none';
-      head.textContent = (open ? '▾ ' : '▸ ') + title;
+      const isOpen = content.style.display === 'none';
+      content.style.display = isOpen ? 'block' : 'none';
+      head.textContent = (isOpen ? '▾ ' : '▸ ') + title;
     });
     return el('div', { className: 'kga-section' }, [head, content]);
   }
+  function renderLog() { if (logBox) logBox.textContent = logLines.join('\n'); }
 
-  function renderLog() {
-    if (logBox) logBox.textContent = logLines.join('\n');
+  function renderPlan(m) {
+    if (!planBox) return;
+    const lines = [];
+    lines.push(`Kittens ${kittenCount()} / ${maxKittens()} → goal ${S.goal.targetKittens}`);
+    const p = state.plan;
+    if (p) {
+      const h = Object.keys(p.counts).filter((n) => game.bld.get(n) && game.bld.get(n).unlocked)
+        .map((n) => `${n} ${p.counts[n].have}/${p.counts[n].plan}`).join(', ');
+      lines.push(`Housing plan: ${h || '—'}${p.reachable ? '' : ' (not reachable yet with unlocked housing)'}`);
+      lines.push(`Next housing: ${p.steps.slice(0, 6).join(' → ') || '—'}`);
+    }
+    const t = state.target;
+    lines.push(t ? `Target: ${t.label} — ${t.why}\n  ETA ${fmtTime(t.eta)} | ${t.prices.map((x) => `${x.name} ${fmt(res(x.name).value)}/${fmt(x.val)}`).join(', ')}` : 'Target: —');
+    if (m) {
+      const minStock = forecastMinStock(m, {});
+      lines.push(`Food: lowest winter catnip ≈ ${fmt(minStock)} (margin ${fmt(foodMargin())}), farmers ${m.farmers} → ${state.jobTargets ? state.jobTargets.farmer || 0 : '?'}`);
+    }
+    if (state.jobTargets) lines.push('Jobs target: ' + Object.keys(state.jobTargets).map((j) => `${j} ${state.jobTargets[j]}`).join(', '));
+    planBox.textContent = lines.join('\n');
   }
 
   function buildPanel() {
     const style = el('style', { textContent: `
-      #kga-panel{position:fixed;bottom:10px;right:10px;width:300px;max-height:80vh;overflow:auto;z-index:99999;
+      #kga-panel{position:fixed;bottom:10px;right:10px;width:330px;max-height:85vh;overflow:auto;z-index:99999;
         background:#fafafa;color:#222;border:1px solid #999;border-radius:6px;font:12px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}
       #kga-panel .kga-title{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#333;color:#fff;cursor:pointer}
       #kga-panel .kga-row{display:block;padding:2px 8px}
       #kga-panel .kga-num{width:60px}
       #kga-panel .kga-head{padding:4px 8px;background:#e6e6e6;cursor:pointer;font-weight:bold}
+      #kga-panel .kga-note{padding:2px 8px;color:#666;font-style:italic}
+      #kga-panel .kga-plan{white-space:pre-wrap;font:11px monospace;padding:4px 8px;background:#fff}
       #kga-panel .kga-log{white-space:pre-wrap;font:11px monospace;max-height:160px;overflow:auto;padding:4px 8px;background:#fff;border-top:1px solid #ccc}
       #kga-panel button{margin:4px 8px}
       #kga-panel.kga-min .kga-content{display:none}
@@ -427,48 +836,62 @@
       saveSettings();
       log(S.enabled ? 'Automation started' : 'Automation stopped');
     });
-
     const title = el('div', { className: 'kga-title' }, [el('span', { textContent: 'Kittens Auto v' + VERSION }), masterBtn]);
     title.addEventListener('click', () => panel.classList.toggle('kga-min'));
 
-    const moduleRows = ORDER.map((m) => checkbox(m, () => S.modules[m], (v) => { S.modules[m] = v; }));
+    planBox = el('div', { className: 'kga-plan', textContent: 'Waiting for first cycle…' });
+
+    const modules = Object.keys(S.modules).map((k) => checkbox(k, () => S.modules[k], (v) => { S.modules[k] = v; }));
     const general = [
+      numberField('Goal: kittens', () => S.goal.targetKittens, (v) => { S.goal.targetKittens = v; lastPlanAt = 0; }),
       numberField('Interval (ms)', () => S.intervalMs, (v) => { S.intervalMs = v; restartTimer(); }, 250),
       numberField('Near-cap trigger (0–1)', () => S.capTrigger, (v) => { S.capTrigger = v; }, 0.05),
-      numberField('Craft share (0–1)', () => S.craftShare, (v) => { S.craftShare = v; }, 0.05),
+      numberField('Housing priority weight', () => S.housingWeight, (v) => { S.housingWeight = v; }, 0.5),
+      numberField('Support may jump ahead if goal is > (s)', () => S.maxWaitSec, (v) => { S.maxWaitSec = v; }, 30),
+      numberField('Max farmer share (0–1)', () => S.foodShareMax, (v) => { S.foodShareMax = v; }, 0.05),
+      numberField('Winter catnip margin (0–1 of cap)', () => S.foodMargin, (v) => { S.foodMargin = v; }, 0.01),
+      numberField('Job rebalance every (s)', () => S.rebalanceEverySec, (v) => { S.rebalanceEverySec = v; }),
     ];
-    const jobRows = Object.keys(S.jobRatios).map((j) => numberField(j, () => S.jobRatios[j], (v) => { S.jobRatios[j] = v; }));
-    const bldRows = Object.keys(S.buildings).map((b) => numberField(b + ' (max, -1 = ∞)', () => S.buildings[b], (v) => { S.buildings[b] = v; }));
-    const craftRows = Object.keys(S.crafts).map((c) => checkbox(c, () => S.crafts[c], (v) => { S.crafts[c] = v; }));
+    const jobs = [el('div', { className: 'kga-note', textContent: 'Farmers come from the winter forecast. Jobs producing what the target lacks get +' + S.demandBoost + '.' })]
+      .concat(Object.keys(S.baseJobWeights).map((j) => numberField(j, () => S.baseJobWeights[j], (v) => { S.baseJobWeights[j] = v; })));
+    const support = [el('div', { className: 'kga-note', textContent: 'Weight as executor target (0 = never). Higher = more important.' })]
+      .concat(Object.keys(S.support).map((b) => numberField(b, () => S.support[b], (v) => { S.support[b] = v; }, 0.1)));
+    const surplusRows = [el('div', { className: 'kga-note', textContent: 'Bought with resources the target is not saving. Max count (-1 = ∞, 0 = never).' })]
+      .concat(Object.keys(S.surplusMax).map((b) => numberField(b, () => S.surplusMax[b], (v) => { S.surplusMax[b] = v; })));
+    const crafts = Object.keys(S.crafts).map((c) => checkbox(c, () => S.crafts[c], (v) => { S.crafts[c] = v; }));
+    const resetRows = [
+      el('div', { className: 'kga-note', textContent: 'Stage 3 — saved now, not active yet.' }),
+      select('Reset automation', [['none', 'None (default)'], ['religion', 'Religion routine only'], ['full', 'Fully automatic']], () => S.resetMode, (v) => { S.resetMode = v; }),
+      checkbox('Buy Stained Glass', () => S.religion.buyStainedGlass, (v) => { S.religion.buyStainedGlass = v; }),
+      checkbox('Buy Basilica', () => S.religion.buyBasilica, (v) => { S.religion.buyBasilica = v; }),
+    ];
 
     const diagBtn = el('button', { textContent: 'Run diagnostics' });
     diagBtn.addEventListener('click', diagnostics);
     const resetBtn = el('button', { textContent: 'Reset settings' });
-    resetBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      log('Settings reset — reload the page to apply defaults');
-    });
+    resetBtn.addEventListener('click', () => { localStorage.removeItem(STORAGE_KEY); log('Settings reset — reload the page to apply defaults'); });
 
     logBox = el('div', { className: 'kga-log' });
-
     const content = el('div', { className: 'kga-content' }, [
-      section('Modules', moduleRows),
+      section('Plan', [planBox], true),
+      section('Modules', modules),
       section('General', general),
-      section('Job ratios (farmers handled by Food)', jobRows),
-      section('Buildings', bldRows),
-      section('Crafts', craftRows),
+      section('Job weights', jobs),
+      section('Support buildings (targets)', support),
+      section('Surplus buildings', surplusRows),
+      section('Crafts', crafts),
+      section('Reset & religion', resetRows),
       el('div', {}, [diagBtn, resetBtn]),
       logBox,
     ]);
-
     panel = el('div', { id: 'kga-panel' }, [title, content]);
     document.body.appendChild(panel);
     renderLog();
   }
 
-  // ---------------------------------------------------------------------------
-  // Boot: wait for the game to finish loading
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // Boot
+  // ===========================================================================
   let tries = 0;
   const waitForGame = setInterval(() => {
     tries++;
@@ -478,7 +901,7 @@
       game = g;
       buildPanel();
       restartTimer();
-      log('Loaded. Press Start to begin. Run diagnostics first if this is a new game version.');
+      log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);
       console.warn('[KG Auto] Kittens Game not detected after 2 minutes');

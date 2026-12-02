@@ -20,8 +20,13 @@ The loader never changes. Each time the game page loads, it downloads the latest
 - Press **Start**. Automation is off until you do.
 - Settings are saved in the browser (localStorage) and survive updates.
 
-## Modules (v0.1)
+## How it decides (v0.3)
 
-observe · gather · food · jobs · craft · research · upgrades · build · hunt · praise
+- **Goal:** 130 kittens (editable in General).
+- **Planner:** picks the cheapest mix of huts / log houses / mansions to reach the goal, measured in seconds of current production. Recomputed every 15 s.
+- **Food:** simulates catnip through the next winter (seasons, storage cap, kittens growing to capacity) and sets the farmer count. If farmers would exceed the max share, it builds whichever food building (field, aqueduct, pasture or barn) improves the winter forecast most per second of waiting.
+- **Executor:** one target at a time, by priority tier: urgent food → next house (or the food/storage it needs) → support buildings (only if the house is more than 5 min away). The target's resources are reserved; research, upgrades, crafts and other buildings only use what is not reserved or is about to overflow.
+- **Workers:** farmers from the food forecast; the rest by weights, with a boost for jobs that produce what the target is missing. Rebalanced every 10 s (immediately when farmers are short).
+- **Refining:** catnip becomes wood when the target needs wood, using only catnip the winter forecast does not need.
 
-Back up your save (Options → Export) before trying new versions.
+Reset automation and religion options are saved in the panel but not active yet (stage 3).
