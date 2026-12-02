@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 — 2026-12-02 (titanium strategy, runner on the user's PC)
+- Titanium: zebra trade income estimate (15% + 0.35%/ship chance, (1.5 + 0.03×ships) × volume, ~70% success,
+  limited by gold/slabs/catpower); ship goal when mansions or titanium upgrades are unlocked and zebras unmet;
+  explorers find zebras once a ship exists; gold kept for zebra trades (it went to naga/lizard trades); extra ships
+  from spare plates/scaffolds while titanium is wanted; Archeology on the research path (geologists, Geodesy).
+- Job boosts only for each goal's bottleneck resource (29 miners at y200 because slabs were "missing").
+- Storage cost included in economy paybacks (a hut needing 82k wood had 1,239-slab warehouses bought for it).
+- Near-cap reservations protected when the price fits in storage (431k wood went to beams just below a hut price).
+- Harness: effect-cache refresh every 25 ticks (verified identical, ~1.2×), profiler, longrun.py, parallel bench
+  pairs; runner on the user's PC (D:\kittens-sim, 12 threads: 8 seeds × 200k ticks in 96 s).
+- Long run fresh → y400 (2 seeds): y100 48/47, y200 68/69, y300 68/73, y400 73/77 kittens, 3–5 mansions
+  (0.8.3: 67/68 at y400, no mansions).
+- Still open: ships stay at 3 (no spare plates/scaffolds) → titanium slow; gold limits zebra trades; culture
+  storage for Fascism; Archeology blocked by science storage (65k > 43k cap).
+
 ## 0.8.3 — 2026-12-02 (long run to year 400)
 - Long-run tool `tools/harness/longrun.sh SEED SEGMENTS` (100-year segments, saves in tools/harness/saves/long-s*/).
 - Fix stall (years 200–400 frozen at 56/63 kittens):
