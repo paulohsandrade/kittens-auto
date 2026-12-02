@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.3 — 2026-12-02 (long run to year 400)
+- Long-run tool `tools/harness/longrun.sh SEED SEGMENTS` (100-year segments, saves in tools/harness/saves/long-s*/).
+- Fix stall (years 200–400 frozen at 56/63 kittens):
+  - Economy slot falls back to the next reachable option (the best — a hut needing 82k wood > 48k cap — blocked
+    everything while an affordable log house waited).
+  - Storage chosen by TOTAL cost to reach the needed cap (count × rising prices, worker-time); goals needing
+    more than `maxStorageSteps` (15) storage buildings are skipped (57 libraries were bought for culture storage).
+  - Gold is "wanted" only when a goal needs it (35 smelters ran nonstop "for gold").
+- Long run (2 seeds): y100 42/49, y200 56/63, y300 (old) frozen; with fixes y400 67/70. Fresh y50: 27.0 (best).
+- Next wall: housing is exponential; run 1 needs titanium (mansions, Concrete Huts) → zebras appear only after
+  owning ≥ 1 trade ship (Navigation; ship = scaffold + plate + starchart). Culture storage blocks Cultural Exchange
+  /Fascism. Not handled yet.
+
 ## 0.8.2 — 2026-12-02 (user report: 13 farmers with +37/s catnip in winter)
 - Food model fixed to the game's formula (game.calcResourcePerTick): production = (fields × season modifier +
   job output) × global ratios — the season modifier applies ONLY to fields; farmers work at full strength all year.

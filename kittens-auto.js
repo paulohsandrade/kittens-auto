@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.8.2';
+  const VERSION = '0.8.3';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -76,6 +76,7 @@
     researchShare: 0.3,
     luxuryHunterMaxShare: 0.12,
     maxTradesPerCycle: 20,
+    maxStorageSteps: 15,           // a goal needing more storage buildings than this is skipped for now
     consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
     valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)
@@ -722,19 +723,33 @@
     return { kind, name, label: b.label || name, prices, eta, block, weight, why, score: (eta + 5) / weight };
   }
 
-  function storageFor(resName) {
-    // Cheapest unlocked building that raises the cap of resName.
-    const opts = [];
+  // Storage for `need` of resName: for each building that raises the cap, how many are needed and what they
+  // cost in total (prices rise every time). Cheapest total wins; if more than maxStorageSteps would be needed,
+  // the goal is out of reach for now (return null) instead of being chased forever.
+  function storageFor(resName, need) {
+    const r = res(resName);
+    const missing = Math.max(1, (need || 0) - (r ? r.maxValue : 0));
+    let best = null;
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name]) continue;
-      const effects = bldEffects(b);
-      if (!((effects[resName + 'Max'] || 0) > 0)) continue;
+      const add = bldEffects(b)[resName + 'Max'] || 0;
+      if (!(add > 0)) continue;
+      const n = Math.ceil(missing / add);
+      if (n > S.maxStorageSteps) continue;
+      let total = 0;
+      for (let k = 0; k < n; k++) total += costWS(game.bld.getPrices(b.name, k));
+      if (!isFinite(total)) continue;
       const c = candidate('storage', b.name, 3, `raise ${resName} storage`);
-      if (c && !c.block) opts.push(c);
+      if (!c || c.block) continue;
+      if (!best || total < best.total) { best = c; best.total = total; best.steps = n; }
     }
-    opts.sort((a, b) => a.eta - b.eta);
-    return opts[0] || null;
+    if (!best) {
+      state.unreachable = state.unreachable || {};
+      if (!state.unreachable[resName + need]) { state.unreachable[resName + need] = true; log(`Skipping goal: would need too much ${resName} storage (${fmt(need)})`); }
+    }
+    return best;
   }
+
 
   // Housing-cost upgrades: production-seconds saved on the path to the goal, minus the upgrade's own cost.
   const housingGainCache = {};
@@ -1069,7 +1084,12 @@
 
     // 2. Economy slot (payback mode): the best-paying house or production building.
     if (S.economyMode === 'payback') {
-      const best = economyOptions()[0];
+      // Best option that is reachable (fits storage, or its storage is reachable); else fall back to the next.
+      const best = economyOptions().find((o) => {
+        const prices = game.bld.getPrices(o.name);
+        const blk = storageBlock(prices);
+        return !blk || !!storageFor(blk, (prices.find((x) => x.name === blk) || {}).val);
+      });
       if (best) {
         const isHouse = best.kind === 'housing';
         if (!isHouse || boot || fcSafe(m, HOUSING[best.name])) {
@@ -1126,7 +1146,7 @@
       if (noSource) {
         let pr = resolveSource(noSource, forced);
         if (pr && pr.block) {
-          const st = storageFor(pr.block);
+          const st = storageFor(pr.block, (pr.prices.find((x) => x.name === pr.block) || {}).val);
           if (st) st.why = `${pr.label} (for ${noSource}) needs more ${pr.block} storage`;
           pr = st;
         }
@@ -1134,7 +1154,7 @@
         continue;
       }
       if (c.block) {
-        const st = storageFor(c.block);
+        const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val);
         if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; final.push(st); }
       } else final.push(c);
     }
@@ -1550,7 +1570,7 @@
   // ---------------------------------------------------------------------------
   function switchConsumers() {
     const wanted = wantedResources();
-    if (S.modules.trade && game.diplomacy && game.diplomacy.races && game.diplomacy.races.some((r) => r.unlocked)) wanted.add('gold');
+    // (gold is wanted only when a goal needs it — not just because trading exists)
     let changed = false;
     for (const b of game.bld.buildingsData) {
       if (!b.val || b.togglableOnOff || b.stages) continue;
