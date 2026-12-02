@@ -7,6 +7,8 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 1. **Opening book (early speed).** Run 1 is too slow at the start (27 kittens at y50; user's pace ≈ 130 kittens by
    y325–430). Write a scripted opening from the user's experience, then tune it with automated parameter search
    on the PC runner. Metric: gate `fresh` (y50 kittens) and years to 50 kittens.
+   Progress 2026-12-02: two valuation fixes → y50 29.5 (was 27.5). Next: happiness fell 0.89 → 0.6 at y50
+   (more kittens, few hunters/luxuries) — check if luxuries now pay; then release; then parameter sweep on PC.
 2. **More ships as an investment.** Ships stay at 3 (only spare plates/scaffolds) → titanium slow.
    Treat ships as payback investments. Metric: titanium/year and mansions by y300.
 3. **Gold + Archeology/Geodesy chain.** Archeology blocked by science storage (65k > 43k cap); gold limits zebra

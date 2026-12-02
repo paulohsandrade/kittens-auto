@@ -20,6 +20,10 @@ Why things are the way they are. Add a dated line when a decision is made or rev
 - 2026-12-02 Project workflow: backlog as a markdown file; agents used sparingly (Pro plan, credits are expensive).
 - Push freely to `dev`; merge to `main` only after the quality gate passes. The user tests in-game and resets often.
 
+- 2026-12-02 Opening: user has no build order → no hand-written opening book for now; the start is fixed by
+  correcting the planner's valuation (feedFromSurplus, potentialSources). A scripted book stays an option if
+  parameter search shows the planner can't get there.
+
 ## User's religion guide (run 1)
 1. Buy religion upgrades as they unlock (skip Stained Glass/Basilica by default). No faith reset yet.
 2. Buy Transcendence at 125k faith; then Solar Chant, Golden Spire, Sun Altar first.

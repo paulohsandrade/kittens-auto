@@ -11,6 +11,14 @@ upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the l
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
 
+## 2026-12-02 Housing valuation fixes (fresh)
+Cause 1: housing payback charged every new kitten a full farmer, even with catnip at its cap → libraries/academies
+beat huts. Fix `feedFromSurplus`: year-average catnip surplus feeds new kittens for free.
+Cause 2: no miners until y22 → log houses (250 minerals) had infinite cost and were never chosen; hut #7 (1220 wood)
+was. Fix `potentialSources`: price log houses as if miners worked, plus the first mine; executor then builds the mine.
+Cloud seed 1, y50: old 27, surplus only 28, both 30. Kittens y15: 14 → 16.
+PC gate: PASS — fresh y50 avg 29.5 (baseline 27.5) [30,29,31,28]; late +50y 62.0 (=); 0 deaths.
+
 ## 2026-12-02 Opening diagnosis (fresh, seed 1, cloud)
 Timeline: y2 6 kittens / 42 fields / 3 huts; y4 6 kittens / 47 fields / 9 libraries; y10 10 kittens / 13 libraries;
 y20 16; y35 26; capped at 27 from y37 (7 huts + 13 log houses). Wood ledger first 10 years: library 859, academy 337,

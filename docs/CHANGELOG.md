@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (dev)
+- Faster start: new kittens fed by surplus catnip are no longer charged a farmer (huts now beat libraries early);
+  log houses are priced before the first mine, so the script builds a mine instead of 1220-wood huts.
+  Gate: fresh y50 27.5 → 29.5.
+
 ## 0.9.0 — 2026-12-02 (titanium strategy, runner on the user's PC)
 - Titanium: zebra trade income estimate (15% + 0.35%/ship chance, (1.5 + 0.03×ships) × volume, ~70% success,
   limited by gold/slabs/catpower); ship goal when mansions or titanium upgrades are unlocked and zebras unmet;
