@@ -60,14 +60,14 @@
     jobDeadband: 2,                // move non-farmers only when a job is off target by at least this (or 10%)
     baseJobWeights: { woodcutter: 2, miner: 1, scholar: 1, hunter: 0.5, priest: 0.5, geologist: 0.5 },
     demandBoost: 6,
-    sideBoost: 1,
+    sideBoost: 1,                  // smaller boost for the other goal-level candidates
     economyMode: 'payback',        // 'payback' (worker-time economy) | 'legacy' (old housing plan + support weights)
-    paybackMaxSec: 14400,
-    usefulFloor: 0.4,              // value of a resource goals don't currently lack (bottleneck = 1)          // investments must pay back within this many game seconds                  // smaller boost for the other goal-level candidates
+    paybackMaxSec: 14400,          // investments must pay back within this many game seconds
+    usefulFloor: 0.4,              // value of a resource goals don't currently lack (bottleneck = 1)
     housingWeight: 4,              // tie-break weight of the next planned house
     maxWaitSec: 300,
     investAfterSec: 900,           // consider production investments for goals further away than this
-    supportShareMax: 0.15,         // a support building may jump ahead only if it costs < this share of the goal target's shared resources               // support buildings may take over only if the goal target is further away than this                // extra weight for jobs producing what the target is missing
+    supportShareMax: 0.15,         // a support building may jump ahead only if it costs < this share of the goal target's shared resources
     skipTechs: ['drama', 'biology'],
     // Run-1 research path (goal-level targets, in order). Others are researched with spare science.
     techPath: ['calendar', 'agriculture', 'mining', 'animal', 'construction', 'archery', 'math', 'civil',
@@ -76,9 +76,9 @@
     researchShare: 0.3,
     luxuryHunterMaxShare: 0.12,
     maxTradesPerCycle: 20,
-    consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
+    consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
-    valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)              // workshop upgrades are goal-level targets (production multipliers pay back fast)
+    valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)
     skipUpgrades: [],
     // Policies (permanent for the run). Order = priority; conflicting ones are never both bought.
     // Reasons are in docs/NOTES.md ("Policy plan").
