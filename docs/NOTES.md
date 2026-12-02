@@ -8,7 +8,10 @@
 - Smelters consume wood 0.05 + minerals 0.1 per tick → never build them early (upkeep rule now blocks this).
 - Hut prices ×2.5 each: hut #6 = 488 wood, #7 = 1220. Log houses need Construction (1300 science).
 - Research was starved: slow research never became the target, so it never got scholars → fixed with researchShare.
-- Happiness was 0.9: no luxuries. Furs/ivory (+10% each) from hunting = cheap global boost (NEXT TO TRY).
+- Happiness falls 2%/kitten above 5 (0.58 at 26 kittens) and multiplies all job output. Luxuries are NOT cheap early:
+  furs use 0.01/kitten/tick; with only Bolas ~9 hunters are needed for 25 kittens (hunter output is also × happiness).
+  Hunting Armor (+2 hunterRatio, 750 iron) and tradeposts (−4% fur demand each) make it pay. Amphitheatres need parchment (furs).
+- Academies were the biggest wood+mineral sink (science storage for Machinery/Steel) → trimmed path, academy weight 0.3.
 
 ## Model decisions
 - Housing gate uses a steady-state food check (yearly balance + winter deficit fits storage, with max farmer share),

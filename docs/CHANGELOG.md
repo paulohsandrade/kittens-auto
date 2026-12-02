@@ -1,6 +1,6 @@
 # Changelog
 
-## dev (unreleased) — overnight 2026-12-02
+## 0.4.0 — 2026-12-02 (overnight)
 - Headless harness on the real game source (`tools/harness`), benchmark and ledger tools.
 - Game-time clock (throttles work in fast-forward / background tabs); `window.kgAuto` debug hook; `KGA_MANUAL` mode.
 - Bootstrap phase: gather + fields by payback + refine catnip → wood until woodcutters out-produce refining.
@@ -13,4 +13,11 @@
 - Spending ledger (`kgAuto.state.spent`).
 - Fixed: refine rounding stall; empty housing plan with no woodcutters; farmer ratchet; NaN job sort.
 
+- Luxury hunters (only when keeping furs in stock needs ≤ 12% of kittens as hunters).
+- Upgrades weighted by value (housing price cuts ×3; job/hunting/storage/craft multipliers ×2).
+- Run-1 research path trimmed to the housing/production chain (Construction … Architecture).
+- Sticky food emergency + no same-pass job swaps (much less worker churn).
+- Harness: deterministic randomness (`--seed`), `bench.py --seeds N` averages.
+
+Benchmark (fresh, 200k ticks ≈ 11 h real, 2 seeds): 26 kittens, 12 log houses, 14 techs, 0 deaths.
 Benchmark (fresh, 40k ticks): v0.3.0 stalled at 0 kittens; now 12–13 kittens, 6 huts, first log house, no deaths.

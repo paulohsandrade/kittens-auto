@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.3.0';
+  const VERSION = '0.4.0';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -52,17 +52,17 @@
     supportShareMax: 0.15,         // a support building may jump ahead only if it costs < this share of the goal target's shared resources               // support buildings may take over only if the goal target is further away than this                // extra weight for jobs producing what the target is missing
     skipTechs: ['drama', 'biology'],
     // Run-1 research path (goal-level targets, in order). Others are researched with spare science.
-    techPath: ['calendar', 'agriculture', 'mining', 'animal', 'construction', 'archery', 'math', 'civil', 'metal',
-      'engineering', 'currency', 'writing', 'steel', 'philosophy', 'machinery', 'theology', 'astronomy',
-      'navigation', 'architecture', 'physics', 'chemistry', 'electricity', 'acoustics', 'archeology', 'industrialization'],
+    techPath: ['calendar', 'agriculture', 'mining', 'animal', 'construction', 'archery', 'math', 'civil',
+      'engineering', 'currency', 'writing', 'philosophy', 'theology', 'steel', 'astronomy', 'navigation', 'architecture'],
     techWeight: 3,
-    researchShare: 0.3,            // share of non-farmer workers kept as scholars while a path tech is pending
+    researchShare: 0.3,
+    luxuryHunterMaxShare: 0.12,    // keep furs in stock (+10% happiness) only if it needs at most this share of kittens as hunters            // share of non-farmer workers kept as scholars while a path tech is pending
     upgradeWeight: 3,              // workshop upgrades are goal-level targets (production multipliers pay back fast)
     skipUpgrades: [],
     bootstrapFieldPayback: 120,    // bootstrap: buy a field while it pays for itself within this many seconds
     // Support buildings the executor may choose as targets. Weight > 1 = more important.
     support: {
-      workshop: 1.2, library: 0.8, academy: 0.7, mine: 0.8, lumberMill: 0.6, smelter: 0.5,
+      workshop: 1.2, library: 0.8, academy: 0.3, mine: 0.8, lumberMill: 0.6, smelter: 0.5,
       barn: 0.4, warehouse: 0.4, temple: 0.5, tradepost: 0.4, amphitheatre: 0.5, observatory: 0.4,
     },
     // Max counts for surplus buying (-1 = unlimited, 0 = never). Housing and food are planner-only.
@@ -504,6 +504,14 @@
     return opts[0] || null;
   }
 
+  // Value multiplier from an upgrade's effects (production multipliers and housing cost cuts first).
+  function upgradeValue(up) {
+    const keys = Object.keys(up.effects || {});
+    if (keys.some((k) => /PriceRatio$/.test(k) && /hut|logHouse|mansion/.test(k))) return 3;
+    if (keys.some((k) => /JobRatio$|^hunterRatio$|^lumberMillRatio$|^barnRatio$|^warehouseRatio$|^craftRatio$/.test(k))) return 2;
+    return 1;
+  }
+
   function upgradeCandidate() {
     let best = null;
     for (const up of game.workshop.upgrades) {
@@ -511,7 +519,7 @@
       const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
       const block = storageBlock(prices);
       const eta = block ? Infinity : etaFor(prices);
-      const w = Number(S.upgradeWeight) || 1;
+      const w = (Number(S.upgradeWeight) || 1) * upgradeValue(up);
       const c = { kind: 'upgrade', name: up.name, label: up.label || up.name, prices, eta, block, weight: w, why: 'workshop upgrade', tier: 2, score: (eta + 5) / w };
       if (!best || c.score < best.score) best = c;
     }
@@ -635,9 +643,13 @@
     if (m.farmerUnlocked && S.modules.food) {
       // Cap the farmer share; allow more only in a real emergency (negative income and low stock).
       const catnip = res('catnip');
-      const emergency = perTick('catnip') < 0 && catnip.value < (catnip.maxValue || 0) * 0.2;
+      // Sticky emergency: starts when income is negative with low stock, ends when stock recovers to 40%.
+      if (perTick('catnip') < 0 && catnip.value < (catnip.maxValue || 0) * 0.2) state.emergency = true;
+      else if (catnip.value > (catnip.maxValue || 0) * 0.4) state.emergency = false;
+      const emergency = !!state.emergency;
       const cap = Math.max(1, Math.floor(total * (emergency ? 0.8 : S.foodShareMax)));
-      farmersWanted = Math.min(total, cap, isBootstrap() ? 0 : fcFarmers(m));
+      state.lastFNeed = isBootstrap() ? 0 : fcFarmers(m);
+      farmersWanted = Math.min(total, cap, state.lastFNeed);
       // Safety net every cycle: catnip runs out before the season ends -> one more farmer.
       const net = perTick('catnip');
       const ticksLeft = (100 - (game.calendar.day || 0)) * 10;
@@ -680,6 +692,22 @@
       raw.sort((a, b) => (b.v % 1) - (a.v % 1));
       for (let i = 0; used < rest && i < raw.length; i++, used++) targets[raw[i].n]++;
     }
+    // Luxury hunters: enough catpower to keep furs (and usually ivory) in stock, if it is cheap enough.
+    const hunter = getJob('hunter');
+    if (hunter && hunter.unlocked) {
+      const hr = eff('hunterRatio');
+      const fursPerTick = total * 0.01 * Math.max(0, 1 + eff('fursDemandRatio'));
+      const needed = Math.ceil(fursPerTick / (0.06 * (0.40 + 0.325 * hr)) - 0.25);
+      state.luxuryHunters = needed;
+      if (needed > 0 && needed <= total * S.luxuryHunterMaxShare && (targets.hunter || 0) < needed) {
+        let move = needed - (targets.hunter || 0);
+        while (move-- > 0) {
+          const donor = Object.keys(targets).filter((j) => j !== 'farmer' && j !== 'hunter' && targets[j] > 0).sort((a, b) => targets[b] - targets[a])[0];
+          if (!donor) break;
+          targets[donor]--; targets.hunter = (targets.hunter || 0) + 1;
+        }
+      }
+    }
     if (!getJob('farmer') || !getJob('farmer').unlocked) delete targets.farmer;
     return targets;
   }
@@ -721,14 +749,15 @@
     if (!force && farmerShort <= 0 && now - state.lastRebalance < S.rebalanceEverySec * 1000) return;
     state.lastRebalance = now;
     let moves = farmerShort > 0 ? Math.min(5, farmerShort) : 2;
+    const received = new Set();
     while (moves-- > 0) {
       const u = under();
       if (!u.length) break;
       const to = farmerShort > 0 && (counts.farmer || 0) < targets.farmer ? 'farmer' : u[0];
-      const over = Object.keys(counts).filter((j) => j !== to && (counts[j] || 0) > (targets[j] || 0)).sort((a, b) => (counts[b] - (targets[b] || 0)) - (counts[a] - (targets[a] || 0)));
+      const over = Object.keys(counts).filter((j) => j !== to && !received.has(j) && (counts[j] || 0) > (targets[j] || 0)).sort((a, b) => (counts[b] - (targets[b] || 0)) - (counts[a] - (targets[a] || 0)));
       if (!over.length) break;
       if (!moveKitten(over[0], to)) break;
-      counts[over[0]]--; counts[to] = (counts[to] || 0) + 1;
+      counts[over[0]]--; counts[to] = (counts[to] || 0) + 1; received.add(to);
       log(`Jobs: ${over[0]} → ${to}`);
     }
   }
@@ -994,7 +1023,8 @@
     if (p) {
       const h = Object.keys(p.counts).filter((n) => game.bld.get(n) && game.bld.get(n).unlocked)
         .map((n) => `${n} ${p.counts[n].have}/${p.counts[n].plan}`).join(', ');
-      lines.push(`Housing plan: ${h || '—'}${p.reachable ? '' : ' (not reachable yet with unlocked housing)'}`);
+      const onlyHuts = !(game.bld.get('logHouse') && game.bld.get('logHouse').unlocked);
+      lines.push(`Housing plan: ${h || '—'}${onlyHuts ? ' (only huts unlocked — plan will change with Construction)' : p.reachable ? '' : ' (not reachable yet)'}`);
       lines.push(`Next housing: ${p.steps.slice(0, 6).join(' → ') || '—'}`);
     }
     const t = state.target;

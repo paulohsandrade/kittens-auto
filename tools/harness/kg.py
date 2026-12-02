@@ -52,6 +52,7 @@ window.__kgSnapshot = () => {
     wood: r('wood'), minerals: r('minerals'), science: r('science'), iron: r('iron'),
     techs: g.science.techs.filter(t => t.researched).map(t => t.name),
     bld, jobs,
+    happy: Math.round(g.village.happiness*100)/100,
     target: window.kgAuto && window.kgAuto.state.target ? window.kgAuto.state.target.name : null,
   };
 };
@@ -103,6 +104,7 @@ def main():
     ap.add_argument('--every', type=int, default=0, help='print a snapshot every N ticks')
     ap.add_argument('--log', type=int, default=15, help='script log lines to print at the end')
     ap.add_argument('--no-script', action='store_true')
+    ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--settings', default='{}', help='JSON merged into script settings')
     ap.add_argument('--json', action='store_true', help='print final snapshot as JSON only')
     ap.add_argument('--eval', default='', help='JS expression evaluated at the end (game = gamePage); result printed as JSON')
@@ -115,6 +117,8 @@ def main():
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and '[KG Auto]' in m.text else None)
         page.route('**/*', route_local)
+        # Deterministic randomness (mulberry32) so variants can be compared fairly.
+        page.add_init_script('(() => { let a = %d >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()' % a.seed)
         boot(page, a.scenario, not a.no_script, json.loads(a.settings))
         res = page.evaluate(RUN_JS, {'ticks': a.ticks, 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
         final = page.evaluate('window.__kgSnapshot()')
