@@ -12,7 +12,7 @@ EVAL = ("(()=>{const b=game.bld,sp=window.kgAuto.state; return {kittens:game.vil
         "pol:game.science.policies.filter(p=>p.researched).length, target:sp.target&&sp.target.name, why:sp.target&&sp.target.why}})()")
 
 def run_seed(seed, a):
-    out = HERE / 'saves' / f'long-s{seed}'; out.mkdir(parents=True, exist_ok=True)
+    out = HERE / 'saves' / 'local' / f'long-s{seed}'  # local: ignored by git, so `git pull` never conflicts; out.mkdir(parents=True, exist_ok=True)
     prev, lines, year0 = a.load, [], a.start_year
     for i in range(1, a.segments + 1):
         year = year0 + i * a.ticks // 4000

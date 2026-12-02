@@ -18,13 +18,18 @@ python3 tools/harness/bench.py --ticks 40000 --variants '{"base":{}}'
 ```
 Chrome: `/usr/bin/google-chrome`; Python Playwright is installed. No npm/pip installs (no network for packages).
 
-## Runner on the user's PC (fast benchmarks)
-- `D:\kittens-sim\kittens-auto` (this repo, dev) + `D:\kittens-sim\nuclear-unicorn\kittensgame` (game source).
-- User keeps `tools\runner\start_runner.bat` open; Claude writes `tools/runner/jobs/<name>.job` (one allowed command:
-  `python tools/harness/{kg,bench,longrun,profile}.py ...`) via the device bridge, reads `results/<name>.txt` (+ `.done`).
-- Python = official 3.13 via `py` launcher (saved in tools/runner/python.txt by setup.bat); MSYS2 python has no pip.
-- Code updates: copy changed files with device_commit_files (or zip + unzip in device_bash). No Git on the PC yet.
-- i5-10400F (12 threads): 8 seeds × 200k ticks in 96 s (cloud box: 2 cores, ~5 min for 4 seeds).
+## Runner on the user's PC (fast benchmarks) — cheap workflow
+- PC: `D:\kittens-sim\kittens-auto-git` (git clone, branch dev) + `D:\kittens-sim\nuclear-unicorn\kittensgame`.
+  The user runs `kittens-auto-git\tools\runner\start_runner.bat` (watcher: allowlisted `python tools/harness/...`
+  and `git pull --ff-only`). Old zip copy `D:\kittens-sim\kittens-auto` is obsolete.
+- From the device shell: `bash $HOME/mnt/kittens-sim/kittens-auto-git/tools/runner/run.sh NAME "CMD" [max_s] [lines]`
+  queues a job and waits INSIDE one call (≤170 s), printing only the last lines; `wait.sh NAME` if still running.
+- Deploy = push to dev here, then `run.sh pull "git pull --ff-only"`. Then e.g.
+  `run.sh b1 "python tools/harness/bench.py --ticks 200000 --seeds 8" 170 2` or longrun.py (saves → saves/local/, ignored).
+- Credit discipline: one step per reply, batch variants into one bench job, one-line outputs, no extra polling.
+- Python on PC = official 3.13 via `py` (tools/runner/python.txt, written by setup.bat; copy it into the clone's
+  tools/runner if setup wasn't run there). MSYS2 python has no pip.
+- i5-10400F (12 threads): 8 seeds × 200k ticks in ~96 s.
 
 ## User decisions (2026-12-01)
 - Goal run 1: 130 kittens (≥60 paragon), religion steps per user's guide (see docs/NOTES.md).
