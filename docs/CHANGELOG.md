@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 — 2026-12-02
+- Resource value by need: each resource's worth = goals' unmet need in seconds of income relative to the
+  bottleneck (floor `usefulFloor` 0.4; full resources 0.05). Stops overvaluing plentiful resources (mines).
+- Panel: legacy 130-kitten housing projection hidden in payback mode; "Best paybacks" line.
+- Bench y100, 4 seeds: 48.5 (0.8.0: 47.2) — within noise (seed spread ±5); floor 0.1 → 43.5, 0.8 → 39.5.
+
 ## 0.8.0 — 2026-12-02 (user's economy review)
 - Fix: goals waiting on a missing source (Iron Axe with no iron income) now count as wanted → smelters run
   (before: built "for iron" but kept switched off).

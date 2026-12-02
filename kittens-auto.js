@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.8.0';
+  const VERSION = '0.8.1';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -62,7 +62,8 @@
     demandBoost: 6,
     sideBoost: 1,
     economyMode: 'payback',        // 'payback' (worker-time economy) | 'legacy' (old housing plan + support weights)
-    paybackMaxSec: 14400,          // investments must pay back within this many game seconds                  // smaller boost for the other goal-level candidates
+    paybackMaxSec: 14400,
+    usefulFloor: 0.4,              // value of a resource goals don't currently lack (bottleneck = 1)          // investments must pay back within this many game seconds                  // smaller boost for the other goal-level candidates
     housingWeight: 4,              // tie-break weight of the next planned house
     maxWaitSec: 300,
     investAfterSec: 900,           // consider production investments for goals further away than this
@@ -583,10 +584,34 @@
     }
     return total;
   }
-  function usefulness(name, wanted) {
+  // How much a resource is worth right now: goals' unmet need measured in seconds of current income.
+  // The bottleneck resource counts fully, others in proportion; unneeded or full resources barely count.
+  function needTimes() {
+    const key = Math.floor(gameNow() / 10000);
+    if (state.needTimesKey === key && state.needTimes) return state.needTimes;
+    const t = {};
+    const needs = state.goalNeedsAll || {};
+    const add = (name, amount, depth) => {
+      if (CRAFTED.has(name) && depth < 3) {
+        const c = game.workshop.getCraft(name);
+        if (c) { c.prices.forEach((q) => add(q.name, q.val * amount / (1 + craftRatio(name)), depth + 1)); return; }
+      }
+      const r = res(name);
+      const missing = amount - (r ? r.value : 0);
+      if (missing <= 0) return;
+      const rate = ratePerSec(name);
+      t[name] = Math.max(t[name] || 0, rate > 0 ? missing / rate : 1e7);
+    };
+    for (const [name, need] of Object.entries(needs)) add(name, need, 0);
+    state.needTimes = t; state.needTimesKey = key;
+    return t;
+  }
+  function usefulness(name) {
     const r = res(name);
-    if (r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger) return 0.2;
-    return wanted.has(name) ? 1 : 0.6;
+    if (r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger) return 0.05;
+    const t = needTimes();
+    const max = Math.max(1, ...Object.values(t));
+    return Math.max(S.usefulFloor, (t[name] || 0) / max);
   }
   // Average crafted-input flow in worker-seconds per second (for workshops).
   function craftFlowWS() {
@@ -604,7 +629,7 @@
     for (const name of ['wood', 'minerals', 'science', 'catnip']) {
       const w = wsRate(name);
       if (!(w > 0)) continue;
-      const u = usefulness(name, wanted);
+      const u = usefulness(name);
       const ratio = e[name + 'Ratio'] || 0;
       if (ratio > 0) {
         const income = name === 'catnip' ? Math.max(0, perTick('catnip') + kittenCount() * 0.85) * tps() : Math.max(0, perTick(name)) * tps();
@@ -1788,7 +1813,7 @@
     if (!planBox) return;
     const lines = [];
     lines.push(`Kittens ${kittenCount()} / ${maxKittens()} → goal ${S.goal.targetKittens}`);
-    const p = state.plan;
+    const p = S.economyMode === 'payback' ? null : state.plan;
     if (p) {
       const h = Object.keys(p.counts).filter((n) => game.bld.get(n) && game.bld.get(n).unlocked)
         .map((n) => `${n} ${p.counts[n].have}/${p.counts[n].plan}`).join(', ');
