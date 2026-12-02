@@ -18,6 +18,14 @@ python3 tools/harness/bench.py --ticks 40000 --variants '{"base":{}}'
 ```
 Chrome: `/usr/bin/google-chrome`; Python Playwright is installed. No npm/pip installs (no network for packages).
 
+## Runner on the user's PC (fast benchmarks)
+- `D:\kittens-sim\kittens-auto` (this repo, dev) + `D:\kittens-sim\nuclear-unicorn\kittensgame` (game source).
+- User keeps `tools\runner\start_runner.bat` open; Claude writes `tools/runner/jobs/<name>.job` (one allowed command:
+  `python tools/harness/{kg,bench,longrun,profile}.py ...`) via the device bridge, reads `results/<name>.txt` (+ `.done`).
+- Python = official 3.13 via `py` launcher (saved in tools/runner/python.txt by setup.bat); MSYS2 python has no pip.
+- Code updates: copy changed files with device_commit_files (or zip + unzip in device_bash). No Git on the PC yet.
+- i5-10400F (12 threads): 8 seeds × 200k ticks in 96 s (cloud box: 2 cores, ~5 min for 4 seeds).
+
 ## User decisions (2026-12-01)
 - Goal run 1: 130 kittens (≥60 paragon), religion steps per user's guide (see docs/NOTES.md).
 - Reset automation modes: none (default) / religion only / full.
