@@ -72,7 +72,13 @@
     // Run-1 research path (goal-level targets, in order). Others are researched with spare science.
     techPath: ['calendar', 'agriculture', 'mining', 'animal', 'construction', 'archery', 'math', 'civil',
       'engineering', 'currency', 'writing', 'philosophy', 'theology', 'steel', 'astronomy', 'navigation', 'architecture',
-      'archeology'],
+      'archeology',
+      // Mid game (added 2026-12-03; the path used to end here → research stopped at ~y200):
+      // storage/saws/blueprints, culture for manuscripts (chapel), electricity, alloy storage, industry,
+      // concrete (Concrete Huts), metallurgy, biolabs, electronics (library/amphitheatre stage 2), space.
+      'physics', 'acoustics', 'electricity', 'chemistry', 'industrialization', 'mechanization', 'metalurgy',
+      'biology', 'combustion', 'electronics', 'robotics', 'rocketry', 'sattelites', 'orbitalEngineering',
+      'nuclearFission', 'ecology'],
     techWeight: 3,
     researchShare: 0.3,
     luxuryHunterMaxShare: 0.12,
@@ -90,6 +96,8 @@
     policyPlan: ['tradition', 'monarchy', 'diplomacy', 'stoicism', 'clearCutting', 'mysticism', 'culturalExchange',
       'zebraRelationsAppeasement', 'fascism', 'sustainability', 'openWoodlands'],
     feedFromSurplus: true,
+    craftTowardGoals: true,
+    craftMissingFix: true,         // job boost: count only the crafted units still missing (not the full price)        // craft a goal's crafted price from full/spare inputs (compendiums for techs)
     potentialSources: true,        // housing priced even before its resource has income (log houses before mines)         // housing payback: surplus catnip feeds new kittens for free
     bootstrapFieldPayback: 120,    // bootstrap: buy a field while it pays for itself within this many seconds
     // Support buildings the executor may choose as targets. Weight > 1 = more important.
@@ -1332,7 +1340,14 @@
       for (let d = 0; bn && d < 3 && CRAFTED.has(bn.name); d++) {
         const cr = game.workshop.getCraft(bn.name);
         if (!cr) break;
-        const missing = Math.max(1, (c.prices.find((p) => p.name === bn.name) || { val: 1 }).val);
+        // Units still to craft: what is missing (not the full price), divided by the craft bonus.
+        // (Before: the full price → 65 compendiums' science looked missing while science sat at its cap,
+        // so 42 kittens stayed scholars and research stalled from y200 on.)
+        const need = (c.prices.find((p) => p.name === bn.name) || { val: 1 }).val;
+        const have = res(bn.name) ? res(bn.name).value : 0;
+        // Research chain only: for beams/slabs the old over-count happens to favour woodcutters early (+0.5 kitten y50).
+        const fix = S.craftMissingFix && ['parchment', 'manuscript', 'compedium', 'blueprint'].includes(bn.name);
+        const missing = fix ? Math.max(1, need - have) / (1 + craftRatio(bn.name)) : Math.max(1, need);
         bn = bottleneck(cr.prices.map((q) => ({ name: q.name, val: q.val * missing }))) || bn;
       }
       const set = new Set();
@@ -1593,8 +1608,38 @@
     }
   }
 
+  // Craft toward a goal's crafted price (e.g. compendiums for Physics) from inputs that are full (income
+  // would be lost) or spare. Reservations can't deadlock it: Physics reserved its 50k science, so spare
+  // science never became the compendiums Physics also needs (research stalled at y300, 2026-12-03).
+  function craftToward(name, missing, depth) {
+    const c = game.workshop.getCraft(name);
+    if (!c || !c.unlocked || !S.crafts[name] || !(missing > 0)) return;
+    let units = Math.ceil(missing / (1 + craftRatio(name)));
+    for (const q of c.prices) {
+      const r = res(q.name);
+      if (!r) return;
+      if (CRAFTED.has(q.name) && depth < 2 && r.value < q.val * units) craftToward(q.name, q.val * units - r.value, depth + 1);
+      const full = r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger;
+      // Only full inputs (their income is being lost) or crafted stock; spare-but-not-full wood went to
+      // beams early and cost ~2 kittens at y50.
+      const avail = full ? r.value * 0.5 : (CRAFTED.has(q.name) ? r.value : 0);
+      units = Math.min(units, Math.floor(avail / q.val));
+    }
+    if (units >= 1 && game.workshop.craft(name, units)) {
+      record('craft:' + name, c.prices.map((q) => ({ name: q.name, val: q.val * units })));
+      log(`Crafted ${units} ${name} toward a goal`);
+    }
+  }
+
   function craft(target) {
     moreShips();
+    if (S.craftTowardGoals) {
+      for (const g of [target].concat(state.goalCands || [])) {
+        // Research goals only: for buildings, half of a full wood stock went to beams early (−2 kittens at y50).
+        if (!g || !g.prices || g.kind !== 'tech') continue;
+        for (const p of g.prices) if (CRAFTED.has(p.name) && p.name !== 'ship') craftToward(p.name, p.val - res(p.name).value, 0);
+      }
+    }
     for (const name of Object.keys(S.crafts)) {
       if (!S.crafts[name]) continue;
       const c = game.workshop.getCraft(name);

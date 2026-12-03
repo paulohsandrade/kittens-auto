@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (dev)
+- Mid game: research path extended past Archeology (Physics … Nuclear Fission); compendiums/manuscripts crafted
+  toward the next tech from full science/culture; job boost counts only the research items still missing.
+  y300→y400: 78 → 80–81 kittens, 20 → 22 techs. tools: kg.py --eval-file; longrun.py save-folder fix.
+
 ## 0.9.2 — 2026-12-02 (housing first)
 - Housing weight 4 → 8: the next house wins ties more often. Gate: fresh y50 29.5 → 33.0; late game unchanged.
 

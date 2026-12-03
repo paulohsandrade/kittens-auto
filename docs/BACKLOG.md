@@ -6,8 +6,10 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 ## Now
 0. **Mid-game wall = research stall (found 2026-12-02).** From y200 to y400 only 1 new tech; every stalled goal
    waits on science storage (observatories) while log houses (×1.15 price, 43 built) get too expensive.
-   Next: find why science storage isn't being built (cost? wood/minerals caps? reservation?) and what the user's
-   pace implies (~30 techs by y300?). Metric: techs at y300, kittens at y300/y400 (now 74 / 78).
+   2026-12-03: three fixes (EXPERIMENTS "Mid-game research stall") → y400 80–81, 22 techs. Now blocked by
+   Electricity's science storage (75k > 72.6k): resolver picks temples; libraries need more wood storage first
+   (user: libraries/academies matter for storage). Next: let storageFor chain wood storage → libraries, compare
+   costs; then release 0.9.3. Metric: techs and kittens at y400 from the long-s1 y300 save.
 1. **Opening book (early speed).** Run 1 is too slow at the start (27 kittens at y50; user's pace ≈ 130 kittens by
    y325–430). Write a scripted opening from the user's experience, then tune it with automated parameter search
    on the PC runner. Metric: gate `fresh` (y50 kittens) and years to 50 kittens.

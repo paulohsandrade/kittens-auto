@@ -11,7 +11,18 @@ upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the l
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
 
-## 2026-12-02 Long run 0.9.2 (PC, seeds 1/2, 4×100 years)
+## 2026-12-03 Mid-game research stall (from long-s1 y300 save, 100 years, seeds 1/2)
+Diagnosis at y300: science 73k/73k (full), culture full, 42 scholars; Archeology waited on compendiums (58/65).
+1) Job boost counted a crafted price in full (65 compendiums → 585k science "missing") → scholars, not furs/culture.
+2) techPath ended at Archeology → no research target after it. 3) Physics reserved its own 50k science, so spare
+science never became its compendiums. Results (y400 kittens/techs; before 78–79/20):
+fix 1 only 78/20 (Archeology at ~y310) · +path 81/21, 80/22 · +craft toward tech goals 80/22, 81/22.
+Early-game guard (fresh y50, 4–8 seeds): craft-toward for building goals cost ~2 kittens (half of full wood → beams)
+→ tech goals only; missing-units fix for beams/slabs cost 0.5 → research items only. Gate PASS 33.0 / 62.
+Now blocked by Electricity (75k science > 72.6k cap); storage resolver picks temples (libraries blocked by the wood
+cap: 95k > 90k; academies cost 71k science).
+
+ (PC, seeds 1/2, 4×100 years)
 y100 54/50 (0.9.0: 48/47), y200 70/69 (68/69), y300 74/74 (68/73), y400 78/79 (73/77). Faster start carries to y100,
 then the same wall: from y200 log houses stay at 43, huts 15, techs only 19→20, policies 6→7, mansions 5–6 by y400.
 Targets at the wall: observatory "X needs more science storage" (Titanium Barns, Geology, Geodesy), Archeology,

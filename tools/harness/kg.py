@@ -142,7 +142,9 @@ def main():
     ap.add_argument('--settings', default='{}', help='JSON merged into script settings')
     ap.add_argument('--json', action='store_true', help='print final snapshot as JSON only')
     ap.add_argument('--eval', default='', help='JS expression evaluated at the end (game = gamePage); result printed as JSON')
+    ap.add_argument('--eval-file', help='like --eval, read from a file (runner jobs cannot pass long JS)')
     a = ap.parse_args()
+    if a.eval_file: a.eval = Path(a.eval_file).read_text(encoding="utf-8").strip()
     global CACHE_EVERY
     CACHE_EVERY = a.cache_every
 
