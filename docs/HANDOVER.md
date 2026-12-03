@@ -16,7 +16,7 @@ How to set up and run things. Rules are in CLAUDE.md; what to do next is in BACK
 1. Ask for folder access to `D:\kittens-sim` and delete permission there (see CLAUDE.md "Where we work").
 2. `bash $HOME/mnt/kittens-sim/kittens-auto-git/tools/runner/g.sh status --short` and `... g.sh log --oneline -3`.
 3. The user starts `tools\runner\start_runner.bat` (restart it after watcher.ps1 changes: the allowlist is read
-   at start). Game source for mechanics checks: `D:\kittens-sim\nuclear-unicorn\kittensgame`.
+   at start). Push: see CLAUDE.md (bundle → cloud clone → GitHub). Game source for mechanics checks: `D:\kittens-sim\nuclear-unicorn\kittensgame`.
 
 ## Fallback: cloud workspace (only if the PC is off)
 ```

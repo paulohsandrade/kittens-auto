@@ -17,8 +17,9 @@ results in plain words, decide technical details yourself). User plays in the br
 - START OF EVERY SESSION: ask the user for access to `D:\kittens-sim` (device_request_folder_access) AND for
   delete permission there (device_request_delete_permission; git needs it). Without them, stop and ask.
 - Git: local operations in the device shell with `bash tools/runner/g.sh <args>` (Windows line endings + author).
-  The device shell can't reach GitHub: push via the runner (`run.sh push "git push origin dev"`;
-  release: `"git push origin dev:main"`). The runner window must be open.
+  The device shell can't reach GitHub (same as the TFWR project): `bash tools/runner/push.sh` writes
+  tools/runner/xfer/dev.bundle; stage it (device_stage_files), then in a cloud clone:
+  `git fetch BUNDLE dev:pc && git push origin pc:dev` (release: also `pc:main`, see PLAYBOOKS).
 - Commit after each finished change (cheap, it is the undo button). Push at milestones: a better version,
   a batch of results, or before the conversation gets long. No PRs: dev → main is a fast-forward after the gate.
 

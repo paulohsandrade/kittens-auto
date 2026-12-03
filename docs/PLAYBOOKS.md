@@ -7,14 +7,14 @@
    (names get a time suffix; if it prints STILL RUNNING, run the printed wait.sh command next step).
 4. Log one entry in docs/EXPERIMENTS.md (date, version, command, result, conclusion). Commit.
 
-## Release (dev → main)
-1. Bump `VERSION`, CHANGELOG entry. Push dev, pull on the PC.
-2. `run.sh gate "python tools/harness/gate.py" 170 8` → must print PASS.
-3. Shallow single-branch clone: `git fetch --depth=50 origin +main:refs/remotes/origin/main`, check
-   `git merge-base --is-ancestor origin/main dev`, then `git push origin dev:main`.
-4. Copy the averages from step 2's gate output into tools/harness/baselines.json on dev, commit, push.
-   Do NOT run `gate.py --update` on the PC: it edits a tracked file there and the next `git pull --ff-only`
-   aborts (fix: write `git show HEAD:<file>` back with CRLF line endings). Tell the user: reload the game page.
+## Release (dev → main) — work is on the PC copy (CLAUDE.md "Where we work")
+1. Bump `VERSION`, CHANGELOG/BACKLOG entries; commit with `g.sh`.
+2. `run.sh gate "python tools/harness/gate.py" 170 8` → must print PASS. Copy the averages into
+   tools/harness/baselines.json and commit. Never `gate.py --update` (it would leave a changed tracked file).
+3. `bash tools/runner/push.sh`; stage `D:\kittens-sim\kittens-auto-git\tools\runner\xfer\dev.bundle`.
+4. Cloud clone (add_repo + `git clone --depth 1 -b dev`): `git fetch BUNDLE dev:pc`,
+   `git fetch --depth=50 origin +main:refs/remotes/origin/main`, check `git merge-base --is-ancestor origin/main pc`,
+   then `git push origin pc:dev pc:main`. Tell the user: reload the game page.
 
 ## Investigate a save / bug report
 1. Get the save (user exports; put it in tools/harness/saves/local/). 2. One run with the questions as `--eval`:

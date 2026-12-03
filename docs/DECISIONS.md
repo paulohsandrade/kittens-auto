@@ -31,7 +31,8 @@ Why things are the way they are. Add a dated line when a decision is made or rev
   give +10%. Revisit when Stoicism/hunter upgrades are in.
 
 - 2026-12-02 Workflow: work directly on the PC copy (edit, test, commit there); cloud only as fallback.
-  Each session asks for folder + delete permission on D:\kittens-sim. Commit per change, push at milestones.
+  Each session asks for folder + delete permission on D:\kittens-sim. Commit per change, push at milestones
+  via a git bundle staged to the cloud (same method as the TFWR project; runner has no git push).
 
 ## User's religion guide (run 1)
 1. Buy religion upgrades as they unlock (skip Stained Glass/Basilica by default). No faith reset yet.
