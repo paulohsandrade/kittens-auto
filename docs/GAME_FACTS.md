@@ -34,7 +34,20 @@ winter" were wrong.)
 - Zebra titanium: chance 15% + 0.35% per ship; amount (1.5 + 0.03 × ships) × trade volume.
 - Ship = 25 starchart + 150 plate + 100 scaffold (needs Navigation).
 
-## Buildings and upgrades (source: buildings.js, workshop.js)
+## Early trade economics (source: diplomacy.js tradeImpl, buildings.js smelter; analysis 2026-12-02)
+- Every trade: 50 catpower + 15 gold + the race's price. Gold before Zebras comes ONLY from smelters with
+  Gold Ore (0.001 gold/tick per smelter; a smelter also eats 0.05 wood + 0.1 minerals/tick).
+- Lizards (standing +0.25 → bonus ×1.25 on 25%): 1000 minerals → ~500 wood (season ×0.95 spring … ×1.35 summer).
+  Sharks: 100 iron → catnip (not a bottleneck). Griffins (−0.15: 15% fail): 500 wood → ~250 iron.
+- Spice: 35% per trade, avg ~50 → a luxury (+10% happiness while stock > 0); 0.001/kitten/tick demand.
+- Mid-early worker rates (axes +1.2 job ratio, ~6 lumber mills, ~15 mines, bow/bolas): woodcutter ~0.063 wood/tick,
+  miner ~0.2 minerals/tick, hunter ~0.12 catpower/tick. Lizard trade = ~5.4k worker-ticks + 15 gold → ~600 wood
+  (~9.5k woodcutter-ticks): +75% on the worker time, IF the gold would otherwise sit idle.
+- With 14 smelters (~0.014 gold/tick) that is ~4 trades/year → net ≈ 4 workers' output, ~10–13% at 30 kittens,
+  plus spice ~half the year (+~5% happiness). Running smelters just for gold is a loss (15 gold = 750 wood +
+  1500 minerals of upkeep). Summer trades give the most wood (+35%).
+
+ (source: buildings.js, workshop.js)
 - Mansion = 25 titanium + 185 slab + 75 steel (Architecture).
 - Concrete Huts = 3000 titanium + 125k science + 45 concrete. Ironwood Huts (hut price ratio −0.5; 15k wood, 3k iron,
   30k science) unlocked by Reinforced Warehouses.
