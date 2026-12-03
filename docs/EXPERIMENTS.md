@@ -11,7 +11,14 @@ upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the l
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
 
-## 2026-12-02 Start sweep (0.9.1, PC, fresh, 200k ticks, 4 seeds)
+## 2026-12-02 Long run 0.9.2 (PC, seeds 1/2, 4×100 years)
+y100 54/50 (0.9.0: 48/47), y200 70/69 (68/69), y300 74/74 (68/73), y400 78/79 (73/77). Faster start carries to y100,
+then the same wall: from y200 log houses stay at 43, huts 15, techs only 19→20, policies 6→7, mansions 5–6 by y400.
+Targets at the wall: observatory "X needs more science storage" (Titanium Barns, Geology, Geodesy), Archeology,
+mansions (19–29k worker-s per kitten). Ships: seed1 3, seed2 13. Happiness 1.2–1.4 (fine).
+Trade check: trade() already trades Lizards (minerals → wood) with spendable gold whenever wood is wanted.
+
+ (0.9.1, PC, fresh, 200k ticks, 4 seeds)
 Base 29.5. Only housingWeight mattered: 2 → 28.5, 8 → 33.0, 12 → 33.2, 20 → 31.8; 8 + foodShareMax 0.4 → 32.5.
 Flat/worse (28.2–30.0, noise ±1): bootstrapFieldPayback 60/240, paybackMaxSec 7200/28800, usefulFloor 0.2/0.7,
 foodShareMax 0.4/0.6, investAfterSec 300/2400, researchShare 0.2. Chose 8 (plateau 8–12). Gate PASS 33.0, late 62 (=).
