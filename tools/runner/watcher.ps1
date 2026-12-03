@@ -25,6 +25,8 @@ $allowedPrefixes = @(
     'python tools/harness/profile.py ',
     'python tools/harness/gate.py',
     'git pull --ff-only',
+    'git push origin dev',
+    'git push origin dev:main',
     'python --version'
 )
 

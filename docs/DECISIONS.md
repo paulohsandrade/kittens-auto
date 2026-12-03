@@ -30,6 +30,9 @@ Why things are the way they are. Add a dated line when a decision is made or rev
   kittens' output ≈ break-even before hunter upgrades → no luxury push early. Unicorns (never consumed) already
   give +10%. Revisit when Stoicism/hunter upgrades are in.
 
+- 2026-12-02 Workflow: work directly on the PC copy (edit, test, commit there); cloud only as fallback.
+  Each session asks for folder + delete permission on D:\kittens-sim. Commit per change, push at milestones.
+
 ## User's religion guide (run 1)
 1. Buy religion upgrades as they unlock (skip Stained Glass/Basilica by default). No faith reset yet.
 2. Buy Transcendence at 125k faith; then Solar Chant, Golden Spire, Sun Altar first.

@@ -12,7 +12,13 @@ How to set up and run things. Rules are in CLAUDE.md; what to do next is in BACK
 - `tools/harness/ledger.sh [ticks] [resource]` — where a resource was spent (script's spending ledger).
 - `tools/harness/scenarios/*.js` — starting states (only `fresh` so far).
 
-## Setup in a new session
+## Setup in a new session (normal: on the PC)
+1. Ask for folder access to `D:\kittens-sim` and delete permission there (see CLAUDE.md "Where we work").
+2. `bash $HOME/mnt/kittens-sim/kittens-auto-git/tools/runner/g.sh status --short` and `... g.sh log --oneline -3`.
+3. The user starts `tools\runner\start_runner.bat` (restart it after watcher.ps1 changes: the allowlist is read
+   at start). Game source for mechanics checks: `D:\kittens-sim\nuclear-unicorn\kittensgame`.
+
+## Fallback: cloud workspace (only if the PC is off)
 ```
 git clone --depth 1 https://github.com/nuclear-unicorn/kittensgame ../nuclear-unicorn/kittensgame   # read-only, public
 python3 tools/harness/bench.py --ticks 40000 --variants '{"base":{}}'
