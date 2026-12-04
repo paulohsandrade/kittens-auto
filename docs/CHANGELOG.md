@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (dev)
+## 0.9.3 — 2026-12-04 (Electricity, 20-tick cycle, tooling)
 - Science storage from compendiums: a price that also needs compendiums (Electricity 75k science + 85) counts the
   +10 science storage per compendium still to craft, so the tech stays a goal and compendiums get crafted instead
   of waiting forever on 1 temple. Electricity reached ~y405 (was never), 24 techs at y450 (was 22); y400 kittens

@@ -1,7 +1,7 @@
 # Handover — Kittens Auto (read after CLAUDE.md)
 
 ## State 2026-12-04 (end of the first long chat)
-- **main = 0.9.2** (what the user plays). **dev = 0.9.2 + mid-game fixes** (commit 9d11fc5, gate PASS, not released).
+- **main = 0.9.3** (released 2026-12-04; was 0.9.2) (what the user plays). **dev = 0.9.2 + mid-game fixes** (commit 9d11fc5, gate PASS, not released).
 - Done in that chat (details: CHANGELOG, EXPERIMENTS, DECISIONS):
   - Start of the game: housing valuation (surplus catnip feeds new kittens; log houses priced before the first mine),
     housingWeight 4→8 after a 13-setting sweep. Fresh y50: 27.5 → **33.0** kittens (released 0.9.1, 0.9.2).
