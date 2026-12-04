@@ -18,27 +18,34 @@
 0.9.2 from main, a fresh run (run 1 goal: ~130 kittens / 60 paragon). Nothing to give him until 0.9.3.
 
 ## Next (in order) — see docs/NEXT_PROMPT.md
-1. Tooling first (user request 2026-12-04): fewer tokens per task and faster simulations. Prompt "Tooling".
+1. Tooling: done 2026-12-04 (ka.py, new runner). The user must restart `tools\runner\start_runner.bat` once (new
+   watcher). Then `bash tools/runner/wait.sh tooling-speed` (queued speed job) → BACKLOG item -1.
 2. Then BACKLOG "Now" item 0: storage chain for science (wood storage → libraries/academies), release 0.9.3.
 
 ## Session setup
 1. Folders: `D:\kittens-sim` (device_request_folder_access) + delete permission there (git lock files).
-2. `cd ~/mnt/kittens-sim/kittens-auto-git && bash tools/runner/g.sh status --short && bash tools/runner/g.sh log --oneline -3`
+2. `cd ~/mnt/kittens-sim/kittens-auto-git && python3 tools/harness/ka.py status` (versions, git, last gate, runner).
 3. The user starts `tools\runner\start_runner.bat` (restart after watcher.ps1 changes; the allowlist is read at start).
 4. Game source for mechanics: `D:\kittens-sim\nuclear-unicorn\kittensgame` (device: `~/mnt/kittens-sim/nuclear-unicorn/kittensgame`).
 
-## Tools (current)
-- `tools/harness/kg.py` — the REAL game headless in Chromium (Playwright), `game.tick()` fast-forward ≈3.6–4.2k ticks/s
-  (1 year = 4000 ticks). `--load SAVE`, `--save-out`, `--every N`, `--settings JSON`, `--eval JS`, `--eval-file F`.
-- `bench.py` (variants × seeds, one line each; `--variants-file`), `gate.py` (release check: fresh y50, late +50y,
-  deaths, version; baselines.json — never `--update` on the PC), `longrun.py` (segments with saves → saves/local/).
-- `tools/harness/probes/*.js` — reusable `--eval-file` diagnostics: storage (storage prices vs caps, open techs),
-  jobs (job targets/weights, goal candidates), goals (candidate eta/score/block), research_chain (furs → compendium),
-  techs_later (tech list with prices/unlocks).
-- Saves: `tools/harness/saves/local/long-s1/y100..y400.txt` (0.9.2 long run, git-ignored; y300 = mid-game test start).
-- Runner: `bash tools/runner/run.sh NAME "python tools/harness/..." [max_s] [lines]` (NAMES must be new; ≤170 s
-  per call, then `wait.sh NAME`). Runner jobs can't take JSON or long JS on the command line (PowerShell eats quotes):
-  use `--variants-file` / `--eval-file` with files under saves/local/ or probes/.
+## Tools (current, since the Tooling task 2026-12-04)
+- ONE command: `python tools/harness/ka.py <sub>` (≤ ~10 lines; full output in tools/harness/out/, git-ignored):
+  `status` (versions, git, last gate, fixtures, runner open?; runs directly in the device shell),
+  `gate` (release check; result kept for status), `bench [START] [--ticks N] [--seeds K] base name:k=v,k=v 'n={json}'`
+  (one line per variant: avg kittens/techs/deaths + per seed), `long [START] [--seeds 1 2] [--segments 4]`,
+  `probe NAME|'JS' [START] [--ticks N]` (probes/*.js: storage, jobs, goals, research_chain, techs_later),
+  `ledger [--res wood]`, `run [START] [--set k=v] [--log N]` (one game), `fixture [y50 y100 y200 y300]`, `speed`,
+  `profile`. START = `--load SAVE` | `--load y300` (= saves/local/long-s1/y300.txt) | `--fixture y300[:seed]`.
+- Fixtures: fresh→y50→y100→y200→y300 chains per seed in saves/local/fix/s<seed>/, stamped with a fingerprint of
+  kittens-auto.js + kg.py + scenarios/fresh.js; `--fixture yN` rebuilds only when that code changed (~5 min/seed).
+- Under ka.py: kg.py (one game in Chrome via Playwright, `game.tick()` fast-forward ≈3.6–4.2k ticks/s, 1 year =
+  4000 ticks; prints a `timing` line: launch/boot/ticks/script ms), gate.py (baselines.json — never `--update`
+  on the PC), profile.py. bench.py/longrun.py are legacy (kept working; use ka.py).
+- Runner (new watcher 2026-12-04, copied from Stuck in Time): `bash tools/runner/run.sh NAME "python tools/harness/ka.py
+  ..." [max_s] [lines]` waits ≤170 s; max_s 0 = queue only; `wait.sh N1 N2 ... [--max S]` waits for several jobs.
+  NAME may be reused (old result overwritten). Heartbeat tools/runner/runner.alive → "RUNNER CLOSED" warning.
+  Python is started without a shell (tools/harness/job.py splits the job like bash), so JSON and quotes survive.
+  Accepts only `python tools/harness/<script>.py ...`; 2 jobs at once (each already uses all threads).
 - Costs seen: 8 seeds × 200k ticks ≈ 96 s; 2 seeds × 400k ticks from a save ≈ 120 s; long run 4×100 y ≈ 450 s.
 
 ## Gotchas learned

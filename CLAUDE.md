@@ -8,8 +8,9 @@ results in plain words, decide technical details yourself). User plays in the br
 - `docs/BACKLOG.md` — what to do next (start here). `docs/DECISIONS.md` — why things are as they are; the user's
   decisions are binding. `docs/GAME_FACTS.md` — verified mechanics with sources. `docs/ARCHITECTURE.md` — how the
   script works. `docs/EXPERIMENTS.md` — every benchmark. `docs/CHANGELOG.md`. `docs/HANDOVER.md` — setup/tools.
-- `tools/harness/` — runs the real game headless (kg.py one game, bench.py variants×seeds, gate.py quality gate,
-  longrun.py long runs). `tools/runner/` — job runner on the user's PC (fast, 12 threads).
+- `tools/harness/ka.py` — ONE command for everything (status, gate, bench, long, probe, ledger, run, fixture, speed;
+  ≤ ~10 lines out, full output in tools/harness/out/). It drives kg.py (the real game headless in Chrome).
+  `tools/runner/` — job runner on the user's PC (12 threads): `run.sh NAME "python tools/harness/ka.py ..."`.
 
 ## Where we work (user decision 2026-12-02)
 - Work directly in the user's PC copy `D:\kittens-sim\kittens-auto-git` (device shell: `$HOME/mnt/kittens-sim/...`).
@@ -36,7 +37,8 @@ results in plain words, decide technical details yourself). User plays in the br
 ## Working rules
 - Budget first: the user is on the Pro plan and credits are expensive. One step per reply. Read only the docs you
   need. Batch experiments into one job. Short tool output (tail, one line per variant). No polling loops.
-- Tests run through the PC runner (`tools/runner/run.sh`); never in the cloud workspace.
+- Tests run through the PC runner (`tools/runner/run.sh`, several jobs: max 0 + `wait.sh N1 N2`); never in the
+  cloud workspace. `python3 tools/harness/ka.py status` runs directly in the device shell (no game).
 - Check mechanics in the game source (`../nuclear-unicorn/kittensgame`) before relying on the wiki or memory.
   New verified facts → GAME_FACTS.md with the source.
 - Branches: work and push on `dev` freely. `main` = what the user plays: merge only after `gate.py` passes

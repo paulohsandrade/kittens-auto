@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased (dev)
+- Tooling (harness only): `tools/harness/ka.py` one command with short outputs (status, gate, bench with inline
+  variants, long, probe, ledger, run, fixture, speed, profile); fingerprinted fixtures; kg.py timing line and
+  --json eval/log. Runner copied from Stuck in Time: heartbeat ("RUNNER CLOSED"), queue-only (max 0), wait for
+  several jobs, Python started without a shell (job.py; JSON/quotes survive), 2 jobs at once. ledger.sh and
+  longrun.sh removed.
 - Mid game: research path extended past Archeology (Physics … Nuclear Fission); compendiums/manuscripts crafted
   toward the next tech from full science/culture; job boost counts only the research items still missing.
   y300→y400: 78 → 80–81 kittens, 20 → 22 techs. tools: kg.py --eval-file; longrun.py save-folder fix.

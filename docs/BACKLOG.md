@@ -4,6 +4,11 @@ Priority order, top = next. Each item: what, why, how we'll know it worked (metr
 Move finished items to CHANGELOG.md. Questions for the user go under "Open questions".
 
 ## Now
+-1. **Tooling follow-up (needs the runner restarted with the new watcher).** `bash tools/runner/wait.sh tooling-speed`
+   → speed numbers. If cache-every 50/100 prints SAME on all seeds, make it the kg.py default and re-run
+   `ka.py gate` (numbers must stay identical). cycle-every 20 changes behaviour: keep 10 unless the user decides.
+   Bigger options (not built): one browser for several games (saves start-up only, ~5–10% on gate), Node runner
+   (1–2 days, start-up only).
 0. **Mid-game wall = research stall (found 2026-12-02).** From y200 to y400 only 1 new tech; every stalled goal
    waits on science storage (observatories) while log houses (×1.15 price, 43 built) get too expensive.
    2026-12-03: three fixes (EXPERIMENTS "Mid-game research stall") → y400 80–81, 22 techs. Now blocked by

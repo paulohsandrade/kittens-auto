@@ -1,10 +1,16 @@
 #!/bin/bash
 # (LF line endings are required; see .gitattributes)
-# Run from the device shell (Claude). usage: run.sh NAME "python tools/harness/..." [max_seconds] [lines]
-# Queues the job for the runner on the PC and waits inside this one call; prints only the last lines.
-R="${KGA_RUNNER:-$HOME/mnt/kittens-sim/kittens-auto-git/tools/runner}"
-[ -d "$R" ] || R="$HOME/mnt/kittens-sim/kittens-auto/tools/runner"
-NAME=$1-$(date +%H%M%S); CMD=$2; MAX=${3:-170}; N=${4:-3}
+# usage: run.sh NAME "python tools/harness/ka.py ..." [max_seconds] [lines]
+# Queues the job for the PC runner and waits up to max_seconds (default 170; device calls end at 180 s), then prints
+# the last lines (default 12). max_seconds 0 = queue only; then wait for several jobs with: wait.sh NAME1 NAME2 ...
+# A NAME that was used before is overwritten.
+R="$(cd "$(dirname "$0")" && pwd)"
+NAME=$1; CMD=$2; MAX=${3:-170}; N=${4:-12}
+mkdir -p "$R/jobs" "$R/results"; rm -f "$R/results/$NAME.txt" "$R/results/$NAME.txt.done"
 printf '%s' "$CMD" > "$R/jobs/$NAME.job"
-for i in $(seq 1 $((MAX/2))); do [ -f "$R/results/$NAME.txt.done" ] && { grep -v '^\s*$' "$R/results/$NAME.txt" | tail -n "$N"; exit 0; }; sleep 2; done
-echo "STILL RUNNING: bash wait.sh $NAME"
+if [ "$MAX" = 0 ]; then
+  [ -f "$R/runner.alive" ] && [ $(( $(date +%s) - $(stat -c %Y "$R/runner.alive") )) -lt 15 ] \
+    || echo "RUNNER CLOSED: ask the user to start tools\\runner\\start_runner.bat (job $NAME stays queued)"
+  echo "queued $NAME"; exit 0
+fi
+exec bash "$R/wait.sh" "$NAME" --max "$MAX" --lines "$N"

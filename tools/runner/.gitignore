@@ -2,3 +2,4 @@ jobs/
 results/
 python.txt
 xfer/
+runner.alive

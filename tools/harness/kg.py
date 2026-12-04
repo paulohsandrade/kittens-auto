@@ -29,12 +29,13 @@ async ({ticks, cycleEvery, useScript, reportEvery}) => {
   const g = window.gamePage;
   const snaps = [];
   const t0 = performance.now();
+  let cyc = 0;
   for (let i = 1; i <= ticks; i++) {
     g.tick();
-    if (useScript && window.kgAuto && i % cycleEvery === 0) window.kgAuto.cycle();
+    if (useScript && window.kgAuto && i % cycleEvery === 0) { const c0 = performance.now(); window.kgAuto.cycle(); cyc += performance.now() - c0; }
     if (reportEvery && i % reportEvery === 0) snaps.push(window.__kgSnapshot());
   }
-  return { ms: Math.round(performance.now() - t0), snaps };
+  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps };
 }
 """
 
@@ -66,13 +67,14 @@ def launch_browser(p):
     paths = [os.environ.get('KG_CHROME'), '/usr/bin/google-chrome',
              r'C:\Program Files\Google\Chrome\Application\chrome.exe',
              r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe']
+    args = ['--no-sandbox'] + os.environ.get('KG_ARGS', '').split()  # KG_ARGS: extra Chrome flags (speed tests)
     for path in paths:
         if path and Path(path).is_file():
-            return p.chromium.launch(executable_path=path, args=['--no-sandbox'])
+            return p.chromium.launch(executable_path=path, args=args)
     try:
-        return p.chromium.launch(channel='chrome', args=['--no-sandbox'])
+        return p.chromium.launch(channel='chrome', args=args)
     except Exception:
-        return p.chromium.launch(args=['--no-sandbox'])
+        return p.chromium.launch(args=args)
 
 
 def route_local(route):
@@ -148,8 +150,10 @@ def main():
     global CACHE_EVERY
     CACHE_EVERY = a.cache_every
 
+    t_start = time.time()
     with sync_playwright() as p:
         browser = launch_browser(p)
+        t_launch = time.time()
         page = browser.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -161,6 +165,7 @@ def main():
         # Deterministic randomness (mulberry32) so variants can be compared fairly.
         page.add_init_script('(() => { let a = %d >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()' % a.seed)
         boot(page, a.scenario, not a.no_script, json.loads(a.settings))
+        t_boot = time.time()
         res = page.evaluate(RUN_JS, {'ticks': a.ticks, 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
         final = page.evaluate('window.__kgSnapshot()')
         if a.export_out:
@@ -173,8 +178,12 @@ def main():
         evald = page.evaluate('() => { const game = window.gamePage; return JSON.stringify(' + a.eval + '); }') if a.eval else None
         browser.close()
 
+    final['timing'] = {'launchMs': round((t_launch - t_start) * 1000), 'bootMs': round((t_boot - t_launch) * 1000),
+                       'ticksMs': res['ms'], 'cycleMs': res['cycleMs'], 'totalMs': round((time.time() - t_start) * 1000)}
     if a.json:
         final['errors'] = errors[:5]
+        final['log'] = logs
+        final['eval'] = evald
         print(json.dumps(final)); return
     def line(s):
         b = ' '.join(f'{k}:{v}' for k, v in s['bld'].items())
@@ -185,6 +194,7 @@ def main():
     for s in res['snaps']:
         print(line(s))
     print(f"FINAL ({a.ticks} ticks in {res['ms']} ms):\n" + line(final))
+    print('    timing ' + json.dumps(final['timing']))
     print('    techs ' + ','.join(final['techs']))
     if logs:
         print('LOG (newest first):\n  ' + '\n  '.join(logs))

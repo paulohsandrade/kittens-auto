@@ -12,7 +12,7 @@ tools\runner\start_runner.bat open.
 Read D:\kittens-sim\kittens-auto-git\CLAUDE.md, then docs\HANDOVER.md, then only: <docs the task needs>.
 Device tools: load mcp__remote-devices__device_bash with ToolSearch. D:\kittens-sim is connected (device
 ~/mnt/kittens-sim; delete permission granted). Git: bash tools/runner/g.sh. Every simulation through the PC runner
-(tools/runner/run.sh NAME "python tools/harness/..." [max_s] [lines]; NAMES must be new).
+(tools/runner/run.sh NAME "python tools/harness/ka.py ..." [max_s] [lines]; several: max 0 + wait.sh N1 N2).
 TASK: <what to find / build>
 START STATE: <fresh game | tools/harness/saves/local/long-s1/yNNN.txt>
 GOAL / STOP: <condition>; give up and report if <limit>.
@@ -21,7 +21,7 @@ short outputs; you are the only agent editing the docs now.
 WHEN DONE: one line per result in EXPERIMENTS; CHANGELOG/BACKLOG/HANDOVER if things changed; commit with g.sh.
 REPORT (max ~15 lines, plain words): results with numbers, what changed, decisions for the user, open questions.
 
-## Tooling (2026-12-04) — fewer tokens per task, faster simulations
+## Tooling (2026-12-04) — DONE 2026-12-04 (ka.py + new runner; speed numbers: job tooling-speed, BACKLOG -1)
 Read CLAUDE.md, docs\HANDOVER.md ("Tools", "Gotchas"), docs\ARCHITECTURE.md only if needed. Model to copy:
 D:\Stuck in Time speedrunning\sim (ask folder access; read its CLAUDE.md, docs\SPEC.md "One command" and
 "PC job runner", claude\tools\run.sh + wait.sh, claude\watcher.ps1; read only, never change that project).

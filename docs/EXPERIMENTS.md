@@ -64,3 +64,16 @@ researchShare 0.45 (22), demandBoost 3 (22.5), investAfterSec 300 (23.5). Flat: 
 field payback, maxWaitSec 1800, policies off, religion off. → Defaults are near a local optimum; growth is limited
 STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/s (spring). Next log house
 1070 wood + 1338 minerals; four goals compete for wood. Levers must add wood or cut housing cost, not reshuffle.
+
+## 2026-12-04 Tooling (speed): what was tried, harness only (kittens-auto.js unchanged)
+- PC runner was closed during the whole task → no PC numbers yet. `ka.py speed` is queued as job `tooling-speed`
+  (runs when the user starts the runner): ticks/s fresh/no-script/y300, launch+boot ms, script share of tick time,
+  lean Chrome flags, cache-every 50/100 and cycle-every 20 vs default (per seed, SAME/DIFF), gate wall, 2-seed
+  y300→y400 wall. Read it with `bash tools/runner/wait.sh tooling-speed`.
+- Node without a browser (idea 4): the game has a jest/jsdom boot (test/setup.js) with a mocked dojo; a bare-Node
+  boot failed twice (React and SystemJS need a DOM) → given up. Same V8 as Chrome, so the gain would be only the
+  start-up (~seconds per game), not ticks/s. Estimate 1–2 days incl. proving identical results (jsdom + real dojo).
+- Offline catch-up (idea 5): the game's "redshift" is statistical (resources × time, no day-by-day events) → not
+  exact enough for tests; not built.
+- Fixtures (idea 3): built into ka.py (`fixture`, `--fixture yN`), fingerprinted, rebuilt only when code changes.
+

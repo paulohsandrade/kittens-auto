@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""ka.py - one command for the Kittens Auto harness. Prints <= ~10 lines; the full output goes to tools/harness/out/.
+
+  ka.py status                        versions (dev/main), git, last gate, fixtures, runner (no game; runs anywhere)
+  ka.py gate                          release check (gate.py); the result is kept for `status`
+  ka.py bench [START] [--ticks N] [--seeds K] VARIANT ...
+        VARIANT = name | name:key=val,key=val | 'name={"key":val}'   (val: number/true/false/JSON, else a string)
+        one line per variant: avg kittens, techs, deaths, and kittens/techs per seed
+  ka.py long [START] [--seeds 1 2] [--segments 4] [--ticks 400000]   segments with saves -> saves/local/long-s<seed>/
+  ka.py probe NAME [START] [--ticks N] [--seed S]     run probes/NAME.js (or an inline JS expression) after N ticks
+  ka.py ledger [START] [--ticks N] [--res wood]       where each resource went (kgAuto.state.spent)
+  ka.py run [START] [--ticks N] [--seed S] [--set k=v,...] [--log N]   one game, short summary
+  ka.py fixture [y50 y100 y200 y300] [--seeds 1 2]   checkpoint saves, rebuilt only when the code changed
+  ka.py profile [START] [--ticks N]                    top functions by self time
+  ka.py speed                                          ticks/s, boot time, script share + which speed options keep results
+START = --load SAVE | --fixture yNNN[:SEED] | nothing (fresh game). Short form: --load y300 = saves/local/long-s1/y300.txt
+"""
+import argparse, hashlib, json, os, re, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+H = Path(__file__).resolve().parent
+ROOT = H.parents[1]
+OUT = H / 'out'
+FIX = H / 'saves' / 'local' / 'fix'
+PROBES = H / 'probes'
+PAR = max(1, (os.cpu_count() or 2) - 1)
+FIX_YEARS = [50, 100, 200, 300]   # checkpoint years; 4000 ticks per year
+
+
+class Report:
+    """Collects lines; prints at most `short` of them, writes all to out/<name>-<time>.txt."""
+    def __init__(self, name):
+        OUT.mkdir(exist_ok=True)
+        self.path = OUT / f"{name}-{time.strftime('%m%d-%H%M%S')}.txt"
+        self.lines, self.t0 = [], time.time()
+
+    def full(self, text):  # only to the file
+        with open(self.path, 'a', encoding='utf-8') as f: f.write(text.rstrip('\n') + '\n')
+
+    def say(self, line):  # screen + file
+        print(line, flush=True); self.full(line)
+
+    def end(self, extra=''):
+        self.say(f"[{time.time() - self.t0:.0f} s] full output: {self.path.relative_to(ROOT).as_posix()} {extra}".rstrip())
+
+
+def kg(args, timeout=3600):
+    """One game through kg.py --json. Returns the final snapshot dict (or {'crash': text})."""
+    r = subprocess.run([sys.executable, str(H / 'kg.py'), '--json'] + args, capture_output=True, text=True, timeout=timeout)
+    try:
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        lines = [l for l in (r.stderr or r.stdout or 'no output').strip().splitlines() if l.strip()]
+        return {'crash': (lines or ['no output'])[-1][-200:]}
+
+
+def parse_val(v):
+    try: return json.loads(v)
+    except Exception: return v
+
+
+def parse_variant(text):
+    """name | name:k=v,k=v | name={json}"""
+    if '=' in text and text.split('=', 1)[1].lstrip().startswith('{') and ':' not in text.split('=', 1)[0]:
+        name, js = text.split('=', 1); return name, json.loads(js)
+    name, _, rest = text.partition(':')
+    s = {}
+    for kv in filter(None, rest.split(',')):
+        k, _, v = kv.partition('='); s[k.strip()] = parse_val(v.strip())
+    return name, s
+
+
+def parse_set(text):
+    return parse_variant('x:' + text)[1] if text else {}
+
+
+# ---------- fixtures (checkpoint saves with a fingerprint) ----------
+def fingerprint(settings=None):
+    h = hashlib.sha256()
+    for f in (ROOT / 'kittens-auto.js', H / 'kg.py', H / 'scenarios' / 'fresh.js'):
+        h.update(f.read_bytes().replace(b'\r\n', b'\n'))
+    h.update(json.dumps(settings or {}, sort_keys=True).encode())
+    return h.hexdigest()[:12]
+
+
+def fix_path(year, seed): return FIX / f's{seed}' / f'y{year}.txt'
+
+
+def fix_fresh(year, seed):
+    m = FIX / f's{seed}' / 'manifest.json'
+    if not m.exists() or not fix_path(year, seed).exists(): return False
+    return json.loads(m.read_text()).get(str(year)) == fingerprint()
+
+
+def build_fixtures(years, seeds, rep):
+    """Chain fresh -> y50 -> y100 -> ... per seed (seeds in parallel); reuses checkpoints whose fingerprint matches."""
+    fp, top = fingerprint(), max(years)
+    chain = [y for y in FIX_YEARS if y <= top] + ([top] if top not in FIX_YEARS else [])
+    def one(seed):
+        d = FIX / f's{seed}'; d.mkdir(parents=True, exist_ok=True)
+        mf = d / 'manifest.json'
+        man = json.loads(mf.read_text()) if mf.exists() else {}
+        prev, py, out = None, 0, []
+        for y in chain:
+            if man.get(str(y)) == fp and fix_path(y, seed).exists():
+                prev, py = fix_path(y, seed), y; continue
+            args = ['--seed', str(seed), '--ticks', str((y - py) * 4000), '--save-out', str(fix_path(y, seed))]
+            r = kg(args + (['--load', str(prev)] if prev else []))
+            if 'crash' in r: out.append(f's{seed} y{y} CRASH {r["crash"][-150:]}'); break
+            man[str(y)] = fp; mf.write_text(json.dumps(man))
+            out.append(f's{seed} y{y} built: kittens {r["kittens"]} techs {len(r["techs"])} ({r["timing"]["totalMs"]/1000:.0f} s)')
+            prev, py = fix_path(y, seed), y
+        return out
+    with ThreadPoolExecutor(len(seeds)) as ex:
+        for lines in ex.map(one, seeds):
+            for l in lines: rep.say(l)
+
+
+def start_args(a, rep=None):
+    """--load / --fixture -> kg.py args."""
+    if getattr(a, 'fixture', None):
+        y, _, sd = a.fixture.lstrip('y').partition(':'); y, sd = int(y), int(sd or 1)
+        if not fix_fresh(y, sd):
+            (rep.say if rep else print)(f'fixture y{y} s{sd} missing or stale (code changed): building it first')
+            build_fixtures([y], [sd], rep or Report('fixture'))
+        return ['--load', str(fix_path(y, sd))]
+    if getattr(a, 'load', None):
+        p = a.load
+        if re.fullmatch(r'y\d+', p): p = str(H / 'saves' / 'local' / 'long-s1' / f'{p}.txt')
+        return ['--load', p]
+    return []
+
+
+def add_start(ap):
+    ap.add_argument('--load', help='save file (or yNNN = saves/local/long-s1/yNNN.txt)')
+    ap.add_argument('--fixture', help='yNNN[:SEED] checkpoint built from a fresh game with the current code')
+
+
+# ---------- subcommands ----------
+def git(*args):
+    try: return subprocess.run(['git', '-C', str(ROOT)] + list(args), capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception: return ''
+
+
+def cmd_status(a):
+    ver = lambda text: (re.search(r"VERSION\s*=\s*['\"]([^'\"]+)", text or '') or [None, '?'])[1]
+    print(f"script: dev(work tree) {ver((ROOT / 'kittens-auto.js').read_text(encoding='utf-8'))}, "
+          f"origin/main (may be stale) {ver(git('show', 'main:kittens-auto.js') or git('show', 'origin/main:kittens-auto.js'))}")
+    dirty = [l for l in git('status', '--short').splitlines() if l.strip()]
+    print(f"git: {git('rev-parse', '--abbrev-ref', 'HEAD')} {git('log', '--oneline', '-1')[:70]} | {len(dirty)} changed files")
+    last = OUT / 'gate-last.txt'
+    print('last gate: ' + (' | '.join(last.read_text(encoding='utf-8').splitlines()[:1] + last.read_text(encoding='utf-8').splitlines()[-1:]) if last.exists() else 'none'))
+    fp = fingerprint()
+    fx = [f'y{y}s{s}' + ('' if fix_fresh(y, s) else '(stale)') for s in (1, 2) for y in FIX_YEARS if fix_path(y, s).exists()]
+    print(f"fixtures (code {fp}): {' '.join(fx) or 'none'}")
+    al = ROOT / 'tools' / 'runner' / 'runner.alive'
+    print('runner: ' + ('open' if al.exists() and time.time() - al.stat().st_mtime < 15 else 'CLOSED (user: start tools\\runner\\start_runner.bat)'))
+
+
+def cmd_gate(a):
+    rep = Report('gate')
+    r = subprocess.run([sys.executable, str(H / 'gate.py')] + (['--update'] if a.update else []), capture_output=True, text=True)
+    lines = [l for l in r.stdout.splitlines() if l.strip()] or [(r.stderr or 'no output')[-300:]]
+    for l in lines: rep.say(l)
+    head = f"{time.strftime('%Y-%m-%d %H:%M')} commit {git('rev-parse', '--short', 'HEAD') or '?'} ({time.time() - rep.t0:.0f} s)"
+    (OUT / 'gate-last.txt').write_text(head + '\n' + '\n'.join(lines) + '\n', encoding='utf-8')
+    rep.end(); sys.exit(r.returncode)
+
+
+def cmd_bench(a):
+    rep = Report('bench')
+    variants = dict(parse_variant(v) for v in (a.variants or ['base']))
+    start = start_args(a, rep)
+    jobs = [(n, s, sd) for n, s in variants.items() for sd in range(1, a.seeds + 1)]
+    rep.full(f'start {start} ticks {a.ticks} seeds {a.seeds} variants {json.dumps(variants)}')
+    run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])])
+    with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
+        res = list(ex.map(run, jobs))
+    by = {}
+    for (n, _, sd), r in zip(jobs, res): by.setdefault(n, []).append(r)
+    for n, rs in by.items():
+        rep.full(n + ' ' + json.dumps(rs))
+        bad = [r for r in rs if 'crash' in r]
+        if bad: rep.say(f'{n:12} CRASH {bad[0]["crash"][-160:]!r}'); continue
+        avg = lambda f: sum(f(r) for r in rs) / len(rs)
+        errs = sorted({e for r in rs for e in r.get('errors', [])})
+        rep.say(f"{n:12} y{rs[0]['year']} kittens {avg(lambda r: r['kittens']):5.1f} techs {avg(lambda r: len(r['techs'])):4.1f} "
+                f"dead {avg(lambda r: r['deaths']):3.1f} | per seed k{[r['kittens'] for r in rs]} t{[len(r['techs']) for r in rs]}"
+                + (f' ERR {errs[0][:60]}' if errs else ''))
+    ms = [r['timing']['ticksMs'] for r in res if 'timing' in r]
+    rep.end(f'| {a.ticks * len(ms) / max(1, sum(ms)) * 1000:.0f} ticks/s per game' if ms else '')
+
+
+EVAL_LONG = ("(()=>{const b=game.bld,sp=window.kgAuto.state; return {kittens:game.village.getKittens(), "
+             "techs:game.science.techs.filter(t=>t.researched).length, huts:b.get('hut').val, logH:b.get('logHouse').val, "
+             "mansion:b.get('mansion').val, pol:game.science.policies.filter(p=>p.researched).length, "
+             "target:sp.target&&sp.target.name}})()")
+
+
+def cmd_long(a):
+    rep = Report('long')
+    first = start_args(a, rep)
+    y0 = a.start_year if a.start_year is not None else (int(re.search(r'y(\d+)', first[1]).group(1)) if first and re.search(r'y(\d+)\.txt$', first[1]) else 0)
+    def seed_run(seed):
+        d = H / 'saves' / 'local' / f'long-s{seed}'; d.mkdir(parents=True, exist_ok=True)
+        prev, out = first, []
+        for i in range(1, a.segments + 1):
+            year = y0 + i * a.ticks // 4000
+            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG])
+            if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
+            ev = json.loads(r.get('eval') or '{}')
+            out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} target {ev.get('target')}")
+            rep.full(f's{seed} y{year} ' + json.dumps(ev))
+            prev = ['--load', str(d / f'y{year}.txt')]
+        return out
+    with ThreadPoolExecutor(len(a.seeds)) as ex:
+        for lines in ex.map(seed_run, a.seeds):
+            for l in lines: rep.say(l)
+    rep.end()
+
+
+def cmd_probe(a):
+    rep = Report('probe-' + re.sub(r'\W', '', a.name)[:20])
+    f = PROBES / f'{a.name}.js'
+    js = f.read_text(encoding='utf-8').strip() if f.exists() else a.name
+    r = kg(start_args(a, rep) + ['--ticks', str(a.ticks), '--seed', str(a.seed), '--log', '0', '--eval', js])
+    if 'crash' in r: rep.say('CRASH ' + r['crash'][-300:]); rep.end(); return
+    ev = r.get('eval') or 'null'
+    rep.full(json.dumps(json.loads(ev), indent=1))
+    rep.say(f"y{r['year']} kittens {r['kittens']} techs {len(r['techs'])} target {r['target']}")
+    try:
+        obj = json.loads(ev)
+        items = obj.items() if isinstance(obj, dict) else enumerate(obj if isinstance(obj, list) else [obj])
+        for k, v in list(items)[:a.lines]: rep.say(f'{k}: {json.dumps(v)[:a.width]}')
+    except Exception: rep.say(ev[:a.width])
+    rep.end()
+
+
+def cmd_ledger(a):
+    rep = Report('ledger')
+    js = ("Object.entries(window.kgAuto.state.spent).map(([k,v])=>[k,Math.round(v[%s]||0)]).filter(x=>x[1]>0)"
+          ".sort((a,b)=>b[1]-a[1])" % json.dumps(a.res))
+    r = kg(start_args(a, rep) + ['--ticks', str(a.ticks), '--log', '0', '--eval', js])
+    if 'crash' in r: rep.say('CRASH ' + r['crash'][-300:]); rep.end(); return
+    rows = json.loads(r.get('eval') or '[]'); tot = sum(v for _, v in rows) or 1
+    rep.full(json.dumps(rows))
+    rep.say(f"{a.res} spent by y{r['year']}: " + ', '.join(f'{k} {v} ({100*v/tot:.0f}%)' for k, v in rows[:12]))
+    rep.end()
+
+
+def cmd_run(a):
+    rep = Report('run')
+    args = start_args(a, rep) + ['--ticks', str(a.ticks), '--seed', str(a.seed), '--log', str(a.log), '--settings', json.dumps(parse_set(a.set))]
+    if a.no_script: args.append('--no-script')
+    if a.save_out: args += ['--save-out', a.save_out]
+    r = kg(args)
+    if 'crash' in r: rep.say('CRASH ' + r['crash'][-300:]); rep.end(); return
+    rep.full(json.dumps(r))
+    b = r['bld']
+    rep.say(f"y{r['year']} kittens {r['kittens']}/{r['maxKittens']} dead {r['deaths']} techs {len(r['techs'])} happy {r['happy']} "
+            f"target {r['target']} | v{r['scriptVersion']}")
+    rep.say('bld ' + ' '.join(f'{k}:{v}' for k, v in sorted(b.items(), key=lambda x: -x[1])[:14]))
+    for l in (r.get('log') or [])[:a.log]: rep.say('  ' + l[:150])
+    for e in r.get('errors', [])[:2]: rep.say('ERROR ' + e[:150])
+    t = r['timing']; rep.end(f"| {a.ticks / max(1, t['ticksMs']) * 1000:.0f} ticks/s, boot {t['launchMs'] + t['bootMs']} ms, script {t['cycleMs']} ms")
+
+
+def cmd_fixture(a):
+    rep = Report('fixture')
+    years = [int(y.lstrip('y')) for y in a.years] or FIX_YEARS
+    build_fixtures(years, a.seeds, rep)
+    rep.say('fixtures: ' + ' '.join(f'y{y}s{s}' + ('' if fix_fresh(y, s) else '(missing)') for s in a.seeds for y in FIX_YEARS if y <= max(years)))
+    rep.end()
+
+
+def cmd_profile(a):
+    rep = Report('profile')
+    r = subprocess.run([sys.executable, str(H / 'profile.py'), '--ticks', str(a.ticks)] + start_args(a, rep), capture_output=True, text=True)
+    lines = [l for l in r.stdout.splitlines() if l.strip()] or [(r.stderr or '')[-300:]]
+    rep.full('\n'.join(lines))
+    for l in lines[:a.lines]: rep.say(l)
+    rep.end()
+
+
+LEAN = '--disable-gpu --disable-extensions --no-first-run --disable-background-networking --disable-dev-shm-usage'
+
+
+def cmd_speed(a):
+    """Speed check in one job: timings of single games (alone, so the CPU is free), then result-identity tests."""
+    rep = Report('speed')
+    y300 = str(H / 'saves' / 'local' / 'long-s1' / 'y300.txt')
+    def timed(label, args, env=None):
+        old = os.environ.get('KG_ARGS')
+        if env is not None: os.environ['KG_ARGS'] = env
+        r = kg(args + ['--log', '0'])
+        if env is not None:
+            if old is None: os.environ.pop('KG_ARGS', None)
+            else: os.environ['KG_ARGS'] = old
+        if 'crash' in r: rep.say(f'{label}: CRASH {r["crash"][-120:]!r}'); return
+        t = r['timing']; n = int(args[args.index('--ticks') + 1])
+        rep.say(f"{label:16} {n / max(1, t['ticksMs']) * 1000:6.0f} ticks/s | launch {t['launchMs']} ms boot {t['bootMs']} ms "
+                f"| script {100 * t['cycleMs'] / max(1, t['ticksMs']):.0f}% of tick time | total {t['totalMs'] / 1000:.1f} s")
+    timed('fresh 40k', ['--ticks', '40000'])
+    timed('fresh noscript', ['--ticks', '40000', '--no-script'])
+    timed('y300 40k', ['--load', y300, '--ticks', '40000'])
+    timed('fresh lean-chrome', ['--ticks', '40000'], LEAN)
+    # identity tests: same per-seed result as the default (cache-every 25, cycle-every 10)?
+    tests = {'base': [], 'cache50': ['--cache-every', '50'], 'cache100': ['--cache-every', '100'], 'cycle20': ['--cycle-every', '20']}
+    starts = {'y50': ['--ticks', '200000'], 'y300+25': ['--load', y300, '--ticks', '100000']}
+    jobs = [(t, st, sd) for t in tests for st in starts for sd in (1, 2)]
+    with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
+        res = list(ex.map(lambda j: kg(starts[j[1]] + tests[j[0]] + ['--seed', str(j[2]), '--log', '0']), jobs))
+    got = {j: r for j, r in zip(jobs, res)}
+    key = lambda r: None if 'crash' in r else (r['kittens'], len(r['techs']), r['deaths'], json.dumps(r['bld'], sort_keys=True), r['wood'], r['science'])
+    for t in tests:
+        parts, ms = [], 0
+        for st in starts:
+            rs = [got[(t, st, sd)] for sd in (1, 2)]
+            same = all(key(got[(t, st, sd)]) == key(got[('base', st, sd)]) for sd in (1, 2))
+            parts.append(f"{st} k{[r.get('kittens') for r in rs]} t{[len(r.get('techs', [])) for r in rs]}" + ('' if t == 'base' else (' SAME' if same else ' DIFF')))
+            ms += sum(r['timing']['ticksMs'] for r in rs if 'timing' in r)
+        rep.full(t + ' ' + json.dumps([got[(t, st, sd)] for st in starts for sd in (1, 2)]))
+        rep.say(f"{t:8} {' | '.join(parts)} | tick time {ms / 1000:.0f} s")
+    # wall times of the two standard jobs (current defaults)
+    t0 = time.time(); g = subprocess.run([sys.executable, str(H / 'gate.py')], capture_output=True, text=True)
+    gl = [l for l in g.stdout.splitlines() if l.strip()]
+    rep.full('\n'.join(gl))
+    rep.say(f"gate {gl[-1] if gl else 'NO OUTPUT'} in {time.time() - t0:.0f} s | " + ' | '.join(l.split(' per seed')[0][5:] for l in gl if 'fresh' in l or ' late' in l))
+    t0 = time.time()
+    with ThreadPoolExecutor(2) as ex:
+        rs = list(ex.map(lambda sd: kg(['--load', y300, '--ticks', '400000', '--seed', str(sd), '--log', '0']), (1, 2)))
+    rep.say(f"y300->y400 2 seeds in {time.time() - t0:.0f} s: kittens {[r.get('kittens') for r in rs]} techs {[len(r.get('techs', [])) for r in rs]}")
+    rep.end()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest='cmd', required=True)
+    sp.add_parser('status')
+    g = sp.add_parser('gate'); g.add_argument('--update', action='store_true')
+    b = sp.add_parser('bench'); add_start(b); b.add_argument('variants', nargs='*')
+    b.add_argument('--ticks', type=int, default=200000); b.add_argument('--seeds', type=int, default=4)
+    l = sp.add_parser('long'); add_start(l); l.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
+    l.add_argument('--segments', type=int, default=4); l.add_argument('--ticks', type=int, default=400000)
+    l.add_argument('--start-year', type=int)
+    p = sp.add_parser('probe'); p.add_argument('name'); add_start(p); p.add_argument('--ticks', type=int, default=4000)
+    p.add_argument('--seed', type=int, default=1); p.add_argument('--lines', type=int, default=8); p.add_argument('--width', type=int, default=160)
+    d = sp.add_parser('ledger'); add_start(d); d.add_argument('--ticks', type=int, default=40000); d.add_argument('--res', default='wood')
+    r = sp.add_parser('run'); add_start(r); r.add_argument('--ticks', type=int, default=40000); r.add_argument('--seed', type=int, default=1)
+    r.add_argument('--set', default=''); r.add_argument('--log', type=int, default=5); r.add_argument('--no-script', action='store_true')
+    r.add_argument('--save-out')
+    f = sp.add_parser('fixture'); f.add_argument('years', nargs='*'); f.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
+    sp.add_parser('speed')
+    pr = sp.add_parser('profile'); add_start(pr); pr.add_argument('--ticks', type=int, default=20000); pr.add_argument('--lines', type=int, default=10)
+    a = ap.parse_args()
+    globals()['cmd_' + a.cmd](a)
+
+
+if __name__ == '__main__':
+    main()
