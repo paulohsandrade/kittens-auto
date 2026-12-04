@@ -1,7 +1,7 @@
 # Handover — Kittens Auto (read after CLAUDE.md)
 
-## State 2026-12-04 (end of the first long chat)
-- **main = 0.9.3** (released 2026-12-04; was 0.9.2) (what the user plays). **dev = 0.9.2 + mid-game fixes** (commit 9d11fc5, gate PASS, not released).
+## State 2026-12-04 (end of the second chat)
+- **main = dev = 0.9.3** (released 2026-12-04, gate PASS; commit 5e5e948 + backlog d8d1d8f). Script cycle 20 ticks.
 - Done in that chat (details: CHANGELOG, EXPERIMENTS, DECISIONS):
   - Start of the game: housing valuation (surplus catnip feeds new kittens; log houses priced before the first mine),
     housingWeight 4→8 after a 13-setting sweep. Fresh y50: 27.5 → **33.0** kittens (released 0.9.1, 0.9.2).
@@ -16,12 +16,16 @@
   Next walls: Industrialization 100k science (too many observatories) and culture → manuscripts.
 
 ## What the user plays
-0.9.2 from main, a fresh run (run 1 goal: ~130 kittens / 60 paragon). Nothing to give him until 0.9.3.
+0.9.3 from main (reload the game page). Saved settings keep the old Interval (2000 ms): the user should set
+Interval 4000 or press reset to get the 20-tick cycle.
 
 ## Next (in order) — see docs/NEXT_PROMPT.md
-1. Tooling: done 2026-12-04 (ka.py, new runner). The user must restart `tools\runner\start_runner.bat` once (new
-   watcher). Then `bash tools/runner/wait.sh tooling-speed` (queued speed job) → BACKLOG item -1.
-2. Item 0 done on dev → release 0.9.3 (main chat, kittens-release). Then the night tuner (NEXT_PROMPT "Night tuner").
+1. Fixes (user requests 2026-12-04, BACKLOG "User requests"): no hard cap on storage buildings (payback rule), and
+   count every bonus craftable items give (ships etc., from workshop.js). Prompt "Fixes". Then release 0.9.4.
+2. Night tuner (NEXT_PROMPT "Night tuner"; design BACKLOG 0b, DECISIONS "Night tuner rules").
+Done 2026-12-04: tooling (ka.py, new runner, speed job: script 13% early / 26% mid of tick time; browser start
+1–2 s; cache-every not worth it), cycle 20 ticks, Electricity fix, release 0.9.3.
+GitHub from the cloud works again (add_repo paulohsandrade/kittens-auto + bundle; PLAYBOOKS "Release").
 
 ## Session setup
 1. Folders: `D:\kittens-sim` (device_request_folder_access) + delete permission there (git lock files).

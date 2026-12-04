@@ -4,7 +4,7 @@
 Project Kittens Auto. Read D:\kittens-sim\kittens-auto-git\CLAUDE.md, then docs\HANDOVER.md; other docs only when a
 task needs them. Device tools: load device_bash with ToolSearch; ask for folder access to D:\kittens-sim and delete
 permission there. You are the coordinator (CLAUDE.md "Coordinator + subagents"): give the big task in
-docs\NEXT_PROMPT.md "Tooling" to a fresh general-purpose subagent, then bring me its report in plain words with the
+docs\NEXT_PROMPT.md "Fixes" to a fresh general-purpose subagent, then bring me its report in plain words with the
 decisions I need to make. Before it starts, tell me in two lines what it will do and roughly how long. I keep
 tools\runner\start_runner.bat open.
 
@@ -21,7 +21,23 @@ short outputs; you are the only agent editing the docs now.
 WHEN DONE: one line per result in EXPERIMENTS; CHANGELOG/BACKLOG/HANDOVER if things changed; commit with g.sh.
 REPORT (max ~15 lines, plain words): results with numbers, what changed, decisions for the user, open questions.
 
-## Night tuner (next task; design + rules: BACKLOG item 0b, DECISIONS "Night tuner rules")
+## Fixes (next task, user requests 2026-12-04)
+Read CLAUDE.md, docs\HANDOVER.md, BACKLOG "User requests 2026-12-04", the storage code in kittens-auto.js
+(storageFor, storage chain, compendiumCapCredit) and GAME_FACTS on storage. Check mechanics in the game source.
+TASK 1 — no hard cap on storage buildings (today max 15; Industrialization needs 100k science = 17 observatories,
+so it is skipped). Replace the count cap with a payback rule: build storage when it unlocks a goal on the path
+(tech/building) and its price is worth less than the time it saves; any remaining limit is one tunable
+"max payback time" that scales with income (the night tuner will set it later).
+TASK 2 — count every bonus craftable items give, like compendiums → science storage (done): read the full list
+of craftables with effects from workshop.js (ships, etc.), add them to GAME_FACTS with sources, and let the
+planner treat crafting as an option next to buildings for storage/production when it is cheaper.
+START STATE: tools/harness/saves/local/long-s1/y300.txt → y450 (2 seeds), plus a fresh y50 gate.
+Today (0.9.3): y400 80 kittens / 22 techs; y450 81 / 24 techs; Electricity ~y405; Industrialization never.
+GOAL / STOP: Industrialization reached, y400/y450 kittens and techs at least as good, gate PASS, no deaths.
+Report after ~3 failed designs. HARD RULES and WHEN DONE: as in the template (no VERSION bump, no main).
+REPORT: before/after numbers, which craftables now count, any user decision.
+
+## Night tuner (after Fixes; design + rules: BACKLOG item 0b, DECISIONS "Night tuner rules")
 Read CLAUDE.md, HANDOVER, BACKLOG 0b, DECISIONS "Night tuner rules", HANDOVER "Tools" (ka.py, fixtures, runner).
 TASK: build `python tools/harness/ka.py tune --hours N` (mode 1: settings; mode 2 techPath moves if time allows):
 declared ranges per setting, one-at-a-time sweep first, staged y50 → y200 → y400 on the same seeds (fixtures),
