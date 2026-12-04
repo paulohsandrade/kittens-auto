@@ -6,7 +6,7 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 ## Now
 -1. **Tooling follow-up (needs the runner restarted with the new watcher).** `bash tools/runner/wait.sh tooling-speed`
    → speed numbers. If cache-every 50/100 prints SAME on all seeds, make it the kg.py default and re-run
-   `ka.py gate` (numbers must stay identical). cycle-every 20 changes behaviour: keep 10 unless the user decides.
+   `ka.py gate` (numbers must stay identical). cycle-every 20: done (default since 2026-12-04, user decision).
    Bigger options (not built): one browser for several games (saves start-up only, ~5–10% on gate), Node runner
    (1–2 days, start-up only).
 0. **Mid-game wall = research stall (found 2026-12-02).** From y200 to y400 only 1 new tech; every stalled goal

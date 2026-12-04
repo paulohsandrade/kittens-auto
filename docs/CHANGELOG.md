@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased (dev)
+- Script cycle every 20 ticks by default (intervalMs 2000 → 4000; user decision): ~30% less script time, same
+  results within seed noise. Harness kg.py --cycle-every default 20; gate baseline fresh 32.25.
 - Tooling (harness only): `tools/harness/ka.py` one command with short outputs (status, gate, bench with inline
   variants, long, probe, ledger, run, fixture, speed, profile); fingerprinted fixtures; kg.py timing line and
   --json eval/log. Runner copied from Stuck in Time: heartbeat ("RUNNER CLOSED"), queue-only (max 0), wait for

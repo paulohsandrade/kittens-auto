@@ -16,7 +16,8 @@ ka.py prints ≤ ~10 lines; the full output is in tools/harness/out/ (read it on
 ## Release (dev → main) — work is on the PC copy (CLAUDE.md "Where we work")
 1. Bump `VERSION`, CHANGELOG/BACKLOG entries; commit with `g.sh`.
 2. `run.sh gate "python tools/harness/ka.py gate"` → must print PASS. Copy the averages into
-   tools/harness/baselines.json and commit. Never `gate --update` (it would leave a changed tracked file).
+   tools/harness/baselines.json and commit. Never `gate --update`: it skips every check (deaths, stall) and writes whatever came out; edit the numbers by hand
+   after a PASS instead (one value per check, e.g. fresh/late averages; lateStart/deaths stay).
 3. `bash tools/runner/push.sh`; stage `D:\kittens-sim\kittens-auto-git\tools\runner\xfer\dev.bundle`.
 4. Cloud clone (add_repo + `git clone --depth 1 -b dev`): `git fetch BUNDLE dev:pc`,
    `git fetch --depth=50 origin +main:refs/remotes/origin/main`, check `git merge-base --is-ancestor origin/main pc`,

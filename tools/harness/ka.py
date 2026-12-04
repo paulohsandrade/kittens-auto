@@ -305,8 +305,8 @@ def cmd_speed(a):
     timed('fresh noscript', ['--ticks', '40000', '--no-script'])
     timed('y300 40k', ['--load', y300, '--ticks', '40000'])
     timed('fresh lean-chrome', ['--ticks', '40000'], LEAN)
-    # identity tests: same per-seed result as the default (cache-every 25, cycle-every 10)?
-    tests = {'base': [], 'cache50': ['--cache-every', '50'], 'cache100': ['--cache-every', '100'], 'cycle20': ['--cycle-every', '20']}
+    # identity tests: same per-seed result as the default (cache-every 25, cycle-every 20)?
+    tests = {'base': [], 'cache50': ['--cache-every', '50'], 'cache100': ['--cache-every', '100'], 'cycle10': ['--cycle-every', '10']}
     starts = {'y50': ['--ticks', '200000'], 'y300+25': ['--load', y300, '--ticks', '100000']}
     jobs = [(t, st, sd) for t in tests for st in starts for sd in (1, 2)]
     with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:

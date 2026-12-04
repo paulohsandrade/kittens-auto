@@ -70,6 +70,12 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
   (runs when the user starts the runner): ticks/s fresh/no-script/y300, launch+boot ms, script share of tick time,
   lean Chrome flags, cache-every 50/100 and cycle-every 20 vs default (per seed, SAME/DIFF), gate wall, 2-seed
   y300→y400 wall. Read it with `bash tools/runner/wait.sh tooling-speed`.
+- 2026-12-04 `ka.py speed` (PC): cycle-every 20 vs 10: tick time 378 → 256 s; y50 [34,33] vs [30,35]; y300+25 75/75;
+  techs same → user chose cycle 20 as default.
+- 2026-12-04 cycle 20 default, gate (alone): PASS, 87 s (was 96 s); fresh y50 avg 32.25 [34,33,30,32] (was 33.0),
+  late 62/62 (=), 0 deaths → new baselines.json fresh 32.25.
+- 2026-12-04 cycle 20 default, bench --load y300 --ticks 400000 --seeds 2 (alone): 110 s (was 122 s); kittens
+  [80,80] (was [80,81]), techs [22,22] (=). Run in parallel with the gate it took 157 s.
 - Node without a browser (idea 4): the game has a jest/jsdom boot (test/setup.js) with a mocked dojo; a bare-Node
   boot failed twice (React and SystemJS need a DOM) → given up. Same V8 as Chrome, so the gain would be only the
   start-up (~seconds per game), not ticks/s. Estimate 1–2 days incl. proving identical results (jsdom + real dojo).

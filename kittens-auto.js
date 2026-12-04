@@ -22,7 +22,7 @@
 
   const DEFAULTS = {
     enabled: false,
-    intervalMs: 2000,
+    intervalMs: 4000,  // = 20 ticks at 5 ticks/s (user decision 2026-12-04)
     modules: {
       observe: true,   // click astronomical events
       gather: true,    // click "Gather catnip" very early
@@ -1944,7 +1944,7 @@
   function restartTimer() {
     if (timer) clearInterval(timer);
     if (window.KGA_MANUAL) return; // test harness drives cycle() itself
-    timer = setInterval(cycle, Math.max(250, Number(S.intervalMs) || 2000));
+    timer = setInterval(cycle, Math.max(250, Number(S.intervalMs) || 4000));
   }
 
   // ===========================================================================

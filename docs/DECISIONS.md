@@ -5,6 +5,10 @@ Why things are the way they are. Add a dated line when a decision is made or rev
 ## User decisions (binding unless the user changes them)
 - 2026-12-01 Goal of run 1: 130 kittens (≥ 60 paragon → Engineering, Golden Ratio, Diplomacy at end of run 2).
   Hardcoded goals for now.
+- 2026-12-04 Script cycle every 20 ticks (intervalMs 4000, was 2000 = 10 ticks); harness kg.py --cycle-every
+  default 20 to match. Why: `ka.py speed` cut tick time 378 → 256 s with y50 kittens [34,33] vs [30,35], y300+25
+  75/75 and techs equal. Gate baseline fresh 33.0 → 32.25 (late 62.0 unchanged). Note: players with saved
+  settings keep their old Interval (2000) until they change it or press reset.
 - 2026-12-01 Reset automation: none (default) / religion only / full.
 - 2026-12-01 Stained Glass & Basilica: skipped by default, toggle to buy.
 - 2026-12-01 Policies: reason from the run's goal (incl. what each blocks/unlocks); fallback Monstrous Advice.

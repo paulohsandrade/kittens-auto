@@ -132,7 +132,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scenario', default='fresh')
     ap.add_argument('--ticks', type=int, default=10000)
-    ap.add_argument('--cycle-every', type=int, default=10, help='ticks between script cycles (10 = every 2s game time)')
+    ap.add_argument('--cycle-every', type=int, default=20, help='ticks between script cycles (20 = every 4s game time = intervalMs 4000)')
     ap.add_argument('--every', type=int, default=0, help='print a snapshot every N ticks')
     ap.add_argument('--log', type=int, default=15, help='script log lines to print at the end')
     ap.add_argument('--no-script', action='store_true')

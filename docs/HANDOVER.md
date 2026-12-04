@@ -39,14 +39,14 @@
 - Fixtures: fresh→y50→y100→y200→y300 chains per seed in saves/local/fix/s<seed>/, stamped with a fingerprint of
   kittens-auto.js + kg.py + scenarios/fresh.js; `--fixture yN` rebuilds only when that code changed (~5 min/seed).
 - Under ka.py: kg.py (one game in Chrome via Playwright, `game.tick()` fast-forward ≈3.6–4.2k ticks/s, 1 year =
-  4000 ticks; prints a `timing` line: launch/boot/ticks/script ms), gate.py (baselines.json — never `--update`
+  4000 ticks; script cycle every 20 ticks = intervalMs 4000 since 2026-12-04; prints a `timing` line: launch/boot/ticks/script ms), gate.py (baselines.json — never `--update`
   on the PC), profile.py. bench.py/longrun.py are legacy (kept working; use ka.py).
 - Runner (new watcher 2026-12-04, copied from Stuck in Time): `bash tools/runner/run.sh NAME "python tools/harness/ka.py
   ..." [max_s] [lines]` waits ≤170 s; max_s 0 = queue only; `wait.sh N1 N2 ... [--max S]` waits for several jobs.
   NAME may be reused (old result overwritten). Heartbeat tools/runner/runner.alive → "RUNNER CLOSED" warning.
   Python is started without a shell (tools/harness/job.py splits the job like bash), so JSON and quotes survive.
   Accepts only `python tools/harness/<script>.py ...`; 2 jobs at once (each already uses all threads).
-- Costs seen: 8 seeds × 200k ticks ≈ 96 s; 2 seeds × 400k ticks from a save ≈ 120 s; long run 4×100 y ≈ 450 s.
+- Costs seen (cycle 20): gate ≈ 87 s; 2 seeds × 400k ticks from a save ≈ 110 s; long run 4×100 y ≈ 450 s.
 
 ## Gotchas learned
 - A tracked file changed on the PC blocks `git pull`; restore with `git show HEAD:<file>` + CRLF (now we work on the
