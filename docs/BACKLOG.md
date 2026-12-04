@@ -53,3 +53,11 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 ## Open questions for the user
 - (answered 2026-12-02) User has no opening build order (played once, long ago) → we design it from game data
   and tune it by parameter search. Diagnosis in EXPERIMENTS.md "Opening diagnosis".
+
+## User requests 2026-12-04 (after 0.9.3)
+- No hard cap on storage buildings (today max 15; the game will need far more). Proposal: decide by payback -
+  build storage when it unlocks a goal on the path (tech/building) and its price is worth less than the time it
+  saves; any count limit becomes a tunable "max payback time" that scales with income (tuner can set it).
+- Count every bonus that craftable items give (compendiums -> science storage is done; also ships and any other
+  craftable with effects): read the exact list from the game source (workshop.js), and treat crafting as an
+  option next to buildings when planning storage/production.
