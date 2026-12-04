@@ -34,6 +34,9 @@ Why things are the way they are. Add a dated line when a decision is made or rev
   Each session asks for folder + delete permission on D:\kittens-sim. Commit per change, push at milestones
   via a git bundle staged to the cloud (same method as the TFWR project; runner has no git push).
 
+- 2026-12-04 Coordinator + subagents workflow (like Stuck in Time); new chats start from HANDOVER + NEXT_PROMPT.
+  Next priority: tooling for fewer tokens and faster simulations, then the science-storage chain.
+
 ## User's religion guide (run 1)
 1. Buy religion upgrades as they unlock (skip Stained Glass/Basilica by default). No faith reset yet.
 2. Buy Transcendence at 125k faith; then Solar Chant, Golden Spire, Sun Altar first.

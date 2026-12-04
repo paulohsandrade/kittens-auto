@@ -23,11 +23,19 @@ results in plain words, decide technical details yourself). User plays in the br
 - Commit after each finished change (cheap, it is the undo button). Push at milestones: a better version,
   a batch of results, or before the conversation gets long. No PRs: dev → main is a fast-forward after the gate.
 
+## Coordinator + subagents (user decision 2026-12-04, same as the Stuck in Time project)
+- The main chat is a thin coordinator: talks with the user, decides with him, passes on results in plain words.
+- Big tasks (~10+ tool calls: experiments, investigations, tooling) → a fresh general-purpose subagent (Agent tool)
+  with a self-contained prompt (docs/NEXT_PROMPT.md template). Small tasks (1–3 calls) → directly in the main chat.
+- The subagent reads only CLAUDE.md + HANDOVER + what the task needs, writes findings to the docs, commits, reports
+  ≤ ~15 lines. It can't ask the user: it decides technical details and brings his decisions back. Only one agent
+  edits the docs at a time. Releases and pushes to main stay in the main chat.
+- Warn the user when the main chat gets long (~40+ tool calls or an unrelated next task); then update HANDOVER and
+  NEXT_PROMPT and suggest a new chat. Not after a single normal task (a new chat re-reads the docs).
+
 ## Working rules
 - Budget first: the user is on the Pro plan and credits are expensive. One step per reply. Read only the docs you
   need. Batch experiments into one job. Short tool output (tail, one line per variant). No polling loops.
-- Subagents only when they clearly save credits (e.g. reading a huge wiki page or source file for one fact).
-  Never spawn agents for things the main session can do in a few calls.
 - Tests run through the PC runner (`tools/runner/run.sh`); never in the cloud workspace.
 - Check mechanics in the game source (`../nuclear-unicorn/kittensgame`) before relying on the wiki or memory.
   New verified facts → GAME_FACTS.md with the source.
