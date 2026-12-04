@@ -21,6 +21,14 @@ short outputs; you are the only agent editing the docs now.
 WHEN DONE: one line per result in EXPERIMENTS; CHANGELOG/BACKLOG/HANDOVER if things changed; commit with g.sh.
 REPORT (max ~15 lines, plain words): results with numbers, what changed, decisions for the user, open questions.
 
+## Night tuner (next task; design + rules: BACKLOG item 0b, DECISIONS "Night tuner rules")
+Read CLAUDE.md, HANDOVER, BACKLOG 0b, DECISIONS "Night tuner rules", HANDOVER "Tools" (ka.py, fixtures, runner).
+TASK: build `python tools/harness/ka.py tune --hours N` (mode 1: settings; mode 2 techPath moves if time allows):
+declared ranges per setting, one-at-a-time sweep first, staged y50 → y200 → y400 on the same seeds (fixtures),
+deaths disqualify, results appended to a file, morning summary ≤ 10 lines, stops cleanly when the runner closes.
+Only settings/orders; never code changes, never main. Test with a short run (--hours 0.2) and log it in EXPERIMENTS.
+GOAL / STOP: a short run gives a sensible summary; report the expected number of variants per night.
+
 ## Tooling (2026-12-04) — DONE 2026-12-04 (ka.py + new runner; speed numbers: job tooling-speed, BACKLOG -1)
 Read CLAUDE.md, docs\HANDOVER.md ("Tools", "Gotchas"), docs\ARCHITECTURE.md only if needed. Model to copy:
 D:\Stuck in Time speedrunning\sim (ask folder access; read its CLAUDE.md, docs\SPEC.md "One command" and

@@ -97,6 +97,8 @@
       'zebraRelationsAppeasement', 'fascism', 'sustainability', 'openWoodlands'],
     feedFromSurplus: true,
     craftTowardGoals: true,
+    compendiumCapCredit: true,     // held compendiums count as science storage for prices that need them (Electricity)
+    storageChain: true,            // storage for a storage building's own price (wood storage → libraries)
     craftMissingFix: true,         // job boost: count only the crafted units still missing (not the full price)        // craft a goal's crafted price from full/spare inputs (compendiums for techs)
     potentialSources: true,        // housing priced even before its resource has income (log houses before mines)         // housing payback: surplus catnip feeds new kittens for free
     bootstrapFieldPayback: 120,    // bootstrap: buy a field while it pays for itself within this many seconds
@@ -273,15 +275,36 @@
     if (name === 'wood') rate += Math.max(0, perTick('catnip') * tps()) / 100 * (1 + craftRatio('wood'));
     return rate;
   }
-  function etaFor(prices) { return prices.reduce((m, p) => Math.max(m, secondsFor(p.name, p.val)), 0); }
+  function etaFor(prices) {
+    return prices.reduce((m, p) => {
+      const r = res(p.name);
+      // Over storage now, but fits once the compendiums in the same price are held (capCredit): plain income time.
+      if (r && r.maxValue > 0 && p.val > r.maxValue && capCredit(p.name, prices) > 0) {
+        const rate = ratePerSec(p.name);
+        return Math.max(m, rate > 0 ? Math.max(0, p.val - r.value) / rate : Infinity);
+      }
+      return Math.max(m, secondsFor(p.name, p.val));
+    }, 0);
+  }
 
   // Which capped resource blocks these prices (price above storage)?
   function storageBlock(prices) {
     for (const p of prices) {
       const r = res(p.name);
-      if (r && r.maxValue > 0 && p.val > r.maxValue && !CRAFTED.has(p.name)) return p.name;
+      if (r && r.maxValue > 0 && p.val > r.maxValue + capCredit(p.name, prices) && !CRAFTED.has(p.name)) return p.name;
     }
     return null;
+  }
+  // Held compendiums raise science storage by 10 each, up to the buildings' science storage (workshop.js
+  // update: scienceMax += min(compendia×10, bld scienceMax)). A price that also needs compendiums (Electricity:
+  // 75k science + 85 compendiums) gets that storage once they are crafted, so it is not storage-blocked.
+  function capCredit(name, prices) {
+    if (!S.compendiumCapCredit || name !== 'science') return 0;
+    const cp = prices.find((q) => q.name === 'compedium');
+    if (!cp) return 0;
+    const have = res('compedium') ? res('compedium').value : 0;
+    const cap = game.bld.getEffect('scienceMax') || 0;
+    return Math.max(0, Math.min(cp.val * 10, cap) - Math.min(have * 10, cap));
   }
 
   // ===========================================================================
@@ -796,7 +819,11 @@
   // Storage for `need` of resName: for each building that raises the cap, how many are needed and what they
   // cost in total (prices rise every time). Cheapest total wins; if more than maxStorageSteps would be needed,
   // the goal is out of reach for now (return null) instead of being chased forever.
-  function storageFor(resName, need) {
+  // Chain (storageChain): a storage building whose own price doesn't fit another resource's storage (libraries
+  // at 95k wood > 90k wood cap) counts with that storage's cost added; the first step returned is then the
+  // other storage (barns/warehouses), and the building itself once it fits. One level deep.
+  function storageFor(resName, need, depth) {
+    depth = depth || 0;
     const r = res(resName);
     const missing = Math.max(1, (need || 0) - (r ? r.maxValue : 0));
     let best = null;
@@ -809,11 +836,21 @@
       let total = 0;
       for (let k = 0; k < n; k++) total += costWS(game.bld.getPrices(b.name, k));
       if (!isFinite(total)) continue;
-      const c = candidate('storage', b.name, 3, `raise ${resName} storage`);
-      if (!c || c.block) continue;
+      let c = candidate('storage', b.name, 3, `raise ${resName} storage`);
+      if (!c) continue;
+      if (c.block) {
+        if (!S.storageChain || depth > 0 || c.block === resName) continue;
+        // Storage for the most expensive of the n buildings (the last one).
+        const lastVal = (game.bld.getPrices(b.name, n - 1).find((x) => x.name === c.block) || {}).val;
+        const sub = storageFor(c.block, lastVal, depth + 1);
+        if (!sub) continue;
+        total += sub.total;
+        sub.why = `${c.block} storage for ${c.label} (${resName} storage)`;
+        c = sub;
+      }
       if (!best || total < best.total) { best = c; best.total = total; best.steps = n; }
     }
-    if (!best) {
+    if (!best && depth === 0) {
       state.unreachable = state.unreachable || {};
       if (!state.unreachable[resName + need]) { state.unreachable[resName + need] = true; log(`Skipping goal: would need too much ${resName} storage (${fmt(need)})`); }
     }

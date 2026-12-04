@@ -83,3 +83,14 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
   exact enough for tests; not built.
 - Fixtures (idea 3): built into ka.py (`fixture`, `--fixture yN`), fingerprinted, rebuilt only when code changes.
 
+## Science storage for Electricity (2026-12-04, from long-s1 y300, 2 seeds, 400k ticks unless noted)
+- Diagnosis: at y400 science 74.76k/74.76k, Electricity needs 75k + 85 compendiums; storageFor picked 1 temple
+  (manuscripts → never built), compendiums were never crafted because the blocked tech was replaced by the storage
+  goal. Held compendiums add 10 science storage each (workshop.js) → 85 of them = +850, enough.
+- base / compendiumCapCredit / storageChain / both: all y400 k[80,80] t[22,22] (credit alone not enough: etaFor
+  still said Infinity).
+- + etaFor fix (credit counted in ETA): comp, both y400 k[80,80] t[22,22]; seed 1 Electricity researched y400–410
+  (probe y410: yes), Chemistry by y430. y450: new k[81,81] t[24,24]; nochain same; base (seed 1) 82 kittens 22 techs.
+- storageChain had no effect up to y450 (libraries are never the best science storage there; Industrialization
+  needs 100k = 17 observatories > maxStorageSteps 15 → skipped).
+- Gate with both on: PASS, identical numbers (fresh 32.25, late 62.0).

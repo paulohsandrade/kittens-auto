@@ -13,8 +13,10 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
    waits on science storage (observatories) while log houses (×1.15 price, 43 built) get too expensive.
    2026-12-03: three fixes (EXPERIMENTS "Mid-game research stall") → y400 80–81, 22 techs. Now blocked by
    Electricity's science storage (75k > 72.6k): resolver picks temples; libraries need more wood storage first
-   (user: libraries/academies matter for storage). Next: let storageFor chain wood storage → libraries, compare
-   costs; then release 0.9.3. Metric: techs and kittens at y400 from the long-s1 y300 save.
+   (user: libraries/academies matter for storage). 2026-12-04 DONE on dev: compendiums count as science storage
+   (Electricity ~y405, 24 techs y450) + storage chain (no effect yet). Release 0.9.3 (main chat). Next wall:
+   Industrialization 100k science (17 observatories > maxStorageSteps 15 → skipped) and culture → manuscripts
+   (compendium pace ~1/year). Ideas: allow more storage steps for path techs; culture buildings.
 0b. **Night tuner (`ka.py tune --hours N`)** — design approved by the user 2026-12-04 (rules in DECISIONS).
    Overnight loop on the PC runner, no AI/tokens: mutate settings, play seeds, score, keep best, repeat until the time
    limit; morning summary ≤ 10 lines (top 3, gain vs current, real or noise). Only settings/orders, never code, never

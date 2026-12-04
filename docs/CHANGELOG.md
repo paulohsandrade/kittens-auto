@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased (dev)
+- Science storage from compendiums: a price that also needs compendiums (Electricity 75k science + 85) counts the
+  +10 science storage per compendium still to craft, so the tech stays a goal and compendiums get crafted instead
+  of waiting forever on 1 temple. Electricity reached ~y405 (was never), 24 techs at y450 (was 22); y400 kittens
+  unchanged (80). Settings compendiumCapCredit, storageChain (storage for a storage building's own price, e.g.
+  wood storage → libraries; one level; no effect seen yet). Gate identical.
 - Script cycle every 20 ticks by default (intervalMs 2000 → 4000; user decision): ~30% less script time, same
   results within seed noise. Harness kg.py --cycle-every default 20; gate baseline fresh 32.25.
 - Tooling (harness only): `tools/harness/ka.py` one command with short outputs (status, gate, bench with inline

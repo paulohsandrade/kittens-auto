@@ -60,3 +60,8 @@ winter" were wrong.)
 
 ## Religion (wiki: apocrypha page; source: religion.js)
 - Order at reset: Transcend → Adore (faith reset) → Praise. Manual adore gives +1% vs automatic on reset.
+
+## Science storage (source: workshop.js update(), ~line 2837–2855)
+- Each held compendium adds 10 science storage, capped at the buildings' scienceMax (so compendiums can at most
+  double science storage). Compendium craft = 9000 science + 55 manuscripts (workshop.js crafts).
+- Electricity: 75k science + 85 compendiums; Biology 85k + 100; Industrialization 100k + 25 blueprints (science.js).

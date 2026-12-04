@@ -10,9 +10,10 @@
   - Mid game (dev): techPath extended past Archeology; compendiums crafted toward the next tech from full
     science/culture; job boost counts only missing research items. y300→y400: 78 → **80–81** kittens, 20 → 22 techs.
   - Workflow: work on the PC copy, git via g.sh, push via bundle (CLAUDE.md "Where we work").
-- **Blocked now:** Electricity needs 75k science storage (cap 72.6k). storageFor() picks temples: libraries cost 95k
-  wood > 90k wood cap and it never plans "wood storage first, then libraries"; academies cost 71k science.
-  The user says libraries/academies matter for storage.
+- 2026-12-04 (subagent): Electricity block fixed on dev — held compendiums count as science storage (+10 each,
+  workshop.js); storage chain added (wood storage → libraries; no effect yet). Electricity ~y405, y450 24 techs,
+  y400 80 kittens unchanged, gate PASS identical. Night tuner design saved (BACKLOG 0b, DECISIONS).
+  Next walls: Industrialization 100k science (too many observatories) and culture → manuscripts.
 
 ## What the user plays
 0.9.2 from main, a fresh run (run 1 goal: ~130 kittens / 60 paragon). Nothing to give him until 0.9.3.
@@ -20,7 +21,7 @@
 ## Next (in order) — see docs/NEXT_PROMPT.md
 1. Tooling: done 2026-12-04 (ka.py, new runner). The user must restart `tools\runner\start_runner.bat` once (new
    watcher). Then `bash tools/runner/wait.sh tooling-speed` (queued speed job) → BACKLOG item -1.
-2. Then BACKLOG "Now" item 0: storage chain for science (wood storage → libraries/academies), release 0.9.3.
+2. Item 0 done on dev → release 0.9.3 (main chat, kittens-release). Then the night tuner (NEXT_PROMPT "Night tuner").
 
 ## Session setup
 1. Folders: `D:\kittens-sim` (device_request_folder_access) + delete permission there (git lock files).
