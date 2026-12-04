@@ -15,6 +15,22 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
    Electricity's science storage (75k > 72.6k): resolver picks temples; libraries need more wood storage first
    (user: libraries/academies matter for storage). Next: let storageFor chain wood storage → libraries, compare
    costs; then release 0.9.3. Metric: techs and kittens at y400 from the long-s1 y300 save.
+0b. **Night tuner (`ka.py tune --hours N`)** — design approved by the user 2026-12-04 (rules in DECISIONS).
+   Overnight loop on the PC runner, no AI/tokens: mutate settings, play seeds, score, keep best, repeat until the time
+   limit; morning summary ≤ 10 lines (top 3, gain vs current, real or noise). Only settings/orders, never code, never
+   main; stops cleanly if the runner closes.
+   - Score: more kittens and techs at y50, y200, y400 vs current. Any death in any seed disqualifies the variant.
+   - Staged: a variant goes to y200 only if its y50 average ≥ (best so far − ~1 kitten) on the same seeds; same rule
+     y200 → y400. Same seeds for all variants; winners re-checked on unseen seeds.
+   - Settings: each has a declared range (from its meaning in code); weights mutate by ×0.8/×1.25; the range widens
+     if the best sits at its edge. Step 1: one-at-a-time sweep to find which settings matter; then mutate the
+     important 4–6 together.
+   - Mode 2, research order: move techPath entries a few places, only to positions where prerequisites come first;
+     no hard price rule, the score judges.
+   - Mode 3 (later), opening book: fixed first ~20–30 purchases, then normal logic. Metric: time to milestones
+     (10/15/20 kittens, first key techs), sooner wins; 2–3 seeds; hard limit y50; winners get a y50 check.
+   - Ideas to evaluate (user chat): two-stage screening, early stop, result cache by fingerprint, cheaper model for
+     routine subagents, `ka.py experiment` auto-logging, code map, archive old EXPERIMENTS.
 1. **Opening book (early speed).** Run 1 is too slow at the start (27 kittens at y50; user's pace ≈ 130 kittens by
    y325–430). Write a scripted opening from the user's experience, then tune it with automated parameter search
    on the PC runner. Metric: gate `fresh` (y50 kittens) and years to 50 kittens.

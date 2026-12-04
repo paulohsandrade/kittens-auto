@@ -69,3 +69,15 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-02 Job boosts only for each goal's bottleneck resource.
 - 2026-12-02 Storage chosen by total cost; goals needing > maxStorageSteps storage buildings are skipped.
 - 2026-12-02 Gold kept for zebra trades first.
+
+## Night tuner rules (user, 2026-12-04; design in BACKLOG item 0b)
+- Runs overnight on the PC runner without AI/tokens; changes only settings and orders (never code, never main);
+  stops cleanly if the runner closes; morning summary ≤ 10 lines (top 3, gain vs current, real or noise).
+- Score = more kittens and techs at y50, y200 and y400 vs current. Any death in any seed disqualifies a variant.
+- Staged runs: to y200 only if y50 average ≥ best so far − ~1 kitten (same seeds); no upper bound; same rule
+  y200 → y400. Same seeds for all variants; winners re-checked on unseen seeds.
+- Settings mutate inside declared ranges (weights ×0.8/×1.25, range widens at the edge); first a one-at-a-time
+  sweep, then the important 4–6 together.
+- Research order mode: small techPath moves, prerequisites always first; no hard price rule.
+- Opening-book mode (later): fixed first ~20–30 purchases; metric = time to milestones (10/15/20 kittens, first key
+  techs); 2–3 seeds; hard limit year 50; winners get a y50 check.
