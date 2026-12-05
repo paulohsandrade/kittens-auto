@@ -2,6 +2,18 @@
 
 Why things are the way they are. Add a dated line when a decision is made or reversed. Never silently undo one.
 
+## Summary
+User decisions still in force (details and reasons in the entries below):
+- Run 1 goal (12-01): 130 kittens (>= 60 paragon); goals hardcoded for now. Religion guide below.
+- Options (12-01): reset none (default)/religion only/full; skip Stained Glass & Basilica (toggle); pollution on and off supported.
+- Strategy (12-01): policies reasoned from the run's goal (fallback Monstrous Advice); bootstrap gather+fields+refine, no winter gating; food forecast on events + per-cycle safety net.
+- Economy (12-02): minimum farmers keeping catnip slightly above 0, reserves full, no refining after start; unneeded consumers switched off, never sold; workers must not jump around; zebras are THE run-1 titanium source.
+- No hand-written opening book for now (12-02). No early luxury push; revisit with Stoicism/hunter upgrades (12-02).
+- Timing/storage (12-04): cycle every 20 ticks; no storage count cap; keep storageMaxSec 40000 + storageOtherShare 0.06 (0.9.4).
+- Night tuner (12-04): settings/orders only, never code or main; any death disqualifies; opening first (cap 25%); no setting off-limits.
+- Workflow: backlog in markdown, agents used sparingly (12-02); push freely to dev, main only after the gate; work on the PC copy, commit per change (12-02).
+- Sessions (12-04): coordinator + subagents; new chats start from HANDOVER + NEXT_PROMPT.
+
 ## User decisions (binding unless the user changes them)
 - 2026-12-01 Goal of run 1: 130 kittens (≥ 60 paragon → Engineering, Golden Ratio, Diplomacy at end of run 2).
   Hardcoded goals for now.
