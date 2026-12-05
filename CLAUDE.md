@@ -21,7 +21,7 @@ results in plain words, decide technical details yourself). User plays in the br
 ## Coordinator + subagents (user decision 2026-12-04, same as the Stuck in Time project)
 - The main chat is a thin coordinator: talks with the user, decides with him, passes on results in plain words.
 - Big tasks (~10+ tool calls: experiments, investigations, tooling) → a fresh general-purpose subagent (Agent tool)
-  with a self-contained prompt (docs/NEXT_PROMPT.md template). Small tasks (1–3 calls) → directly in the main chat.
+  with a self-contained prompt (template: docs/PLAYBOOKS.md). Small tasks (1–3 calls) → directly in the main chat.
 - The subagent reads only CLAUDE.md + HANDOVER + what the task needs, writes findings to the docs, commits, reports
   ≤ ~15 lines. It can't ask the user: it decides technical details and brings his decisions back. Only one agent
   edits the docs at a time. Releases and pushes to main stay in the main chat.

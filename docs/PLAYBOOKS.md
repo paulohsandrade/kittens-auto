@@ -36,3 +36,15 @@ ka.py prints ≤ ~10 lines; the full output is in tools/harness/out/ (read it on
    One game with its log: `ka.py run --load SAVE --ticks 4000 --log 10`. Spending: `ka.py ledger --res wood`.
 3. Find the cause in the code; check the mechanic in the game source. 4. Fix, add a scenario or save if the bug
    can come back, run an experiment, log it.
+
+## Template (subagent)
+Read D:\claude-projects\kittens-auto\CLAUDE.md, then docs\HANDOVER.md, then only: <docs the task needs>.
+Every simulation through the PC runner (tools/runner/run.sh NAME "python tools/harness/ka.py ..." [max_s] [lines];
+several: max 0 + wait.sh N1 N2).
+TASK: <what to find / build>
+START STATE: <fresh game | tools/harness/saves/local/long-s1/yNNN.txt>
+GOAL / STOP: <condition>; give up and report if <limit>.
+HARD RULES: never push to main or release (the main chat does that with the user); keep gate.py passing on dev;
+short outputs; you are the only agent editing the docs now.
+WHEN DONE: one line per result in EXPERIMENTS; CHANGELOG/BACKLOG/HANDOVER if things changed; commit.
+REPORT (max ~15 lines, plain words): results with numbers, what changed, decisions for the user, open questions.
