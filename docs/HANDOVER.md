@@ -15,13 +15,16 @@
   y400 80 kittens unchanged, gate PASS identical. Night tuner design saved (BACKLOG 0b, DECISIONS).
   Next walls: Industrialization 100k science (too many observatories) and culture → manuscripts.
 
+- 2026-12-04 (subagent, Fixes): storage count cap replaced by a work budget + greedy mix incl. craftables
+  (ships, tankers, compendiums, manuscripts). Industrialization by y450 both seeds (was never), y550 90.5 kittens /
+  26.5 techs (was 86 / 24); y400 kittens 77.5 (was 80) — trade-off for the user. Gate PASS. Not released.
+
 ## What the user plays
 0.9.3 from main (reload the game page). Saved settings keep the old Interval (2000 ms): the user should set
 Interval 4000 or press reset to get the 20-tick cycle.
 
 ## Next (in order) — see docs/NEXT_PROMPT.md
-1. Fixes (user requests 2026-12-04, BACKLOG "User requests"): no hard cap on storage buildings (payback rule), and
-   count every bonus craftable items give (ships etc., from workshop.js). Prompt "Fixes". Then release 0.9.4.
+1. Fixes DONE on dev (see above). User decides on the y400 trade-off; then release 0.9.4 (main chat).
 2. Night tuner (NEXT_PROMPT "Night tuner"; design BACKLOG 0b, DECISIONS "Night tuner rules").
 Done 2026-12-04: tooling (ka.py, new runner, speed job: script 13% early / 26% mid of tick time; browser start
 1–2 s; cache-every not worth it), cycle 20 ticks, Electricity fix, release 0.9.3.

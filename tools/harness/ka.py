@@ -187,6 +187,7 @@ def cmd_bench(a):
         errs = sorted({e for r in rs for e in r.get('errors', [])})
         rep.say(f"{n:12} y{rs[0]['year']} kittens {avg(lambda r: r['kittens']):5.1f} techs {avg(lambda r: len(r['techs'])):4.1f} "
                 f"dead {avg(lambda r: r['deaths']):3.1f} | per seed k{[r['kittens'] for r in rs]} t{[len(r['techs']) for r in rs]}"
+                + ''.join(f" {k[:4]}{[int(k in r['techs']) for r in rs]}" for k in ('electricity', 'industrialization'))
                 + (f' ERR {errs[0][:60]}' if errs else ''))
     ms = [r['timing']['ticksMs'] for r in res if 'timing' in r]
     rep.end(f'| {a.ticks * len(ms) / max(1, sum(ms)) * 1000:.0f} ticks/s per game' if ms else '')

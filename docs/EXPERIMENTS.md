@@ -94,3 +94,20 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
 - storageChain had no effect up to y450 (libraries are never the best science storage there; Industrialization
   needs 100k = 17 observatories > maxStorageSteps 15 → skipped).
 - Gate with both on: PASS, identical numbers (fresh 32.25, late 62.0).
+- 2026-12-04 Storage payback (Fixes task). Before (0.9.3 dev): y400 80/22 techs, y450 81/24, Electricity ~y405,
+  Industrialization never (needs 100k science storage = 15-17 observatories > old cap 15).
+  Cost at y450: 100k science = 17 observatories ~25k s of whole-village work (~20k with a greedy mix).
+- Design 1: count cap -> budget storageMaxSec (worker-s / kittens), greedy mix of storage buildings, all craft
+  storage. bench y300 +400k/+600k/+1M, 2 seeds: 2400 -> y450 79.5/24 no Ind; 20k -> y450 82/24, Ind by y550
+  (93.5 kittens vs 86 at 2400); 25k -> y450 80/25 Ind [1,1]; 30k -> y400 77.5/24.5 (Ind seed 1 by y400);
+  40k -> y450 79.5/25 Ind [1,1], y550 90.5/25.5. But gate late 59 (FAIL, base 62): manuscripts crafted as
+  culture storage for Mysticism (nocraft 61-62.5).
+- Design 2: no craft that eats the resource it stores: gate PASS (late 61) but Electricity lost (y400/y450 22
+  techs) - the manuscript/compendium crafts were what fed Electricity.
+- Design 2b: such crafts only when a goal needs the item (craftOnPath): gate PASS (late 60.5); 25k: y400 78/23,
+  y450 80/24.5 Ind [0,1].
+- Design 3: research-path techs get the full budget, other goals storageOtherShare of it. y400 / y450:
+  25k+0.1 77/24, 78.5/24.5 Ind[1,0]; 40k+0.06 77.5/24.5, 80/25 Ind [1,1]; 25k+0.3 78/23, 80/24.5 Ind[0,1].
+  Chosen default 40k + 0.06 (Industrialization on both seeds by y450; Electricity both by y400).
+- Long check y300 +1M ticks (y550): 40k+0.06 90.5 kittens / 26.5 techs, Ind [1,1]; old-like (2400, no share, no craft
+  storage) 86 / 24, no Ind. Gate (40k+0.06): PASS, fresh 33.0, late 61.0 [61,61] (base 62, tol 1.5), 0 deaths.

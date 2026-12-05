@@ -68,6 +68,12 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-02 Season affects only fields (farmers full strength all year) — earlier model was wrong.
 - 2026-12-02 Job boosts only for each goal's bottleneck resource.
 - 2026-12-02 Storage chosen by total cost; goals needing > maxStorageSteps storage buildings are skipped.
+- 2026-12-04 No count cap on storage (user request): storage is a greedy mix (cheapest storage point first,
+  buildings and craftables) limited by a work budget, storageMaxSec 40000 s of whole-village work for research-path
+  techs, storageOtherShare 0.06 of that (2400 s) for other goals. Trade-off accepted for now: y400 kittens 80 → 77.5
+  but techs 22 → 24.5, Industrialization by y450 (was never), y550 90.5 vs 86 kittens. Crafts that eat the resource
+  they store (manuscripts→culture, compendiums→science) only when a goal needs the item (else gate late fell to 59).
+  Night tuner should tune storageMaxSec / storageOtherShare.
 - 2026-12-02 Gold kept for zebra trades first.
 
 ## Night tuner rules (user, 2026-12-04; design in BACKLOG item 0b)

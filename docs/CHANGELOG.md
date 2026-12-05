@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (dev) — Fixes 2026-12-04
+- Storage without a count cap: storage for a goal is the cheapest mix of storage buildings and craftables (ships →
+  harbors, tankers → oil, compendiums → science, manuscripts → culture), limited by a work budget (storageMaxSec,
+  storageOtherShare) instead of max 15 buildings. Industrialization now reached by y450 on both test seeds (was
+  never); Electricity by y400. y400 77.5 kittens / 24.5 techs (was 80 / 22), y450 80 / 25 (was 81 / 24), y550
+  90.5 / 26.5 (was 86 / 24). Gate PASS. ka.py bench shows elec/indu per seed.
+
 ## 0.9.3 — 2026-12-04 (Electricity, 20-tick cycle, tooling)
 - Science storage from compendiums: a price that also needs compendiums (Electricity 75k science + 85) counts the
   +10 science storage per compendium still to craft, so the tech stays a goal and compendiums get crafted instead

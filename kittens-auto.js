@@ -83,8 +83,11 @@
     researchShare: 0.3,
     luxuryHunterMaxShare: 0.12,
     maxTradesPerCycle: 20,
-    maxStorageSteps: 15,
-    maxShips: 60,                  // ships crafted from spare plates/scaffolds while titanium is wanted (better zebra trades)           // a goal needing more storage buildings than this is skipped for now
+    storageMaxSec: 40000,          // storage for a goal may cost at most this many game seconds of the whole village's work
+                                   // (worker-seconds / kittens; scales with income). Replaces the old 15-building cap.
+    storageOtherShare: 0.06,       // goals that are not research-path techs get this share of storageMaxSec
+    craftStorage: true,            // crafted items count as storage options (ships→harbors, tankers→oil, compendiums→science, manuscripts→culture)
+    maxShips: 60,                  // ships crafted from spare plates/scaffolds while titanium is wanted (better zebra trades)
     consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
     valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)
@@ -198,7 +201,7 @@
   function canAfford(prices) { return prices.every((p) => res(p.name) && res(p.name).value >= p.val); }
 
   // Crafted resources: expand into base inputs (per 1 unit of output).
-  const CRAFTED = new Set(['beam', 'slab', 'plate', 'steel', 'gear', 'scaffold', 'parchment', 'manuscript', 'compedium', 'blueprint', 'alloy', 'concrate', 'megalith', 'ship']);
+  const CRAFTED = new Set(['beam', 'slab', 'plate', 'steel', 'gear', 'scaffold', 'parchment', 'manuscript', 'compedium', 'blueprint', 'alloy', 'concrate', 'megalith', 'ship', 'tanker']);
   function craftRatio(name) {
     try { return game.getResCraftRatio ? game.getResCraftRatio(name) : eff('craftRatio'); } catch (e) { return 0; }
   }
@@ -816,46 +819,139 @@
     return { kind, name, label: b.label || name, prices, eta, block, weight, why, score: (eta + 5) / weight };
   }
 
-  // Storage for `need` of resName: for each building that raises the cap, how many are needed and what they
-  // cost in total (prices rise every time). Cheapest total wins; if more than maxStorageSteps would be needed,
-  // the goal is out of reach for now (return null) instead of being chased forever.
+  // Storage for `need` of resName. Greedy mix: every building that raises the cap (and every craftable that
+  // does, see craftStorageGain) is an option; each step takes the option whose next unit costs the least per
+  // storage point (prices rise with every unit), until the missing storage is covered. The first step returned
+  // is the cheapest unit now. No count cap: the whole mix may cost at most storageMaxSec of the village's work
+  // (worker-seconds / kittens, so it scales with income); above that the goal is out of reach for now (null).
   // Chain (storageChain): a storage building whose own price doesn't fit another resource's storage (libraries
-  // at 95k wood > 90k wood cap) counts with that storage's cost added; the first step returned is then the
-  // other storage (barns/warehouses), and the building itself once it fits. One level deep.
-  function storageFor(resName, need, depth) {
+  // at 95k wood > 90k wood cap) counts with that storage's cost added; the step returned is then the other
+  // storage (barns/warehouses). One level deep.
+  // Research-path techs get the full budget; other goals (policies, buildings, upgrades, housing) a share of it.
+  function storageBudget(forTech) { return (Number(S.storageMaxSec) || 0) * (forTech ? 1 : Number(S.storageOtherShare) || 0) * Math.max(1, kittenCount()); }
+  function storageFor(resName, need, depth, forTech) {
     depth = depth || 0;
     const r = res(resName);
     const missing = Math.max(1, (need || 0) - (r ? r.maxValue : 0));
-    let best = null;
+    const budget = storageBudget(forTech);
+    const opts = [];
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name]) continue;
       const add = bldEffects(b)[resName + 'Max'] || 0;
       if (!(add > 0)) continue;
-      const n = Math.ceil(missing / add);
-      if (n > S.maxStorageSteps) continue;
-      let total = 0;
-      for (let k = 0; k < n; k++) total += costWS(game.bld.getPrices(b.name, k));
-      if (!isFinite(total)) continue;
-      let c = candidate('storage', b.name, 3, `raise ${resName} storage`);
+      const c = candidate('storage', b.name, 3, `raise ${resName} storage`);
       if (!c) continue;
-      if (c.block) {
-        if (!S.storageChain || depth > 0 || c.block === resName) continue;
-        // Storage for the most expensive of the n buildings (the last one).
-        const lastVal = (game.bld.getPrices(b.name, n - 1).find((x) => x.name === c.block) || {}).val;
-        const sub = storageFor(c.block, lastVal, depth + 1);
-        if (!sub) continue;
-        total += sub.total;
-        sub.why = `${c.block} storage for ${c.label} (${resName} storage)`;
-        c = sub;
+      if (c.block && (!S.storageChain || depth > 0 || c.block === resName)) continue;
+      opts.push({ b, c, add, k: 0, subPaid: 0, sub: null });
+    }
+    if (S.craftStorage && depth === 0) {
+      for (const item of CRAFT_STORAGE) {
+        const cr = game.workshop.getCraft(item);
+        if (!cr || !cr.unlocked || !(craftStorageGain(item, resName, 1) > 0)) continue;
+        const prices = cr.prices.map((q) => ({ name: q.name, val: q.val }));
+        if (storageBlock(prices)) continue;
+        // A craft that eats the resource it stores (manuscripts from culture, compendiums from science) only when a
+        // goal needs the item anyway (Electricity's compendiums): as plain storage it cost kittens (gate late 62 → 59).
+        if (prices.some((q) => q.name === resName) && !craftOnPath(item)) continue;
+        const cost = costWS(prices);
+        if (!isFinite(cost)) continue;
+        opts.push({ item, prices, out: 1 + craftRatio(item), cost, k: 0 });
       }
-      if (!best || total < best.total) { best = c; best.total = total; best.steps = n; }
+    }
+    // Next unit of an option: { cost, add } (cost in worker-seconds incl. chained storage), or null.
+    const next = (o) => {
+      if (o.item) {
+        const add = craftStorageGain(o.item, resName, (o.k + 1) * o.out) - craftStorageGain(o.item, resName, o.k * o.out);
+        return add > 0 ? { cost: o.cost, add } : null;
+      }
+      const pr = game.bld.getPrices(o.b.name, o.k);
+      let cost = costWS(pr);
+      if (o.c.block) {
+        const val = (pr.find((x) => x.name === o.c.block) || {}).val;
+        const sub = storageFor(o.c.block, val, depth + 1, forTech);
+        if (!sub) return null;
+        cost += Math.max(0, sub.total - o.subPaid);
+        return isFinite(cost) ? { cost, add: o.add, subTotal: sub.total, sub } : null;
+      }
+      return isFinite(cost) ? { cost, add: o.add } : null;
+    };
+    for (const o of opts) o.n = next(o);
+    let covered = 0, total = 0, steps = 0, first = null;
+    const mix = {};
+    while (covered < missing) {
+      let pick = null;
+      for (const o of opts) if (o.n && (!pick || o.n.cost / o.n.add < pick.n.cost / pick.n.add)) pick = o;
+      if (!pick) break;
+      total += pick.n.cost;
+      if (total > budget) break;
+      covered += pick.n.add;
+      steps++;
+      if (!first) first = { o: pick, n: pick.n };
+      const key = pick.item || pick.b.name;
+      mix[key] = (mix[key] || 0) + 1;
+      if (pick.n.subTotal) pick.subPaid = Math.max(pick.subPaid, pick.n.subTotal);
+      pick.k++;
+      pick.n = next(pick);
+      if (steps > 3000) break;
+    }
+    let best = null;
+    if (first && covered >= missing && total <= budget) {
+      const o = first.o, mixTxt = Object.entries(mix).map(([k, v]) => `${v} ${k}`).join(' + ');
+      if (o.item) {
+        const label = (res(o.item) && res(o.item).title) || o.item;
+        const eta = etaFor(o.prices);
+        best = { kind: 'craft', name: o.item, label, prices: o.prices, eta, block: null, weight: 3, score: (eta + 5) / 3 };
+      } else if (o.c.block) {
+        best = first.n.sub;
+        best.why = `${o.c.block} storage for ${o.c.label} (${resName} storage)`;
+      } else best = o.c;
+      if (!o.c || !o.c.block) best.why = `raise ${resName} storage (${mixTxt})`;
+      best.total = total; best.steps = steps; best.mix = mixTxt;
     }
     if (!best && depth === 0) {
       state.unreachable = state.unreachable || {};
-      if (!state.unreachable[resName + need]) { state.unreachable[resName + need] = true; log(`Skipping goal: would need too much ${resName} storage (${fmt(need)})`); }
+      if (!state.unreachable[resName + need]) { state.unreachable[resName + need] = true; log(`Skipping goal: ${resName} storage for ${fmt(need)} would cost more than ${fmtTime(budget / Math.max(1, kittenCount()))} of work`); }
     }
     return best;
   }
+
+  // Crafted items that raise storage (source: workshop.js fastforward, buildings.js harbor; GAME_FACTS "Craftables").
+  const CRAFT_STORAGE = ['ship', 'tanker', 'compedium', 'manuscript'];
+  // Does a current goal need this crafted item, directly or as an input of a crafted price (manuscript → compendium)?
+  function craftOnPath(item) {
+    const needs = state.goalNeedsAll || {};
+    const uses = (name, depth) => name === item || (depth < 3 && CRAFTED.has(name) && !!game.workshop.getCraft(name) &&
+      game.workshop.getCraft(name).prices.some((q) => uses(q.name, depth + 1)));
+    return Object.keys(needs).some((k) => needs[k] > (res(k) ? res(k).value : 0) && uses(k, 0));
+  }
+  // Storage added by holding `n` more of a crafted item (0 if it gives none for this resource).
+  function craftStorageGain(item, resName, n) {
+    const have = res(item) ? res(item).value : 0;
+    if (item === 'tanker') return resName === 'oil' ? 500 * n : 0;
+    if (item === 'compedium') {
+      if (resName !== 'science') return 0;
+      const cap = game.bld.getEffect('scienceMax') || 0;
+      return Math.max(0, Math.min((have + n) * 10, cap) - Math.min(have * 10, cap));
+    }
+    if (item === 'manuscript') {
+      if (resName !== 'culture') return 0;
+      const udr = (v) => game.getUnlimitedDR(v, 0.01);
+      return (udr(Math.floor(have + n)) - udr(Math.floor(have))) * (1 + eff('cultureFromManuscripts'));
+    }
+    if (item === 'ship') {
+      const cs = game.workshop.get('cargoShips'), h = game.bld.get('harbor');
+      if (!cs || !cs.researched || !h || !h.val) return 0;
+      const per = bldEffects(h)[resName + 'Max'] || 0;
+      if (!(per > 0)) return 0;
+      const reactor = game.bld.get('reactor');
+      const limit = 2.25 + eff('shipLimit') * (reactor ? reactor.on : 0) * (1 + eff('harborLimitRatioPolicy'));
+      const ratio = (s) => 1 + game.getLimitedDR((cs.effects.harborRatio || 0) * s, limit);
+      const base = per / ratio(have);
+      return base * h.val * (ratio(have + n) - ratio(have));
+    }
+    return 0;
+  }
+
 
 
   // Housing-cost upgrades: production-seconds saved on the path to the goal, minus the upgrade's own cost.
@@ -1273,7 +1369,7 @@
       if (noSource) {
         let pr = resolveSource(noSource, forced);
         if (pr && pr.block) {
-          const st = storageFor(pr.block, (pr.prices.find((x) => x.name === pr.block) || {}).val);
+          const st = storageFor(pr.block, (pr.prices.find((x) => x.name === pr.block) || {}).val, 0, c.kind === 'tech');
           if (st) st.why = `${pr.label} (for ${noSource}) needs more ${pr.block} storage`;
           pr = st;
         }
@@ -1281,7 +1377,7 @@
         continue;
       }
       if (c.block) {
-        const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val);
+        const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val, 0, c.kind === 'tech');
         if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; final.push(st); }
       } else final.push(c);
     }

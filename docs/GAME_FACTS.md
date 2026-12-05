@@ -65,3 +65,29 @@ winter" were wrong.)
 - Each held compendium adds 10 science storage, capped at the buildings' scienceMax (so compendiums can at most
   double science storage). Compendium craft = 9000 science + 55 manuscripts (workshop.js crafts).
 - Electricity: 75k science + 85 compendiums; Biology 85k + 100; Industrialization 100k + 25 blueprints (science.js).
+
+## Craftables with bonuses (checked 2026-12-04 in the game source; all other crafts are only ingredients)
+Crafts list: workshop.js `crafts` (wood, beam, slab, plate, steel, concrate, gear, alloy, eludium, scaffold, ship,
+tanker, kerosene, plastic, microchip, parchment, manuscript, compedium, blueprint, thorium, megalith, bloodstone,
+tMythril). Only the items below do something just by being held:
+- Compendium: +10 science storage each, capped at the buildings' scienceMax (+ scienceMaxCompendia from
+  data centers) - workshop.js fastforward ~2837-2855. Price 9000 science + 55 manuscripts, so it never pays as
+  storage for science itself; it only helps when the compendiums are needed anyway (Electricity, blueprints).
+- Manuscript: culture storage + getUnlimitedDR(manuscripts, 0.01) x (1 + cultureFromManuscripts) (workshop.js
+  ~2857; game.js getUnlimitedDR = (sqrt(1+8v/0.01)-1)/2 ~ sqrt(200v): 1000 manuscripts ~ +447 culture). Later
+  (faithFromManuscripts effect) also faith storage.
+- Tanker: +500 oil storage each (workshop.js ~2835). Price 1250 alloy + 200 ships + 5 blueprints.
+- Ship (needs the Cargo Ships upgrade, harborRatio 0.01): every harbor's storage x (1 + getLimitedDR(0.01 x ships,
+  limit)), limit 2.25 (+ shipLimit x reactors), first 75% of the limit undiminished (buildings.js harbor ~973-990,
+  game.js getLimitedDR). Harbor base: catnip 2500, wood 700, minerals 950, coal 100, iron 150, titanium 50, gold 25
+  (x barn/warehouse ratio). Also trade: zebras unlock at 1 ship; zebra titanium chance 15% + 0.35%/ship and amount
+  1.5 + 0.03/ship (diplomacy.js ~963); Spiders unlock at 100 ships + 125k science storage (diplomacy.js ~510).
+  Price 25 starcharts + 150 plates + 100 scaffolds.
+- No held-item bonus: blueprint, megalith, beam/slab/plate/steel/gear/alloy/concrete/scaffold, kerosene, plastic,
+  microchip, thorium, eludium, bloodstone, tMythril, parchment (parchment is a festival price, village.js ~5563).
+- Script (0.9.4-dev): storageFor() counts ships, tankers, compendiums and manuscripts as storage options next to
+  buildings, cheapest storage point first (craftStorage setting); compendiums/manuscripts only when a goal needs them. Production bonus: ships -> zebra titanium (moreShips).
+
+## Storage cost limit (0.9.4-dev)
+- Observed at y450 (dev, seed 1): Industrialization (100k science) needs 17 observatories ~ 25k worker-seconds
+  per kitten (~32 game years of the whole village's work at 800 s/year); 85k science = 7 observatories ~ 6k.

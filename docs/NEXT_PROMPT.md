@@ -21,7 +21,8 @@ short outputs; you are the only agent editing the docs now.
 WHEN DONE: one line per result in EXPERIMENTS; CHANGELOG/BACKLOG/HANDOVER if things changed; commit with g.sh.
 REPORT (max ~15 lines, plain words): results with numbers, what changed, decisions for the user, open questions.
 
-## Fixes (next task, user requests 2026-12-04)
+## Fixes (user requests 2026-12-04) — DONE on dev 2026-12-04 (CHANGELOG Unreleased; y400 kittens -2.5 trade-off
+   for Industrialization by y450 waits for the user's OK, DECISIONS)
 Read CLAUDE.md, docs\HANDOVER.md, BACKLOG "User requests 2026-12-04", the storage code in kittens-auto.js
 (storageFor, storage chain, compendiumCapCredit) and GAME_FACTS on storage. Check mechanics in the game source.
 TASK 1 — no hard cap on storage buildings (today max 15; Industrialization needs 100k science = 17 observatories,

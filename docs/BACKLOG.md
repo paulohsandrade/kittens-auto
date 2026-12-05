@@ -15,7 +15,7 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
    Electricity's science storage (75k > 72.6k): resolver picks temples; libraries need more wood storage first
    (user: libraries/academies matter for storage). 2026-12-04 DONE on dev: compendiums count as science storage
    (Electricity ~y405, 24 techs y450) + storage chain (no effect yet). Release 0.9.3 (main chat). Next wall:
-   Industrialization 100k science (17 observatories > maxStorageSteps 15 → skipped) and culture → manuscripts
+   Industrialization 100k science (DONE 2026-12-04: storage budget, reached by y450) and culture → manuscripts
    (compendium pace ~1/year). Ideas: allow more storage steps for path techs; culture buildings.
 0b. **Night tuner (`ka.py tune --hours N`)** — design approved by the user 2026-12-04 (rules in DECISIONS).
    Overnight loop on the PC runner, no AI/tokens: mutate settings, play seeds, score, keep best, repeat until the time
@@ -61,3 +61,7 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 - Count every bonus that craftable items give (compendiums -> science storage is done; also ships and any other
   craftable with effects): read the exact list from the game source (workshop.js), and treat crafting as an
   option next to buildings when planning storage/production.
+
+- DONE on dev 2026-12-04 (both): budget storageMaxSec 40000 (techs) / storageOtherShare 0.06 (others), greedy
+  storage mix incl. craftables (GAME_FACTS "Craftables with bonuses"). Industrialization by y450; y400 kittens
+  80 → 77.5 (techs 22 → 24.5). User to accept the trade-off; night tuner to tune the two settings.
