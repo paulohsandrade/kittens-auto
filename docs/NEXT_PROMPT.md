@@ -1,20 +1,29 @@
-# Next prompt
+# NEXT_PROMPT (written 2026-12-05 by /finish)
 
 Old and finished prompts: docs/archive/prompts.md.
 
-## Next step: Titanium/gold producers (code task, from 2026-12-05)
-Read CLAUDE.md, HANDOVER, BACKLOG items 2-3, EXPERIMENTS "Wall after Industrialization" (grep), ARCHITECTURE (valuation).
-Wall: titanium ~0/s at y450-550 (ships 62, gold 0.22/s). Ideas: valueWS counts iron/gold/titanium/oil/coal
-(oil wells, calciners, magnetos, steamworks never built); ships as a payback investment; geodesy earlier.
-Start: long-s1 y300 -> y550, 3 seeds, through the PC runner:
-`python tools/harness/ka.py long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000 --start-year 300 --tag _x --set k=v`
-Dev reference (kittens/techs): y400 81.0/25, y450 88.0/25.3, y550 98.3/28.7.
-Done when: titanium/gold wall improved against the reference (BACKLOG metrics: titanium/year, mansions by y300,
-Geodesy reached, zebra trades/year) and gate PASS.
+## Next step: culture storage (user's choice 2026-12-05)
+Goal: give the script enough culture storage to buy Cultural Exchange and Fascism (BACKLOG item 4).
+Model: sonnet (worker) - defined code and experiment task.
+Read first: CLAUDE.md, HANDOVER, BACKLOG item 4 and "User requests 2026-12-04"; grep GAME_FACTS "Manuscript" and "Fascism";
+grep kittens-auto.js "culture" (craftStorage ~89, craft rule ~864, producer pick ~1020); grep DECISIONS "fascism".
+Do:
+1. Probe why the policies are not bought: `bash tools/runner/run.sh cult "python tools/harness/ka.py probe goals --load y300 --ticks 4000"`
+   (also probe storage). Find the culture price against the culture cap, and which storage options exist in the game source.
+2. Fix on dev; compare long runs, 3 seeds:
+   `python tools/harness/ka.py long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000 --start-year 300 --tag _cult`
+3. `python tools/harness/ka.py gate` through the runner; log EXPERIMENTS/CHANGELOG.
+Reference 0.9.5 (kittens/techs): y400 81.0/25, y450 88.0/25.3, y550 98.3/28.7; 0 deaths.
+Done when: Fascism adopted by y200 (BACKLOG metric; check from fresh) or the blocker is proven and reported;
+kittens/techs not worse than the reference; gate PASS.
+Do NOT: pick Republic (blocks Fascism); run `gate --update`; push main.
+Ask me before: releasing to main.
+After: run /finish
 
-## Follow-ups
-- Night run (PLAYBOOKS "Night run"), then "Night review" below; it re-centres on the 0.9.5 defaults.
-- BACKLOG item 4: culture storage for Cultural Exchange / Fascism.
+## After that
+- Titanium/gold producers (BACKLOG items 2-3; full prompt in docs/archive/prompts.md).
+- Night run (PLAYBOOKS "Night run"), then "Night review" below.
+- BACKLOG -1: tooling speed follow-up.
 
 ## Night review (after a night run; the main chat can do steps 1-2 itself)
 Read CLAUDE.md, HANDOVER (Tools), PLAYBOOKS "Night run", DECISIONS "Night tuner build choices" (grep).

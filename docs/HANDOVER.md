@@ -8,12 +8,16 @@
 - Night tuner built (`ka.py tune`, harness only). Run 1: no clear winner (EXPERIMENTS); the next night run
   re-centres on the new defaults.
 
+- Docs cleaned up and playbooks moved to the plain-git workflow (2026-12-05); committed on dev, not pushed.
+  The packaged kittens-* skills may still describe the old method: docs/PLAYBOOKS.md is current.
+
 ## Next
-1. docs/NEXT_PROMPT.md "Titanium/gold producers": titanium wall (ships stuck at 62); valueWS ignores
-   iron/gold/titanium/oil producers (no oil wells/calciners).
-2. Night run (PLAYBOOKS "Night run"), then NEXT_PROMPT "Night review". Rules: BACKLOG 0b,
-   DECISIONS "Night tuner rules"; finished build prompt: docs/archive/prompts.md "Night tuner".
-- Later walls: culture -> manuscripts (BACKLOG).
+1. docs/NEXT_PROMPT.md "culture storage" (user's choice 2026-12-05; BACKLOG item 4).
+2. Titanium/gold producers (BACKLOG 2-3): titanium wall (ships stuck at 62); valueWS ignores
+   iron/gold/titanium/oil producers.
+3. Night run (PLAYBOOKS "Night run"), then NEXT_PROMPT "Night review". Rules: BACKLOG 0b,
+   DECISIONS "Night tuner rules".
+- Related wall: culture -> manuscripts (BACKLOG).
 
 ## Session setup (on the PC; plain `git push` works)
 1. Project: `D:\claude-projects\kittens-auto`. `python tools/harness/ka.py status` (versions, git, last gate, runner).
