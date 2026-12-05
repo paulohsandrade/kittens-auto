@@ -1,16 +1,16 @@
 # Prompts: first message of a new chat, and subagent prompts (the main chat fills one in for the Agent tool)
 
 ## First message of a new chat (the user pastes this)
-Project Kittens Auto. Read D:\kittens-sim\kittens-auto-git\CLAUDE.md, then docs\HANDOVER.md; other docs only when a
-task needs them. Device tools: load device_bash with ToolSearch; ask for folder access to D:\kittens-sim and delete
+Project Kittens Auto. Read D:\Claude Projects\kittens-auto\CLAUDE.md, then docs\HANDOVER.md; other docs only when a
+task needs them. Device tools: load device_bash with ToolSearch; ask for folder access to D:\Claude Projects and delete
 permission there. You are the coordinator (CLAUDE.md "Coordinator + subagents"): give the big task in
 docs\NEXT_PROMPT.md "Night review" to a fresh general-purpose subagent, then bring me its report in plain words with the
 decisions I need to make. Before it starts, tell me in two lines what it will do and roughly how long. I keep
 tools\runner\start_runner.bat open.
 
 ## Template (subagent)
-Read D:\kittens-sim\kittens-auto-git\CLAUDE.md, then docs\HANDOVER.md, then only: <docs the task needs>.
-Device tools: load mcp__remote-devices__device_bash with ToolSearch. D:\kittens-sim is connected (device
+Read D:\Claude Projects\kittens-auto\CLAUDE.md, then docs\HANDOVER.md, then only: <docs the task needs>.
+Device tools: load mcp__remote-devices__device_bash with ToolSearch. D:\Claude Projects is connected (device
 ~/mnt/kittens-sim; delete permission granted). Git: bash tools/runner/g.sh. Every simulation through the PC runner
 (tools/runner/run.sh NAME "python tools/harness/ka.py ..." [max_s] [lines]; several: max 0 + wait.sh N1 N2).
 TASK: <what to find / build>

@@ -43,10 +43,10 @@ Done 2026-12-04: tooling (ka.py, new runner, speed job: script 13% early / 26% m
 GitHub from the cloud works again (add_repo paulohsandrade/kittens-auto + bundle; PLAYBOOKS "Release").
 
 ## Session setup
-1. Folders: `D:\kittens-sim` (device_request_folder_access) + delete permission there (git lock files).
-2. `cd ~/mnt/kittens-sim/kittens-auto-git && python3 tools/harness/ka.py status` (versions, git, last gate, runner).
+1. Folders: `D:\Claude Projects` (device_request_folder_access) + delete permission there (git lock files).
+2. `cd ~/mnt/Claude Projects/kittens-auto && python3 tools/harness/ka.py status` (versions, git, last gate, runner).
 3. The user starts `tools\runner\start_runner.bat` (restart after watcher.ps1 changes; the allowlist is read at start).
-4. Game source for mechanics: `D:\kittens-sim\nuclear-unicorn\kittensgame` (device: `~/mnt/kittens-sim/nuclear-unicorn/kittensgame`).
+4. Game source for mechanics: `D:\Claude Projects\nuclear-unicorn\kittensgame` (device: `~/mnt/kittens-sim/nuclear-unicorn/kittensgame`).
 
 ## Tools (current, since the Tooling task 2026-12-04)
 - ONE command: `python tools/harness/ka.py <sub>` (≤ ~10 lines; full output in tools/harness/out/, git-ignored):

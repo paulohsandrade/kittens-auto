@@ -13,9 +13,9 @@ results in plain words, decide technical details yourself). User plays in the br
   `tools/runner/` — job runner on the user's PC (12 threads): `run.sh NAME "python tools/harness/ka.py ..."`.
 
 ## Where we work (user decision 2026-12-02)
-- Work directly in the user's PC copy `D:\kittens-sim\kittens-auto-git` (device shell: `$HOME/mnt/kittens-sim/...`).
+- Work directly in the user's PC copy `D:\Claude Projects\kittens-auto` (device shell: `$HOME/mnt/kittens-sim/...`).
   The cloud workspace is only a fallback when the PC is off.
-- START OF EVERY SESSION: ask the user for access to `D:\kittens-sim` (device_request_folder_access) AND for
+- START OF EVERY SESSION: ask the user for access to `D:\Claude Projects` (device_request_folder_access) AND for
   delete permission there (device_request_delete_permission; git needs it). Without them, stop and ask.
 - Git: local operations in the device shell with `bash tools/runner/g.sh <args>` (Windows line endings + author).
   The device shell can't reach GitHub (same as the TFWR project): `bash tools/runner/push.sh` writes
@@ -51,3 +51,15 @@ results in plain words, decide technical details yourself). User plays in the br
 ## Playbooks (docs/PLAYBOOKS.md; also installed as skills)
 - Run an experiment → `kittens-experiment`. Release to main → `kittens-release`. Look into a save/bug report →
   `kittens-investigate`.
+
+<!-- claude-kit:start -->
+## Docs workflow (claude-kit)
+- Current state: `docs/HANDOVER.md`. Next step: `docs/NEXT_PROMPT.md` (written by /finish). Backlog: `docs/BACKLOG.md`.
+- Never read whole: docs/EXPERIMENTS.md, docs/CHANGELOG.md, docs/GAME_FACTS.md, docs/DECISIONS.md, kittens-auto.js and tools/harness/*.py (grep first). Use grep or the summary at the top.
+- Verification before /finish: `python tools/harness/gate.py` must pass before any release to main (use the kittens-release playbook/skill); benchmarks only through the PC runner.
+- Finish checklist (what /finish updates): EXPERIMENTS (one entry per benchmark), DECISIONS (new user decisions, dated), CHANGELOG (finished items), BACKLOG, HANDOVER 'Now'. Push dev at milestones; main only after the gate.
+- Extra rules: Claude Code runs on the PC now: plain `git push` works. Older text in this file about bundles, push.sh or the device bridge is obsolete: remove it when you migrate the rules.
+
+# Compact instructions
+Keep: runner job names and result paths, the latest benchmark numbers, VERSION and branch (dev/main), user decisions not yet in DECISIONS. Plus the generic list in ~/.claude/CLAUDE.md.
+<!-- claude-kit:end -->
