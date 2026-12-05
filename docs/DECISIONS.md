@@ -107,3 +107,11 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - Keep storageMaxSec 40000 + storageOtherShare 0.06: accept ~2.5 fewer kittens at y400 for +2-3 techs,
   Industrialization by y450 and more kittens by y550 (vs 20000: 82 kittens at y450, Industrialization ~y550).
   Released as 0.9.4. The night tuner may tune both settings later.
+
+## Pricing of non-job resources (subagent, 2026-12-05)
+- costWS prices a resource with no job by seconds of its income. One such second is the whole village's flow of it,
+  so it is now scaled by nonJobShare x kittens (0.2 -> x16 at 80 kittens); not when the resource sits at its cap
+  (spare stock), not for furs/ivory (priced through hunters' catpower; including them made 33 hunters and delayed
+  Electricity, y400 techs 25 -> 22). 0.2 chosen (0.1-0.3 equal within noise; 0.2 passed the gate).
+- maxShips cap left at 60: raising it alone changed nothing (no spare plates/scaffolds). Ships as an investment stays
+  in the BACKLOG.

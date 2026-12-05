@@ -80,3 +80,10 @@ GOAL / STOP: stop after the clear wins are in and measured; report bigger option
 building them. Speed numbers: ticks/s for one game, and wall time of gate.py and of a 2-seed y300→y400 run.
 HARD RULES: as in the template. kittens-auto.js behaviour must not change in this task (gate.py identical numbers).
 REPORT: before/after speeds, new commands, what the user must do (e.g. restart the runner), options needing a decision.
+
+## Titanium/gold producers (next code task, from 2026-12-05)
+Read CLAUDE.md, HANDOVER, BACKLOG items 2-3, EXPERIMENTS "Wall after Industrialization", ARCHITECTURE (valuation).
+Wall: titanium ~0/s at y450-550 (ships 62, gold 0.22/s). Ideas: valueWS counts iron/gold/titanium/oil/coal
+(oil wells, calciners, magnetos, steamworks never built); ships as a payback investment; geodesy earlier.
+Start: long-s1 y300 -> y550, 3 seeds (`ka.py long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000
+--start-year 300 --tag _x --set k=v`); dev reference y400 81.0/25, y450 88.0/25.3, y550 98.3/28.7. Gate must PASS.

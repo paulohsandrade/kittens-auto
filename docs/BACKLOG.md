@@ -41,9 +41,14 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
    Progress 2026-12-02: valuation fixes (0.9.1) + housingWeight 8 (0.9.2) → y50 33.0 (was 27.5).
    Happiness ~0.57 at y50 is accepted (DECISIONS). Settings sweep is exhausted (EXPERIMENTS); further gains need
    structural changes, e.g. earlier Construction/lumber mills, or wood upgrades sooner. Measure years to 50 kittens.
-2. **More ships as an investment.** Ships stay at 3 (only spare plates/scaffolds) → titanium slow.
+2. **More ships as an investment.** 2026-12-05: at y450 ships 62 (maxShips 60), 4.9k starcharts idle, titanium
+   income ~0; maxShips 250 alone did nothing (plates/scaffolds never spare) -> needs ships valued as a payback
+   investment (titanium per trade = (0.15+0.0035 s)(1.5+0.03 s), diplomacy.js ~965). Ships stay at 3 (only spare plates/scaffolds) → titanium slow.
    Treat ships as payback investments. Metric: titanium/year and mansions by y300.
-3. **Gold + Archeology/Geodesy chain.** Archeology blocked by science storage (65k > 43k cap); gold limits zebra
+3. **Gold + Archeology/Geodesy chain.** 2026-12-05: gold (0.22/s from smelters) is the wall after Industrialization
+   (zebra trades + temples). Partly fixed: non-job resources priced properly (nonJobShare, y550 +8.6 kittens).
+   Next: geodesy (titanium 250) -> geologists make gold (village.js ~120); oil wells/calciners never built
+   (valueWS counts only wood/minerals/science/catnip; calciner = 0.15 iron + 0.0005 titanium per tick). Archeology blocked by science storage (65k > 43k cap); gold limits zebra
    trades. Metric: Geodesy reached, zebra trades/year.
 4. **Culture storage for Cultural Exchange / Fascism.** Metric: Fascism adopted by y200.
 

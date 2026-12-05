@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased (dev)
+- minStaySec default 200 -> 100 (night tuner run 1 + 5-seed check; gate PASS).
+- Valuation: resources no job makes (gold, iron, titanium, culture, oil...) now cost income-seconds x nonJobShare (0.2)
+  x kittens in costWS, not 1 worker-second per second (temples bought with scarce gold looked 25x cheaper than
+  observatories). y300 -> y550, 3 seeds: y450 80.3 -> 88.0 kittens, y550 89.7 -> 98.3 kittens, 27.3 -> 28.7 techs.
+- Harness: `ka.py long --set k=v --tag NAME` (settings for long runs; separate save folders per variant);
+  tuner range nonJobShare 0.05-0.5.
 - Night tuner `ka.py tune --hours N | --until HH:MM` (tools/harness/tune.py; harness only, kittens-auto.js unchanged):
   resumable settings search on the PC runner, opening settings first (time cap 25%, stops when a pass gains less
   than the seed noise, best opening carried forward), then the other settings, then mutations; staged y50 → y200 →

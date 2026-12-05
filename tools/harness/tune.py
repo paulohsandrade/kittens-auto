@@ -34,7 +34,7 @@ SPACE = {
     'policyWeight': ('mul', 0.75, 12), 'demandBoost': ('mul', 1.5, 24), 'sideBoost': ('mul', 0.25, 4),
     'paybackMaxSec': ('mul', 3600, 57600), 'investAfterSec': ('mul', 225, 3600), 'maxWaitSec': ('mul', 75, 1200),
     'minStaySec': ('mul', 50, 800), 'bootstrapFieldPayback': ('mul', 30, 480),
-    'storageMaxSec': ('mul', 10000, 160000), 'storageOtherShare': ('mul', 0.015, 0.24), 'maxShips': ('int', 15, 240),
+    'storageMaxSec': ('mul', 10000, 160000), 'storageOtherShare': ('mul', 0.015, 0.24), 'maxShips': ('int', 15, 240), 'nonJobShare': ('add', 0.05, 0.5, 0.05),
     'usefulFloor': ('add', 0.1, 0.9, 0.1), 'researchShare': ('add', 0.1, 0.6, 0.05),
     'supportShareMax': ('add', 0.05, 0.4, 0.05), 'foodShareMax': ('add', 0.3, 0.7, 0.05),
     'foodMargin': ('add', 0.0, 0.2, 0.025), 'luxuryHunterMaxShare': ('add', 0.0, 0.3, 0.03),

@@ -122,4 +122,24 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
 - Expected night (22:45 -> 08:00 = ~9 h): ~26 s of pool time per y50 variant, ~100 s per y200 stage, ~165 s per
   y400 stage (est.); with ~30% passing y50 -> ~45 variants/h -> ~400 per night (~120 reach y200, ~50 y400).
   Opening phase: ~60-80 variants/h (one full pass over 21 opening settings = ~40 variants ~ 35-40 min).
-  Logic also checked offline with a fake game (passes, center carry-over, cap, rechecks, resume).- 2026-12-05 night tuner run 1 (397 variants, PC restart ~05:18): no clear winner; top minStaySec=100. Check y300->y400 5 seeds: base 77.6 k / 24.6 t, Ind 3/5; minStaySec=100 77.4 k / 25.0 t, Ind 5/5, 0 deaths -> new default on dev (gate pending).
+  Logic also checked offline with a fake game (passes, center carry-over, cap, rechecks, resume).- 2026-12-05 night tuner run 1 (397 variants, PC restart ~05:18): no clear winner; top minStaySec=100. Check y300->y400 5 seeds: base 77.6 k / 24.6 t, Ind 3/5; minStaySec=100 77.4 k / 25.0 t, Ind 5/5, 0 deaths -> new default on dev (gate PASS 2026-12-05: fresh 33.5, late 61.0).
+
+## Wall after Industrialization: non-job resources priced too cheap (2026-12-05, long-s1 y300 -> y550, seeds 1 2 3)
+- Found (probes goals/techpath/scistore/upg/ti on long-s2 y450/y500): next tech Mechanization needs 115k science vs
+  113.5k cap; the storage step chosen was temples (gold 1893 each) because costWS priced gold (no job) as seconds of
+  its income = 1 worker-second per second (8.6k "ws" vs observatory 228k). Gold 0.22/s is also the zebra-trade
+  currency -> titanium income ~0 (21 held), so geodesy/titaniumSaw/alloy*/barges/mansions all wait on titanium.
+  Ships stuck at 62 (maxShips 60 cap; 4.9k starcharts idle).
+- Fix: nonJobFactor in costWS: a resource no job makes costs income-seconds x nonJobShare x kittens (>= 1), except
+  at its cap and except furs/ivory (hunt loot, already priced through hunters' catpower).
+- Results (avg 3 seeds, kittens/techs at y400 | y450 | y550, 0 deaths everywhere):
+  dev (base)            77.3/25.0 | 80.3/25.0 | 89.7/27.3
+  maxShips 250 only     77.3/25.0 | 80.3/25.0 | 89.7/28.0  (no ships crafted: plates/scaffolds not spare)
+  share 0.05 (incl furs) 81.0/21.7 | 84.3/25.0 | 90.0/28.0
+  share 0.1 (incl furs)  83.7/22.0 | 86.7/25.0 | 99.0/29.0  (furs priced high -> 33 hunters, Electricity late)
+  share 0.2 (incl furs)  82.7/22.0 | 87.3/22.7 | 97.0/29.0
+  share 0.1 (no furs)    83.0/25.0 | 85.7/25.0 | 97.7/28.0
+  share 0.2 (no furs)    81.0/25.0 | 88.0/25.3 | 98.3/28.7  <- new default
+  share 0.3 (no furs)    81.3/25.0 | 89.3/25.3 | 100.0/28.3 (same as 0.2 within noise)
+- Gate with 0.2: PASS, fresh y50 33.25 [32,34,33,34] (dev 33.5), late 61.5 [61,62] (dev 61.0), 0 deaths.
+  Gate with minStaySec 100 before this change (dev c865199): PASS, fresh 33.5 [33,35,33,33], late 61.0 [61,61].

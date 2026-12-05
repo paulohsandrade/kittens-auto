@@ -19,6 +19,13 @@
   (ships, tankers, compendiums, manuscripts). Industrialization by y450 both seeds (was never), y550 90.5 kittens /
   26.5 techs (was 86 / 24); y400 kittens 77.5 (was 80) — trade-off for the user. Gate PASS. Not released.
 
+- 2026-12-05 (subagent): gate PASS with minStaySec 100. Wall after Industrialization = gold/titanium: costWS priced
+  non-job resources (gold, iron, titanium...) at 1 worker-second per income-second, so temples (scarce gold) won
+  science storage and gold never reached zebra trades. Fix nonJobShare 0.2 (dev): y300->y550 3 seeds: y400 77.3 -> 81.0,
+  y450 80.3 -> 88.0, y550 89.7 -> 98.3 kittens; techs 25/25/27.3 -> 25/25.3/28.7; 0 deaths; gate PASS. Not released.
+  New: `ka.py long --set k=v --tag NAME` (A/B long runs in parallel; save folders long-s<seed><tag>).
+  Next walls: titanium (ships stuck at 62), valueWS ignores iron/gold/titanium/oil producers (no oil wells/calciners).
+
 ## What the user plays
 0.9.3 from main (reload the game page). Saved settings keep the old Interval (2000 ms): the user should set
 Interval 4000 or press reset to get the 20-tick cycle.

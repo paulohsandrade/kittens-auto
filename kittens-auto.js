@@ -87,6 +87,7 @@
                                    // (worker-seconds / kittens; scales with income). Replaces the old 15-building cap.
     storageOtherShare: 0.06,       // goals that are not research-path techs get this share of storageMaxSec
     craftStorage: true,            // crafted items count as storage options (ships→harbors, tankers→oil, compendiums→science, manuscripts→culture)
+    nonJobShare: 0.2,              // >0: non-job resources priced at income-seconds × this × kittens (see nonJobFactor)
     maxShips: 60,                  // ships crafted from spare plates/scaffolds while titanium is wanted (better zebra trades)
     consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
@@ -647,6 +648,16 @@
     }
     return perWorkerSec(name, potential);
   }
+  // A resource no job makes (gold, iron from smelters, titanium from trades): its price is seconds of its income.
+  // One such second is the whole village's flow of it, not one worker's: scale by nonJobShare × kittens (≥ 1),
+  // unless the resource sits at its cap (spare stock is nearly free).
+  function nonJobFactor(name) {
+    const k = Number(S.nonJobShare) || 0;
+    if (!(k > 0) || name === 'furs' || name === 'ivory') return 1; // hunt loot: priced through hunters' catpower
+    const r = res(name);
+    if (r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger) return 1;
+    return Math.max(1, k * kittenCount());
+  }
   // Worker-seconds to produce these prices (crafted → inputs; non-job resources → seconds at current income).
   function costWS(prices, depth, potential) {
     depth = depth || 0;
@@ -659,7 +670,7 @@
       const w = wsRate(p.name, potential);
       if (w > 0) { total += p.val / w; continue; }
       const r = ratePerSec(p.name);
-      total += r > 0 ? p.val / r : Infinity;
+      total += r > 0 ? p.val / r * nonJobFactor(p.name) : Infinity;
     }
     return total;
   }

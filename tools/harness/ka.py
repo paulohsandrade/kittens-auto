@@ -205,11 +205,11 @@ def cmd_long(a):
     first = start_args(a, rep)
     y0 = a.start_year if a.start_year is not None else (int(re.search(r'y(\d+)', first[1]).group(1)) if first and re.search(r'y(\d+)\.txt$', first[1]) else 0)
     def seed_run(seed):
-        d = H / 'saves' / 'local' / f'long-s{seed}'; d.mkdir(parents=True, exist_ok=True)
+        d = H / 'saves' / 'local' / f'long-s{seed}{a.tag}'; d.mkdir(parents=True, exist_ok=True)
         prev, out = first, []
         for i in range(1, a.segments + 1):
             year = y0 + i * a.ticks // 4000
-            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG])
+            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))])
             if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
             ev = json.loads(r.get('eval') or '{}')
             out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} target {ev.get('target')}")
@@ -350,7 +350,7 @@ def main():
     b.add_argument('--ticks', type=int, default=200000); b.add_argument('--seeds', type=int, default=4)
     l = sp.add_parser('long'); add_start(l); l.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     l.add_argument('--segments', type=int, default=4); l.add_argument('--ticks', type=int, default=400000)
-    l.add_argument('--start-year', type=int)
+    l.add_argument('--start-year', type=int); l.add_argument('--set', default='', help='k=v,k=v settings'); l.add_argument('--tag', default='', help='suffix for the save folder (long-s<seed><tag>), keeps variants apart')
     p = sp.add_parser('probe'); p.add_argument('name'); add_start(p); p.add_argument('--ticks', type=int, default=4000)
     p.add_argument('--seed', type=int, default=1); p.add_argument('--lines', type=int, default=8); p.add_argument('--width', type=int, default=160)
     d = sp.add_parser('ledger'); add_start(d); d.add_argument('--ticks', type=int, default=40000); d.add_argument('--res', default='wood')
