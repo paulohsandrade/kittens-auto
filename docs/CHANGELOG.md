@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (dev)
+## 0.9.5 — 2026-12-05 (gold/titanium pricing, minStaySec 100)
 - minStaySec default 200 -> 100 (night tuner run 1 + 5-seed check; gate PASS).
 - Valuation: resources no job makes (gold, iron, titanium, culture, oil...) now cost income-seconds x nonJobShare (0.2)
   x kittens in costWS, not 1 worker-second per second (temples bought with scarce gold looked 25x cheaper than

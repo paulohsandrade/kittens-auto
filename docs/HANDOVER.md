@@ -1,5 +1,8 @@
 # Handover — Kittens Auto (read after CLAUDE.md)
 
+**2026-12-05: main = dev = 0.9.5** (gold/titanium pricing nonJobShare 0.2 + minStaySec 100; gate PASS y50 33.25, late 61.5).
+Night tuner run 1: no clear winner (EXPERIMENTS). Next: NEXT_PROMPT "Titanium/gold producers"; a night run re-centres on the new defaults.
+
 ## State 2026-12-04 (end of the second chat)
 - **main = dev = 0.9.3** (released 2026-12-04, gate PASS; commit 5e5e948 + backlog d8d1d8f). Script cycle 20 ticks.
 - Done in that chat (details: CHANGELOG, EXPERIMENTS, DECISIONS):
