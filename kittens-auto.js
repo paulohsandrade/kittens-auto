@@ -56,7 +56,7 @@
     foodShareMax: 0.5,             // max share of kittens that may be farmers before we prefer food buildings
     foodMargin: 0.05,              // keep at least this share of catnip storage through winter
     rebalanceEverySec: 10,
-    minStaySec: 200,               // a kitten keeps its job at least this long (one season) unless food needs it
+    minStaySec: 100,               // a kitten keeps its job at least this long (one season) unless food needs it
     jobDeadband: 2,                // move non-farmers only when a job is off target by at least this (or 10%)
     baseJobWeights: { woodcutter: 2, miner: 1, scholar: 1, hunter: 0.5, priest: 0.5, geologist: 0.5 },
     demandBoost: 6,

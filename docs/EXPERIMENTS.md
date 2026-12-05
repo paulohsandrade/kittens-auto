@@ -122,4 +122,4 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
 - Expected night (22:45 -> 08:00 = ~9 h): ~26 s of pool time per y50 variant, ~100 s per y200 stage, ~165 s per
   y400 stage (est.); with ~30% passing y50 -> ~45 variants/h -> ~400 per night (~120 reach y200, ~50 y400).
   Opening phase: ~60-80 variants/h (one full pass over 21 opening settings = ~40 variants ~ 35-40 min).
-  Logic also checked offline with a fake game (passes, center carry-over, cap, rechecks, resume).
+  Logic also checked offline with a fake game (passes, center carry-over, cap, rechecks, resume).- 2026-12-05 night tuner run 1 (397 variants, PC restart ~05:18): no clear winner; top minStaySec=100. Check y300->y400 5 seeds: base 77.6 k / 24.6 t, Ind 3/5; minStaySec=100 77.4 k / 25.0 t, Ind 5/5, 0 deaths -> new default on dev (gate pending).
