@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (dev) — Fixes 2026-12-04
+## 0.9.4 — 2026-12-04 (storage without a cap, craftables as storage)
 - Storage without a count cap: storage for a goal is the cheapest mix of storage buildings and craftables (ships →
   harbors, tankers → oil, compendiums → science, manuscripts → culture), limited by a work budget (storageMaxSec,
   storageOtherShare) instead of max 15 buildings. Industrialization now reached by y450 on both test seeds (was

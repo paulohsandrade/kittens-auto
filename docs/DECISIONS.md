@@ -87,3 +87,8 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - Research order mode: small techPath moves, prerequisites always first; no hard price rule.
 - Opening-book mode (later): fixed first ~20–30 purchases; metric = time to milestones (10/15/20 kittens, first key
   techs); 2–3 seeds; hard limit year 50; winners get a y50 check.
+
+## Storage budget default (user, 2026-12-04)
+- Keep storageMaxSec 40000 + storageOtherShare 0.06: accept ~2.5 fewer kittens at y400 for +2-3 techs,
+  Industrialization by y450 and more kittens by y550 (vs 20000: 82 kittens at y450, Industrialization ~y550).
+  Released as 0.9.4. The night tuner may tune both settings later.
