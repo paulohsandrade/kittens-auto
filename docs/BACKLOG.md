@@ -17,7 +17,9 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
    (Electricity ~y405, 24 techs y450) + storage chain (no effect yet). Release 0.9.3 (main chat). Next wall:
    Industrialization 100k science (DONE 2026-12-04: storage budget, reached by y450) and culture → manuscripts
    (compendium pace ~1/year). Ideas: allow more storage steps for path techs; culture buildings.
-0b. **Night tuner (`ka.py tune --hours N`)** — design approved by the user 2026-12-04 (rules in DECISIONS).
+0b. **Night tuner (`ka.py tune --hours N | --until HH:MM`)** — BUILT 2026-12-04 (tools/harness/tune.py; HANDOVER Tools,
+   PLAYBOOKS "Night run"). Next: run nights, review the summary, verify winners with bench/gate, release. Mode 3
+   (opening book) not built. Design approved by the user 2026-12-04 (rules in DECISIONS).
    Overnight loop on the PC runner, no AI/tokens: mutate settings, play seeds, score, keep best, repeat until the time
    limit; morning summary ≤ 10 lines (top 3, gain vs current, real or noise). Only settings/orders, never code, never
    main; stops cleanly if the runner closes.

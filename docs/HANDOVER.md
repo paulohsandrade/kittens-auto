@@ -24,6 +24,8 @@
 Interval 4000 or press reset to get the 20-tick cycle.
 
 ## Next (in order) — see docs/NEXT_PROMPT.md
+0. Night tuner BUILT 2026-12-04 (dev, harness only). Main chat queues a night run (PLAYBOOKS "Night run");
+   in the morning: NEXT_PROMPT "Night review".
 1. Fixes DONE on dev (see above). User decides on the y400 trade-off; then release 0.9.4 (main chat).
 2. Night tuner (NEXT_PROMPT "Night tuner"; design BACKLOG 0b, DECISIONS "Night tuner rules").
 Done 2026-12-04: tooling (ka.py, new runner, speed job: script 13% early / 26% mid of tick time; browser start
@@ -54,6 +56,12 @@ GitHub from the cloud works again (add_repo paulohsandrade/kittens-auto + bundle
   NAME may be reused (old result overwritten). Heartbeat tools/runner/runner.alive → "RUNNER CLOSED" warning.
   Python is started without a shell (tools/harness/job.py splits the job like bash), so JSON and quotes survive.
   Accepts only `python tools/harness/<script>.py ...`; 2 jobs at once (each already uses all threads).
+- Night tuner `ka.py tune --hours N | --until HH:MM [--mode settings|path|both] [--summary]` (tune.py): one long
+  runner job, resumable state in saves/local/tune/<fingerprint>/ (state.json, results.jsonl, summary.txt,
+  best.json); opening settings first (cap 25%, stop below seed noise, best opening carried forward), then the
+  others, then mutations of the top 5; y50→y200→y400 on seeds 1-3, cut below best−1, deaths out, new bests
+  re-checked on seeds 11-12. Stops at the end time or when runner.alive is >60 s old. Playbook "Night run".
+  Speed (11 games at once): y50 game ~95 s, y200 ~370 s → ~45 variants/h, ~400 per 9 h night.
 - Costs seen (cycle 20): gate ≈ 87 s; 2 seeds × 400k ticks from a save ≈ 110 s; long run 4×100 y ≈ 450 s.
 
 ## Gotchas learned

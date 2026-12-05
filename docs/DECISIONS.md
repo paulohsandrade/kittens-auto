@@ -88,6 +88,21 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - Opening-book mode (later): fixed first ~20–30 purchases; metric = time to milestones (10/15/20 kittens, first key
   techs); 2–3 seeds; hard limit year 50; winners get a y50 check.
 
+## Night tuner build choices (subagent + user, 2026-12-04)
+- User: opening settings first (y50 is cheapest, early gains compound; they still must pass y200/y400); opening
+  phase capped at 25% of the run (--opening-share); it stops when a full pass gains less than the seed noise
+  (--noise; 0 = measured, min 0.5); the best opening is the center for later phases. No setting is off-limits.
+- The script has no fixed opening list: "opening" = tune.OPENING (housingWeight, bootstrapFieldPayback,
+  paybackMaxSec, usefulFloor, base job weights, food shares, job timing, support weights, techWeight, boosts,
+  luxury hunters, capTrigger). The start of techPath is the early research order (mode 2 can move it).
+- Score m = avg kittens + avg techs (1 tech = 1 kitten); stage gate m >= best so far - 1.0; every variant plays
+  from fresh on seeds 1-3 and continues from its own saves; new bests re-checked on seeds 11-12 (with current).
+- Sweep x0.5/x2 (shares +-2 steps) to find what matters; later passes and mutations x0.8/x1.25 (+-1 step).
+- techPath moves: a tech is unlocked by ANY of its unlockers (science.js); a move may not add a tech placed before
+  all its in-path unlockers (the current path already has animal before archery; the script skips it until then).
+- One long runner job (the runner has no job time limit); state saved after every game, so a stop loses at most
+  the games in flight; a code change (fingerprint) starts a new state.
+
 ## Storage budget default (user, 2026-12-04)
 - Keep storageMaxSec 40000 + storageOtherShare 0.06: accept ~2.5 fewer kittens at y400 for +2-3 techs,
   Industrialization by y450 and more kittens by y550 (vs 20000: 82 kittens at y450, Industrialization ~y550).

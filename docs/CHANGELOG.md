@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (dev)
+- Night tuner `ka.py tune --hours N | --until HH:MM` (tools/harness/tune.py; harness only, kittens-auto.js unchanged):
+  resumable settings search on the PC runner, opening settings first (time cap 25%, stops when a pass gains less
+  than the seed noise, best opening carried forward), then the other settings, then mutations; staged y50 → y200 →
+  y400 on seeds 1-3, deaths disqualify, new bests re-checked on seeds 11-12; optional techPath moves (--mode both).
+  Morning summary ≤ 10 lines. `tools\runner\night.bat [HH:MM]` queues it.
+
 ## 0.9.4 — 2026-12-04 (storage without a cap, craftables as storage)
 - Storage without a count cap: storage for a goal is the cheapest mix of storage buildings and craftables (ships →
   harbors, tankers → oil, compendiums → science, manuscripts → culture), limited by a work budget (storageMaxSec,

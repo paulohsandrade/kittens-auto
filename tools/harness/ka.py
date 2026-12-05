@@ -13,6 +13,7 @@
   ka.py fixture [y50 y100 y200 y300] [--seeds 1 2]   checkpoint saves, rebuilt only when the code changed
   ka.py profile [START] [--ticks N]                    top functions by self time
   ka.py speed                                          ticks/s, boot time, script share + which speed options keep results
+  ka.py tune --hours N | --until HH:MM [--mode settings|path|both] [--summary]   night tuner (tune.py): resumable settings search
 START = --load SAVE | --fixture yNNN[:SEED] | nothing (fresh game). Short form: --load y300 = saves/local/long-s1/y300.txt
 """
 import argparse, hashlib, json, os, re, subprocess, sys, time
@@ -335,6 +336,11 @@ def cmd_speed(a):
     rep.end()
 
 
+def cmd_tune(a):
+    import tune
+    tune.main(a)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
@@ -354,6 +360,14 @@ def main():
     f = sp.add_parser('fixture'); f.add_argument('years', nargs='*'); f.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     sp.add_parser('speed')
     pr = sp.add_parser('profile'); add_start(pr); pr.add_argument('--ticks', type=int, default=20000); pr.add_argument('--lines', type=int, default=10)
+    t = sp.add_parser('tune'); t.add_argument('--hours', type=float, default=8); t.add_argument('--until', help='HH:MM local end time (instead of --hours)'); t.add_argument('--summary', action='store_true')
+    t.add_argument('--mode', choices=['settings', 'path', 'both'], default='settings')
+    t.add_argument('--seeds', type=int, nargs='+', default=[1, 2, 3]); t.add_argument('--unseen', type=int, nargs='+', default=[11, 12])
+    t.add_argument('--stages', type=int, nargs='+', default=[50, 200, 400]); t.add_argument('--par', type=int, default=0)
+    t.add_argument('--opening-share', type=float, default=0.25, help='max share of the run for the opening phase')
+    t.add_argument('--noise', type=float, default=0, help='an opening pass must gain at least this at y50 (kittens+techs); 0 = measured seed noise, min 0.5')
+    t.add_argument('--opening', nargs='+', help='opening settings to sweep first (default: tune.OPENING)')
+    t.add_argument('--no-runner-check', action='store_true')
     a = ap.parse_args()
     globals()['cmd_' + a.cmd](a)
 

@@ -111,3 +111,15 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
   Chosen default 40k + 0.06 (Industrialization on both seeds by y450; Electricity both by y400).
 - Long check y300 +1M ticks (y550): 40k+0.06 90.5 kittens / 26.5 techs, Ind [1,1]; old-like (2400, no share, no craft
   storage) 86 / 24, no Ind. Gate (40k+0.06): PASS, fresh 33.0, late 61.0 [61,61] (base 62, tol 1.5), 0 deaths.
+
+## Night tuner short tests (2026-12-04, dev 0.9.4 code, `ka.py tune --hours 0.2`, seeds 1 2 3, 11 games at once)
+- Run 1 (sweep in SPACE order): 43 games / 0.18 h; current y50 34.0 kittens 15 techs, y200 69.0 / 19.3. housingWeight
+  16 passed y50 (48.0 vs 49.0) but was cut at y200 (86.7 vs 88.3); policyWeight 1.5 y50 +1.0 (seeds +2 0 +1); x0.5/x2
+  of techWeight, upgradeWeight, demandBoost, sideBoost: -1.3..-4.3 at y50 (cut). Seconds per game: y50 ~100, y200 ~390.
+- Run 2 (opening first + 25% opening time cap, after the user's input): 40 games / 0.19 h, opening ended by the time
+  cap after 6 variants; bootstrapFieldPayback 240 cut at y200 (-1.7), paybackMaxSec 28800 -3.7 at y50.
+  Seed noise of a y50 difference (3 seeds) measured ~1.3 (kittens+techs) on these few pairs. y50 95 s, y200 367 s.
+- Expected night (22:45 -> 08:00 = ~9 h): ~26 s of pool time per y50 variant, ~100 s per y200 stage, ~165 s per
+  y400 stage (est.); with ~30% passing y50 -> ~45 variants/h -> ~400 per night (~120 reach y200, ~50 y400).
+  Opening phase: ~60-80 variants/h (one full pass over 21 opening settings = ~40 variants ~ 35-40 min).
+  Logic also checked offline with a fake game (passes, center carry-over, cap, rechecks, resume).

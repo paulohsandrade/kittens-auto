@@ -13,6 +13,13 @@ ka.py prints ≤ ~10 lines; the full output is in tools/harness/out/ (read it on
    If it prints STILL RUNNING, next step `bash tools/runner/wait.sh exp1`.
 3. One line in docs/EXPERIMENTS.md (date, version, command, result, conclusion). Commit.
 
+## Night run (tuner, no AI during the night)
+1. The runner is open. Queue: `bash tools/runner/run.sh night "python tools/harness/ka.py tune --until 08:00" 0`
+   (or the user double-clicks `tools\runner\night.bat [HH:MM]`). One job; it resumes the same code's state.
+2. Do not queue other heavy jobs during the night (the tuner uses all threads). Closing the runner stops it cleanly.
+3. Morning: `bash tools/runner/wait.sh night --max 5 --lines 14` → summary (≤ 10 lines; also
+   tools/harness/out/tune-summary.txt). Full log: saves/local/tune/<fp>/results.jsonl. Then NEXT_PROMPT "Night review".
+
 ## Release (dev → main) — work is on the PC copy (CLAUDE.md "Where we work")
 1. Bump `VERSION`, CHANGELOG/BACKLOG entries; commit with `g.sh`.
 2. `run.sh gate "python tools/harness/ka.py gate"` → must print PASS. Copy the averages into

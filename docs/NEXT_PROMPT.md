@@ -4,7 +4,7 @@
 Project Kittens Auto. Read D:\kittens-sim\kittens-auto-git\CLAUDE.md, then docs\HANDOVER.md; other docs only when a
 task needs them. Device tools: load device_bash with ToolSearch; ask for folder access to D:\kittens-sim and delete
 permission there. You are the coordinator (CLAUDE.md "Coordinator + subagents"): give the big task in
-docs\NEXT_PROMPT.md "Fixes" to a fresh general-purpose subagent, then bring me its report in plain words with the
+docs\NEXT_PROMPT.md "Night review" to a fresh general-purpose subagent, then bring me its report in plain words with the
 decisions I need to make. Before it starts, tell me in two lines what it will do and roughly how long. I keep
 tools\runner\start_runner.bat open.
 
@@ -38,7 +38,18 @@ GOAL / STOP: Industrialization reached, y400/y450 kittens and techs at least as 
 Report after ~3 failed designs. HARD RULES and WHEN DONE: as in the template (no VERSION bump, no main).
 REPORT: before/after numbers, which craftables now count, any user decision.
 
-## Night tuner (after Fixes; design + rules: BACKLOG item 0b, DECISIONS "Night tuner rules")
+## Night review (after a night run; the main chat can do steps 1-2 itself)
+Read CLAUDE.md, HANDOVER (Tools), PLAYBOOKS "Night run", DECISIONS "Night tuner build choices".
+TASK: 1. `bash tools/runner/wait.sh night --max 5 --lines 14` (or `python3 tools/harness/ka.py tune --summary`).
+2. For each top candidate marked REAL or likely real: verify with one bench job from fresh to y400 on seeds 1-4
+   (`ka.py bench --ticks 1600000 --seeds 4 base 'best={...}'`, JSON from best.json) and the gate with the new
+   defaults on a branch copy; if it holds, change the DEFAULTS in kittens-auto.js on dev (this is the only code
+   change), gate PASS, EXPERIMENTS/CHANGELOG/DECISIONS. A new default changes the fingerprint: the next night
+   starts a fresh tuner state around the new defaults.
+GOAL / STOP: winners verified or rejected; report numbers and the user's decision points.
+
+## Night tuner — DONE 2026-12-04 (tools/harness/tune.py, `ka.py tune`; EXPERIMENTS "Night tuner short tests")
+(after Fixes; design + rules: BACKLOG item 0b, DECISIONS "Night tuner rules")
 Read CLAUDE.md, HANDOVER, BACKLOG 0b, DECISIONS "Night tuner rules", HANDOVER "Tools" (ka.py, fixtures, runner).
 TASK: build `python tools/harness/ka.py tune --hours N` (mode 1: settings; mode 2 techPath moves if time allows):
 declared ranges per setting, one-at-a-time sweep first, staged y50 → y200 → y400 on the same seeds (fixtures),
