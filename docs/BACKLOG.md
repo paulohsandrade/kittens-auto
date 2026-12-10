@@ -1,5 +1,7 @@
 # Backlog
 
+**Era analysis 2026-12-10: docs/ERA_PLAN.md (why we stall short of 130 kittens; ranked structural proposals P1-P5).**
+
 Priority order, top = next. Each item: what, why, how we'll know it worked (metric).
 Move finished items to CHANGELOG.md. Questions for the user go under "Open questions".
 
