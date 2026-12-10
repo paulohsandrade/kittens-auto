@@ -1718,6 +1718,22 @@
     if (!state.msSeen) { state.msSeen = true; for (const k in done) { try { if (done[k]()) ms[k] = 'pre'; } catch (e) { /* ignore */ } } return; }
     for (const k in done) { if (ms[k] !== undefined) continue; try { if (done[k]()) ms[k] = y; } catch (e) { /* ignore */ } }
   }
+  const chainStoreCache = {};
+  function chainStorage(id, prices) {
+    const day = game.calendar.year * 400 + game.calendar.day, hit = chainStoreCache[id];
+    if (hit && day - hit.day < (Number(S.t130EveryDays) || 20)) return hit;
+    const need = {};
+    for (const q of prices) need[q.name] = Math.max(need[q.name] || 0, q.val);
+    let sec = 0, ok = true, bad = '';
+    for (const n in need) {
+      const r = res(n);
+      if (!r || !(r.maxValue > 0) || need[n] <= r.maxValue + capCredit(n, prices)) continue;
+      const st = storageFor(n, need[n], 0, true);
+      if (!st) { ok = false; bad = n; break; }
+      sec += (st.total || 0) / Math.max(1, kittenCount());
+    }
+    return (chainStoreCache[id] = { day, sec, ok, res: bad });
+  }
   // The best open milestone (highest chain delta-T, at least -chainSlackYears) whose next step can be worked on.
   function milestoneCandidate() {
     if (!S.chainPlanner || !t130On()) return null;
@@ -1731,13 +1747,18 @@
       for (const s of steps) for (const q of stepPrices(s)) all.push({ name: q.name, val: q.val });
       let dT;
       try { dT = T130.chainDelta(m.id, steps.map((s) => ({ type: s.type, item: s.item, n: s.n })), all); } catch (e) { continue; }
+      // Storage the chain needs (science 115k, culture 15k...) is part of its cost: the storage mix's work time;
+      // a chain whose storage is out of reach is skipped. Cached like the chain delta.
+      const st = chainStorage(m.id, all);
+      if (!st.ok) { opts.push({ m, steps, dT: -Infinity, why: 'storage out of reach: ' + st.res }); continue; }
+      dT -= st.sec;
       if (!(dT >= slack)) continue;
       opts.push({ m, steps, dT });
     }
     opts.sort((a, b) => b.dT - a.dT);
-    state.milestones = opts.map((o) => `${o.m.id} dT ${(o.dT / year).toFixed(1)}y next ${o.steps[0].name}`);
+    state.milestones = opts.map((o) => `${o.m.id} ${o.why || 'dT ' + (o.dT / year).toFixed(1) + 'y'} next ${o.steps[0].name}`);
     // steps hold only what is missing, in order: step 0 is the next one (prerequisites first)
-    for (const o of opts) { const c = stepCandidate(o.m, o.steps, 0, o.dT); if (c) return c; }
+    for (const o of opts) { if (!isFinite(o.dT)) continue; const c = stepCandidate(o.m, o.steps, 0, o.dT); if (c) return c; }
     return null;
   }
 
@@ -2781,7 +2802,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { T130, bottleneck, secondsFor: (n,a)=>secondsFor(n,a), economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
+        dbg: { T130, bottleneck, secondsFor: (n,a)=>secondsFor(n,a), economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, milestoneCandidate, chainSteps, chainStorage, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);
