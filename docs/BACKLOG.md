@@ -8,8 +8,10 @@ each item are in the sections below (old numbers in brackets).
    Proof: ships >= 150 by y400, titanium income x3, mansions >= 15 by y450 (now 6-7).
 2. [x] **P1 step B — delta-T ranks goals** — done 2026-12-10 (dev, default off): y450 104.3, y550 112.0 vs 88/97.7; ON by default since 0.10.0 (user 2026-12-10). (setting `valueMode: 't130'`, default off). Reuses t130.js logic, so every
    later choice is ranked by time to 130. Proof: y450 >= 95 kittens, y550 >= 110, 0 deaths; gate passes.
-3. **P2 — milestone chain planner** replacing fixed techPath. Probe: Concrete Huts and the Fascism chain rank 2nd/4th
-   at y450. Proof: Mechanization before y450, Concrete Huts + Fascism before y500.
+3. **P2 — milestone chain planner** — built 2026-12-10 (dev, `chainPlanner` default off), targets MISSED in 2 runs
+   (y550 115.3 vs base 119.0; Mechanization ~y485-525 either way). Real limit: storage. Science cap ~85-105k vs
+   115k/125k; culture cap ~5.5k vs Fascism 15k. User chose (b) 2026-12-10: P2b storage goals, plan
+   docs/plans/p2b-storage.md (step 0 probe go/no-go first; Basilica needs the user's OK).
 4. [x] **Praise while blocked** [Later] — done 2026-12-10 (dev): praise when gold is slower than the faith refill; no change in tests, gate PASS. Small fix, quick win: faith is held at cap while a religion upgrade waits on
    gold. Metric: faith spent/year, no regression on the gate.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
@@ -18,7 +20,8 @@ each item are in the sections below (old numbers in brackets).
 7. **Opening book (early speed)** [Now 1]. y50 33 kittens; settings sweep is exhausted, needs structural changes.
 8. **Night tuner runs** [Now 0b]. Tune settings after the structural changes above land (tuning first would be wasted).
 9. [x] **Tooling speed follow-up** [Now -1] — done 2026-12-10: cache-every 50/100 DIFF, default stays 25. No gameplay gain; saves runner time only.
-10. [x] ~~Culture storage~~ [Now 4] — dropped 2026-12-10 (user): P2 covers Fascism.
+10. **Culture storage** [Now 4] — reopened 2026-12-10 (user, option b) as part of P2b (item 3):
+   ziggurats (need 1 megalith to unlock) + Basilica. Plan: docs/plans/p2b-storage.md.
 Done: P1 step A — t130 probe (2026-12-10, EXPERIMENTS "t130 probe"); research stall [Now 0] mostly done (0.9.3).
 
 Priority order, top = next. Each item: what, why, how we'll know it worked (metric).

@@ -216,3 +216,21 @@ Job t130fresh: `ka.py long --seeds 1 2 3 --segments 6 --tag _t130def` (752 s). K
 y400 94/96/84 (avg 91.3), y500 107/111/101 (106.3), y600 118/121/119 (119.3); 0 deaths; techs y600 29/26/26.
 Ships reach the 400 cap by y500; mansions y600 27/30/28. Gate (job t130gate) PASS: y50 33.25, late 61.0 (base 61.5).
 Compare 0.9.5: y400 81.0, y550 98.3. Conclusion: t130 default adopted (user decision).
+
+## P2 milestone chain planner (2026-12-10, dev 4656d0f / fc196ec, `chainPlanner`, BACKLOG 3) — FAILED, stays off
+Culture check first (probe p2 on long-s*_t130def): culture cap y400 5.1-5.3k, y500 5.6k vs Fascism 15000; science
+cap y400 75-84k vs Industrialization 100k / Mechanization 115k / Concrete Huts 125k. Both chains are storage-bound.
+Run 1 (jobs p2on/p2base, `long --load y300 --seeds 1 2 3 --segments 3 --ticks 200000`, tags _p2/_p2base):
+- base: y400 99/101/102 (100.7), y450 106/105/106 (105.7), Industrialization y436/449/448, no Mechanization, 0 deaths.
+- on:   y400 91/96/92 (93.0), y450 102/101/103 (102.0), Industrialization -/428/420, no Mechanization, 0 deaths.
+  Chain dT looked positive (y300: Fascism +55 y, Concrete Huts +35 y) but storage was not in the chain cost: it
+  bought science/culture storage early (observatories, chapels) at the cost of mansions and still had 98k science at y450.
+Probe p2chain (s1 base saves): storage the chains need, in years of the whole village's work: science to 115k
+  y350 86 / y400 52 / y450 22; to 125k 149 / 90 / 49; culture to 15k 205-316 (always over storageMaxSec = 50 y).
+Run 2 (fc196ec: storage work time subtracted from chain dT, chain skipped while its storage is out of budget; jobs
+  p2on2/p2base5, 5 segments to y550, tags _p2b/_p2base5):
+- base: y500 114/114/114, y550 119/119/119 (119.0); Mechanization y490/491/501; no Concrete Huts/Fascism; 0 deaths.
+- on:   y500 109/114/113 (112.0), y550 112/117/117 (115.3); Mechanization y488/525/485; Concrete Huts only s3 ~y550; 0 deaths.
+Conclusion: targets missed (Mechanization < y450, Concrete Huts + Fascism < y500) in both runs; kittens worse.
+chainSlackYears not tried (chain dT was already positive; the limit is storage, not the start time). Stopped after
+2 failed runs (brief). `chainPlanner` stays default off; with it off results are identical to before.

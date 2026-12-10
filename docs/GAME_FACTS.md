@@ -66,6 +66,20 @@ winter" were wrong.)
   double science storage). Compendium craft = 9000 science + 55 manuscripts (workshop.js crafts).
 - Electricity: 75k science + 85 compendiums; Biology 85k + 100; Industrialization 100k + 25 blueprints (science.js).
 
+## Science/culture storage sources (P2b, checked 2026-12-10 in the game source)
+- Science (buildings.js): library 250 x (1 + 0.02 x observatories with Titanium Mirrors, workshop.js ~1462);
+  academy 500; observatory 1000, 1500 with Astrolabe (~705), x (1 + observatoryRatio, satellites); temple 400 +
+  100 x Scholasticism (1996; 500 while not stackable); biolab 1500 (Biology 85k sci + 100 compendia; price needs
+  plastic = oil). No scienceMaxRatio effect exists. Compendium storage = min(10 x held, buildings' scienceMax).
+- Culture: temple +75 + 50 x Basilica (2013) and Basilica +0.2 culture/tick per temple; Basilica costs 750 gold +
+  1250 faith, visible once worship >= 10000 (religion.js ~1160, 1956). Ziggurat cultureMaxRatio +0.08 each
+  (multiplies the whole culture cap, resources.js ~945), price 50 megalith + 50 scaffold + 1 blueprint x1.25,
+  unlocked by Construction + unlockRatio 0.01 (needs 1 megalith held). Megalith = 25 beam + 50 slab + 5 plate.
+  Tradition policy: cultureFromManuscripts +1 (manuscript storage x2, science.js ~883).
+- Measured y400 (s1 _p2base5, probe p2store): science 85.7k (59 lib, 48 acad, 21 obs, 18 temples; Astrolabe,
+  Titanium Mirrors, Scholasticism owned), culture 5.1k (8 chapels, 31 amphitheatres), ziggurat locked
+  (0 megaliths), Basilica visible but off by setting, gold 13/2593.
+
 ## Craftables with bonuses (checked 2026-12-04 in the game source; all other crafts are only ingredients)
 Crafts list: workshop.js `crafts` (wood, beam, slab, plate, steel, concrate, gear, alloy, eludium, scaffold, ship,
 tanker, kerosene, plastic, microchip, parchment, manuscript, compedium, blueprint, thorium, megalith, bloodstone,
@@ -76,6 +90,10 @@ tMythril). Only the items below do something just by being held:
 - Manuscript: culture storage + getUnlimitedDR(manuscripts, 0.01) x (1 + cultureFromManuscripts) (workshop.js
   ~2857; game.js getUnlimitedDR = (sqrt(1+8v/0.01)-1)/2 ~ sqrt(200v): 1000 manuscripts ~ +447 culture). Later
   (faithFromManuscripts effect) also faith storage.
+- Culture cap (buildings.js): library +10, academy +25, amphitheatre +50 (broadcast tower stage +300), chapel +200
+  (price ratio 1.15, costs 250 culture base), temple 75 (+50 with basilica), ziggurat +8% ratio. Measured (0.10.0
+  saves): cap 5.1-5.6k at y400-y500 vs Fascism 15000 culture; probe p2chain: the storage mix to 15k costs ~240-316
+  years of the whole village's work (42 chapels + 23 amphitheatres...). Fascism also needs a factory (science.js:1049-1063).
 - Tanker: +500 oil storage each (workshop.js ~2835). Price 1250 alloy + 200 ships + 5 blueprints.
 - Ship (needs the Cargo Ships upgrade, harborRatio 0.01): every harbor's storage x (1 + getLimitedDR(0.01 x ships,
   limit)), limit 2.25 (+ shipLimit x reactors), first 75% of the limit undiminished (buildings.js harbor ~973-990,
