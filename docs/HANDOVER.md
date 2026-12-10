@@ -2,10 +2,14 @@
 Updated: 2026-12-10
 
 ## Next step (read ONLY this section when /next runs)
-Goal: user decides what follows P2 (built, failed its targets, `chainPlanner` stays off). Options:
-(a) park P2, go to P5 plan-driven jobs (BACKLOG 5); (b) a storage plan: science cap 115k/125k and culture 15k as
-explicit goals (culture needs ~40 chapels: likely not worth it, Fascism dropped); (c) Concrete Huts only, with a
-bigger storage budget for its chain. Read first: EXPERIMENTS "P2 milestone chain planner"; probes p2, p2chain.
+Goal: P2b storage goals (user chose option b + Basilica allowed, 2026-12-10). Plan: docs/plans/p2b-storage.md.
+Model: worker for code; quick to start jobs / read one-line results.
+Read first: docs/plans/p2b-storage.md; DECISIONS "P2b storage goals"; probe tools/harness/probes/p2store.js.
+Do: 1. run the p2store check on saved games; if the culture route costs > ~60 village-years at y450, drop Fascism
+(note it in DECISIONS) and continue with science/Concrete Huts only. 2. implement behind a new flag (default off).
+3. bench from y300 3 seeds `--tag _p2s` vs saved `_p2base5`, then fresh 6 segments; log EXPERIMENTS.
+Done when: targets of P2 met (Mechanization < y450, Concrete Huts + Fascism < y500, kittens >= 0.10.0, 0 deaths)
+and gate passes, or the user decides to stop. Also: docs/ERA_PLAN.md over word budget -> /cleanup.
 Do NOT: push main or release without the user; turn shipInvest on.
 
 ## After that

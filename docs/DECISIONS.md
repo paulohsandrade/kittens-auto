@@ -149,3 +149,5 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-10 (user): option (b) after P2 failed: plan science and culture storage as explicit goals of the chain
   planner (revives BACKLOG 10, culture storage). User notes manuscripts, compendiums, Astrolabe, Biology,
   Scholasticism. Plan: docs/plans/p2b-storage.md (ziggurats + Basilica for culture; science has no new lever).
+- 2026-12-10 (user): Basilica allowed in the P2b culture chain (reverses the 2026-12-01 "skip Basilica" decision).
+  Fascism stays a goal only if the p2store check prices the culture route under ~60 village-years at y450.
