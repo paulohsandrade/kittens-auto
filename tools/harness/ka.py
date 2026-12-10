@@ -197,7 +197,13 @@ def cmd_bench(a):
 EVAL_LONG = ("(()=>{const b=game.bld,sp=window.kgAuto.state; return {kittens:game.village.getKittens(), "
              "techs:game.science.techs.filter(t=>t.researched).length, huts:b.get('hut').val, logH:b.get('logHouse').val, "
              "mansion:b.get('mansion').val, pol:game.science.policies.filter(p=>p.researched).length, "
-             "target:sp.target&&sp.target.name}})()")
+             "target:sp.target&&sp.target.name, ship:Math.round(game.resPool.get('ship').value), "
+             "tiy:(()=>{const d=game.diplomacy,z=d.get('zebras'),s=game.resPool.get('ship').value; if(!z||!z.unlocked) return 0; "
+             "const st=Math.min(0,d.getFinalStanding(z)), tp=game.bld.getBuildingExt('tradepost').meta.effects, "
+             "rel=game.getEffect('zebraRelationModifier')*((tp&&tp.tradeRatio)||0), "
+             "tpt=(1+st)*(1.5+0.03*s)*(1+rel)*d.getTradeVolume()*Math.min(1,0.15+0.0035*s), "
+             "g=Math.max(0,game.getResourcePerTick('gold',true))*4000/d.getGoldCost(); return Math.round(g*tpt);})(), "
+             "shipLast:sp.shipLast}})()")
 
 
 def cmd_long(a):
@@ -212,7 +218,7 @@ def cmd_long(a):
             r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))])
             if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
             ev = json.loads(r.get('eval') or '{}')
-            out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} target {ev.get('target')}")
+            out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} mansion {ev.get('mansion')} ship {ev.get('ship')} tiy {ev.get('tiy')} target {ev.get('target')}")
             rep.full(f's{seed} y{year} ' + json.dumps(ev))
             prev = ['--load', str(d / f'y{year}.txt')]
         return out

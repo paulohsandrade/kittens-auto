@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.5';
+  const VERSION = '0.10.0';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -48,6 +48,7 @@
       // User's guide: buy as they unlock; Transcendence at 125k worship; then Solar Chant, Golden Spire, Sun Altar first.
       order: ['solarRevolution', 'solarchant', 'scholasticism', 'goldenSpire', 'sunAltar', 'stainedGlass', 'basilica',
         'templars', 'apocripha', 'transcendence', 'frescoes'],
+      praiseWhenBlocked: true, // praise even if the next upgrade's faith fits, when a non-faith price (gold) is short
       minPraiseBonusAfterTranscend: 0.10, // first runs: keep ~10% praise bonus after transcending (~15% to do it twice)
       weight: 2,
     },
@@ -61,6 +62,11 @@
     baseJobWeights: { woodcutter: 2, miner: 1, scholar: 1, hunter: 0.5, priest: 0.5, geologist: 0.5 },
     demandBoost: 6,
     sideBoost: 1,                  // smaller boost for the other goal-level candidates
+    valueMode: 't130',            // 'eta' (score = time to afford / weight) | 't130' (score scaled by delta time-to-130, ERA_PLAN P1)
+    t130K: 4,                      // t130: score x 2^(-t130K * rel), rel = dT / t130ScaleYears, clipped to [-1, 1]
+    t130ScaleYears: 10,
+    t130EveryDays: 20,
+    t130MinKittens: 40,            // t130: active from this many kittens (it slows the opening: y50 29 vs 33 kittens)             // t130: recompute delta-T per goal at most every N game days
     economyMode: 'payback',        // 'payback' (worker-time economy) | 'legacy' (old housing plan + support weights)
     paybackMaxSec: 14400,          // investments must pay back within this many game seconds
     usefulFloor: 0.4,              // value of a resource goals don't currently lack (bottleneck = 1)
@@ -88,7 +94,14 @@
     storageOtherShare: 0.06,       // goals that are not research-path techs get this share of storageMaxSec
     craftStorage: true,            // crafted items count as storage options (ships→harbors, tankers→oil, compendiums→science, manuscripts→culture)
     nonJobShare: 0.2,              // >0: non-job resources priced at income-seconds × this × kittens (see nonJobFactor)
-    maxShips: 60,                  // ships crafted from spare plates/scaffolds while titanium is wanted (better zebra trades)
+    maxShips: 60,                  // legacy cap (shipInvest off): ships crafted from spare plates/scaffolds while titanium is wanted
+    shipInvest: false,             // P3: ships and Geodesy as payback investments (shipPlan); off = old behaviour (maxShips)
+    shipCap: 400,                  // P3 safety cap on ships (Ti chance hits 100% at 243 ships)
+    shipGainFactor: 6,             // P3: a ship batch / Geodesy must save this many times its cost (1.5 and 3 overbuilt ships, mansions 13)
+    shipBatches: [5, 10, 25, 50],
+    shipTiHorizon: 10000,          // P3: titanium still needed is at least this much (next ~15 mansions)
+    shipRecheckSec: 800,           // P3: re-check ship batches once per game year (game seconds)
+    geoShare: 0.1,                 // P3: share of kittens assumed to become geologists after Geodesy
     consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
     valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)
@@ -254,12 +267,14 @@
   // Income per second, counting catnip that can be refined into wood.
   // Expected titanium per second from zebra trades (game: 15% + 0.35%/ship chance, (1.5 + 0.03×ships) × volume),
   // limited by gold, slabs and catpower; zebras' standing −0.3 → ~70% of trades succeed.
-  function zebraTitaniumRate() {
+  // opts (P3 what-ifs): { ships: ship count, goldAdd: extra gold per second }.
+  function zebraTitaniumRate(opts) {
+    opts = opts || {};
     const dip = game.diplomacy, z = dip && dip.get && dip.get('zebras');
     if (!z || !z.unlocked || !dip.getGoldCost) return 0;
-    const ships = res('ship') ? res('ship').value : 0;
+    const ships = opts.ships !== undefined ? opts.ships : (res('ship') ? res('ship').value : 0);
     const vol = dip.getTradeVolume ? dip.getTradeVolume() : 1;
-    const goldRate = Math.max(0, perTick('gold')) * tps();
+    const goldRate = Math.max(0, perTick('gold')) * tps() + (opts.goldAdd || 0);
     const slabRate = Math.max(0, perTick('minerals')) * tps() / 250 * (1 + craftRatio('slab'));
     const mpRate = Math.max(0, perTick('manpower')) * tps();
     const tradesPerSec = Math.min(goldRate / Math.max(1, dip.getGoldCost()), slabRate / (50 * vol), mpRate / Math.max(1, dip.getManpowerCost()));
@@ -730,6 +745,19 @@
       const con = e[name + 'PerTickCon'] || 0;
       if (con < 0) v += con * tps() / w;
     }
+    // P3: resources no job makes (smelter/calciner iron, calciner titanium, smelter gold, coal, oil), priced like
+    // costWS prices them: income-seconds x nonJobFactor. Skipped while there is no income (no price to compare).
+    if (S.shipInvest) {
+      for (const name of ['iron', 'titanium', 'gold', 'coal', 'oil']) {
+        const r = ratePerSec(name);
+        if (!(r > 0)) continue;
+        const k = nonJobFactor(name) / r;
+        const base = (e[name + 'PerTickBase'] || 0) + (e[name + 'PerTickAutoprod'] || 0) + (e[name + 'PerTickProd'] || 0);
+        if (base > 0) v += base * tps() * (1 + eff(name + 'Ratio')) * k * usefulness(name);
+        const con = e[name + 'PerTickCon'] || 0;
+        if (con < 0) v += con * tps() * k;
+      }
+    }
     if ((e.catnipDemandRatio || 0) < 0 && wsRate('catnip') > 0) v += -e.catnipDemandRatio * kittenCount() * 0.85 * tps() / wsRate('catnip');
     if ((e.craftRatio || 0) > 0) v += e.craftRatio / (1 + eff('craftRatio')) * craftFlowWS();
     return v;
@@ -995,6 +1023,7 @@
   // Value multiplier from an upgrade's effects (production multipliers and housing cost cuts first).
   function upgradeValue(up) {
     const keys = Object.keys(up.effects || {});
+    if (geodesyPays(up)) return 6; // P3: gold for zebra trades
     const hg = S.valueHousingUpgrades ? housingGain(up) : null;
     if (hg !== null) return hg > 0 ? 6 : 0.5;
     if (unlocksPayingHousing(up)) return 4;
@@ -1229,6 +1258,199 @@
     const ratio = (e[resName + 'Ratio'] || 0) * Math.max(0, perTick(resName)) * tps();
     return base + ratio;
   }
+  // ===========================================================================
+  // valueMode 't130' (ERA_PLAN P1 step B): goals ranked by delta-T = how much buying them shortens the estimated
+  // time to 130 kittens. Model copied from tools/harness/probes/t130.js (EXPERIMENTS "t130 probe"): T = time until
+  // every resource of the cheapest hut/log-house/mansion mix to 130 is made, all in parallel at current income;
+  // job-made resources share all non-farmer kittens; titanium from zebra trades. A goal's effect is measured by
+  // applying it to the live game for a moment (val/researched/ship count + updateCaches) and reverting it.
+  // ===========================================================================
+  function t130On() { return S.valueMode === 't130' && kittenCount() >= (Number(S.t130MinKittens) || 0); }
+  const T130 = (() => {
+    const TARGET = 130;
+    const tpsF = () => game.ticksPerSecond || 5;
+    const craftOf = (n) => { if (n === 'wood') return null; const c = game.workshop.getCraft(n); return c && c.prices ? c : null; };
+    function rateOf(n) {
+      const tps = tpsF();
+      let r = game.getResourcePerTick(n, true) * tps;
+      if (n === 'starchart' && game.science.get('astronomy').researched) {
+        const tpd = game.calendar.ticksPerDay || 10;
+        r += (0.0025 + game.getEffect('starEventChance')) * (1 + game.getEffect('timeRatio') * 0.25) * tps / tpd;
+      }
+      return Math.max(0, r || 0);
+    }
+    function tiPerTrade(s) {
+      const zeb = game.diplomacy.get('zebras');
+      if (!zeb || !zeb.unlocked) return 0;
+      const st = Math.min(0, game.diplomacy.getFinalStanding(zeb));
+      const tp = game.bld.getBuildingExt('tradepost').meta.effects;
+      const rel = game.getEffect('zebraRelationModifier') * ((tp && tp.tradeRatio) || 0);
+      return (1 + st) * (1.5 + 0.03 * s) * (1 + rel) * game.diplomacy.getTradeVolume() * Math.min(1, 0.15 + 0.0035 * s);
+    }
+    function snap() {
+      const rate = {}, stock = {}, cap = {};
+      for (const r of game.resPool.resources) { rate[r.name] = rateOf(r.name); stock[r.name] = r.value; cap[r.name] = r.maxValue; }
+      const tradeIn = { gold: game.diplomacy.getGoldCost(), manpower: game.diplomacy.getManpowerCost() };
+      const zeb = game.diplomacy.get('zebras');
+      if (zeb) for (const b of zeb.buys || []) tradeIn[b.name] = (tradeIn[b.name] || 0) + b.val;
+      const hr = game.getEffect('hunterRatio') + game.village.getEffectLeader('manager', 0);
+      const ws = {};
+      for (const j of game.village.jobs) {
+        if (!j.unlocked) continue;
+        for (const n in (j.modifiers || {})) {
+          if (n === 'catnip' || n === 'gold' || ws[n]) continue;
+          const w = costWS([{ name: n, val: 1 }]); if (w > 0 && isFinite(w)) ws[n] = w;
+        }
+      }
+      const farmers = (game.village.getJob('farmer') || {}).value || 0;
+      return { rate, stock, cap, tpt: tiPerTrade(res('ship') ? res('ship').value : 0), tradeIn, cr: {}, mpPerFur: 100 / (40 + 32.5 * hr), ws,
+        pool: Math.max(1, kittenCount() - farmers) };
+    }
+    function expand(sn, top) {
+      const need = Object.assign({}, top), used = {};
+      for (let g = 0, ch = true; ch && g < 25; g++) {
+        ch = false;
+        for (const n of Object.keys(need)) {
+          const c = n === 'furs' ? { prices: [{ name: 'manpower', val: sn.mpPerFur }] } : craftOf(n); if (!c) continue;
+          const have = Math.max(0, (sn.stock[n] || 0) - (used[n] || 0)), take = Math.min(have, need[n]);
+          used[n] = (used[n] || 0) + take; const rest = need[n] - take; delete need[n]; ch = true;
+          if (!(rest > 0)) continue;
+          if (sn.cr[n] === undefined) sn.cr[n] = n === 'furs' ? 0 : game.getResCraftRatio(n);
+          const k = rest / (1 + sn.cr[n]);
+          for (const p of c.prices) need[p.name] = (need[p.name] || 0) + p.val * k;
+        }
+      }
+      return need;
+    }
+    function T(sn, top, capRes) {
+      const ti = Math.max(0, (top.titanium || 0) - (sn.stock.titanium || 0));
+      const rest = Object.assign({}, top); delete rest.titanium;
+      let out = null, Tt = 0;
+      for (let it = 0; it < 3; it++) {
+        const left = Math.max(0, ti - (sn.rate.titanium || 0) * Tt);
+        const trades = left > 0 ? (sn.tpt > 0 ? left / sn.tpt : Infinity) : 0;
+        const nd = Object.assign({}, rest);
+        let tiT = 0;
+        if (isFinite(trades)) { if (trades > 0) for (const k in sn.tradeIn) nd[k] = (nd[k] || 0) + trades * sn.tradeIn[k]; }
+        else tiT = (sn.rate.titanium > 0) ? ti / sn.rate.titanium : Infinity;
+        const base = expand(sn, nd);
+        let tmax = tiT, sum = 0, jobWS = 0;
+        for (const n in base) {
+          const miss = base[n] - (sn.stock[n] || 0); if (!(miss > 0)) continue;
+          const cm = (capRes && capRes.has(n)) ? 1.5 : 1;
+          if (sn.ws[n]) { const w = miss * sn.ws[n] * cm; jobWS += w; sum += w / sn.pool; continue; }
+          const t = (sn.rate[n] > 0 ? miss / sn.rate[n] : Infinity) * cm;
+          sum += isFinite(t) ? t : 1e12; if (t > tmax) tmax = t;
+        }
+        if (jobWS > 0) tmax = Math.max(tmax, jobWS / sn.pool);
+        out = { T: tmax, sum };
+        if (!(sn.rate.titanium > 0) || !isFinite(tmax)) break; Tt = tmax;
+      }
+      return out;
+    }
+    function addPrices(needs, prices, sn, capRes) {
+      for (const p of prices || []) { needs[p.name] = (needs[p.name] || 0) + p.val; if (sn.cap[p.name] > 0 && p.val > sn.cap[p.name]) capRes.add(p.name); }
+    }
+    // Cheapest housing mix from the current cap to 130; returns its T (seconds) or Infinity.
+    function plan(sn, baseNeeds, capRes) {
+      const needs = Object.assign({}, baseNeeds); capRes = new Set(capRes || []);
+      let cap = Math.floor(game.getEffect('maxKittens')) || game.village.maxKittens; // effect follows updateCaches
+      const extra = { hut: 0, logHouse: 0, mansion: 0 };
+      let cur = T(sn, needs, capRes), g = 0;
+      while (cap < TARGET && g++ < 200) {
+        let best = null;
+        for (const n in HOUSING) {
+          const b = game.bld.get(n); if (!b || !b.unlocked) continue;
+          let pr; try { pr = game.bld.getPrices(n, extra[n]); } catch (e) { continue; }
+          const nd = Object.assign({}, needs), cr2 = new Set(capRes); addPrices(nd, pr, sn, cr2);
+          const r = T(sn, nd, cr2); if (!isFinite(r.T)) continue;
+          const sc = ((r.T - cur.T) + 0.001 * (r.sum - cur.sum)) / HOUSING[n];
+          if (!best || sc < best.sc) best = { n, sc, nd, cr2, r };
+        }
+        if (!best) return Infinity;
+        Object.assign(needs, best.nd); best.cr2.forEach((x) => capRes.add(x)); cur = best.r; extra[best.n]++; cap += HOUSING[best.n];
+      }
+      return cur.T;
+    }
+    // What buying candidate c changes in the game: a list of {type,item[,n]}, or [] (cost only, e.g. religion).
+    function chainOf(c) {
+      if (c.kind === 'tech') { const t = game.science.get(c.name); return t ? [{ type: 'tech', item: t }] : []; }
+      if (c.kind === 'upgrade') { const u = game.workshop.get(c.name); return u ? [{ type: 'upg', item: u }] : []; }
+      if (c.kind === 'policy') { const p = game.science.getPolicy(c.name); return p ? [{ type: 'pol', item: p }] : []; }
+      if (c.kind === 'craft' && c.name === 'ship') return [{ type: 'ship', n: 1 }];
+      const b = game.bld.get(c.name);
+      return b && game.bld.getBuildingExt ? [{ type: 'bld', item: b }] : [];
+    }
+    function applyChain(chain) {
+      const undo = [];
+      for (const c of chain) {
+        const it = c.item;
+        if (c.type === 'tech' || c.type === 'upg' || c.type === 'pol') {
+          const was = it.researched; it.researched = true; undo.push(() => { it.researched = was; });
+          if (c.type === 'tech') for (const bn of ((it.unlocks || {}).buildings || [])) { const b = game.bld.get(bn); if (b && !b.unlocked) { b.unlocked = true; undo.push(() => { b.unlocked = false; }); } }
+        } else if (c.type === 'bld') {
+          const v = it.val, on = it.on; it.val += 1; if (typeof it.on === 'number') it.on += 1; undo.push(() => { it.val = v; it.on = on; });
+        } else if (c.type === 'ship') { const r = res('ship'), v = r.value; r.value += c.n; undo.push(() => { r.value = v; }); }
+      }
+      return () => { for (let i = undo.length - 1; i >= 0; i--) undo[i](); };
+    }
+    function refresh(chain) {
+      game.updateCaches(); game.resPool.updateMaxValueAll();
+      for (const c of chain) if (c.item && c.item.upgrades) { try { game.upgrade(c.item.upgrades); } catch (e) { /* ignore */ } }
+    }
+    const cache = {};
+    let base = null;
+    const dayNow = () => game.calendar.year * 400 + game.calendar.day;
+    function T0() {
+      if (base && dayNow() - base.day < (Number(S.t130EveryDays) || 20)) return base;
+      const sn = snap();
+      base = { day: dayNow(), T: plan(sn, {}, []) };
+      return base;
+    }
+    // delta-T in seconds (positive = reaches 130 sooner), cached per goal for t130EveryDays game days.
+    function delta(c) {
+      const key = c.kind + ':' + c.name, now = dayNow();
+      const hit = cache[key];
+      if (hit && now - hit.day < (Number(S.t130EveryDays) || 20)) return hit.d;
+      const b0 = T0();
+      const chain = chainOf(c);
+      const capRes = new Set(); const cost = {};
+      const sn0 = snap(); addPrices(cost, c.prices, sn0, capRes);
+      const undo = applyChain(chain);
+      let Ta;
+      try { refresh(chain); Ta = plan(snap(), cost, capRes); }
+      catch (e) { Ta = b0.T; }
+      finally { undo(); refresh(chain); }
+      const d = isFinite(b0.T) ? (isFinite(Ta) ? b0.T - Ta : -Infinity) : (isFinite(Ta) ? Infinity : 0);
+      cache[key] = { day: now, d };
+      return d;
+    }
+    // Re-score candidates: score x 2^(-k * rel), rel = dT / (t130ScaleYears years) clipped to [-1, 1]. Lower score =
+    // chosen first. dT already includes the goal's own cost, so rel > 0 means it pays back before 130.
+    function rescore(list) {
+      const k = Number(S.t130K) || 4;
+      const scale = Math.max(1, (Number(S.t130ScaleYears) || 10) * 400 * (game.calendar.ticksPerDay || 10) / tpsF());
+      const b0 = T0();
+      for (const c of list) {
+        if (c.tier > 2 || !c.prices) continue;
+        let d; try { d = delta(c); } catch (e) { continue; }
+        let rel = isFinite(b0.T) ? d / scale : (d > 0 ? 1 : (d < 0 ? -1 : 0));
+        rel = Math.max(-1, Math.min(1, isFinite(rel) ? rel : Math.sign(rel)));
+        c.dT = d; c.score = c.score * Math.pow(2, -k * rel);
+      }
+    }
+    // Extra trade ships (zebras already met): a goal only in t130 mode, valued by its delta-T like any other.
+    function shipCandidate() {
+      const z = game.diplomacy.get('zebras'), craft = game.workshop.getCraft('ship');
+      if (!z || !z.unlocked || !craft || !craft.unlocked) return null;
+      if (res('ship') && res('ship').value >= (Number(S.shipCap) || 400)) return null;
+      const prices = craft.prices.map((q) => ({ name: q.name, val: q.val }));
+      const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
+      return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'more titanium per zebra trade (t130)', tier: 2, score: (eta + 5) / w };
+    }
+    return { rescore, delta, shipCandidate, T0: () => T0().T, reset: () => { base = null; for (const k in cache) delete cache[k]; } };
+  })();
+
   function investCandidate(goal) {
     if (!goal || !isFinite(goal.eta) || goal.eta < S.investAfterSec) return null;
     let bn = bottleneck(goal.prices);
@@ -1281,6 +1503,91 @@
     const eta = etaFor(prices);
     const w = Number(S.housingWeight) || 1;
     return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'meet the zebras (titanium for mansions)', tier: 2, score: (eta + 5) / w };
+  }
+
+  // ===========================================================================
+  // P3 (docs/P3_DESIGN.md): ships and Geodesy as payback investments for titanium. Off in t130 mode, which values
+  // extra ships itself (T130.shipCandidate): one owner per decision, no double counting.
+  // ===========================================================================
+  function p3On() { return !!S.shipInvest && !t130On(); }
+  const shipF = (s) => Math.min(1, 0.15 + 0.0035 * s) * (1.5 + 0.03 * s);
+  // Titanium the plan still needs: mansions in the housing plan (exact prices) + unmet goal titanium - stock.
+  function tiLeft() {
+    let ti = 0, k = 0;
+    for (const step of (state.plan && state.plan.steps) || []) {
+      if (step !== 'mansion') continue;
+      try { const p = game.bld.getPrices('mansion', k++).find((q) => q.name === 'titanium'); ti += p ? p.val : 0; } catch (e) { break; }
+    }
+    ti += (state.goalNeedsAll || {}).titanium || 0;
+    ti -= res('titanium') ? res('titanium').value : 0;
+    return Math.max(Number(S.shipTiHorizon) || 0, ti);
+  }
+  function villagePool() {
+    const f = getJob('farmer');
+    return Math.max(1, kittenCount() - (f ? f.value || 0 : 0));
+  }
+  // Village-seconds to make n ships (inputs priced by costWS; starcharts in stock are idle, so free).
+  function shipCostSec(n) {
+    const c = game.workshop.getCraft('ship');
+    const units = n / (1 + craftRatio('ship'));
+    let ws = 0;
+    for (const q of c.prices) {
+      const need = q.val * units;
+      if (q.name === 'starchart') {
+        const have = res('starchart') ? res('starchart').value : 0;
+        if (need > have) ws += costWS([{ name: 'starchart', val: need - have }]);
+        continue;
+      }
+      ws += costWS([{ name: q.name, val: need }]);
+    }
+    return ws / villagePool();
+  }
+  // Saved seconds on the titanium plan if the zebra rate goes from r0 to r1.
+  function tiSaved(r0, r1) { return r0 > 0 && r1 > r0 ? tiLeft() / r0 * (1 - r0 / r1) : 0; }
+  function shipPlan() {
+    if (!p3On()) return null;
+    const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras'), craft = game.workshop.getCraft('ship');
+    const ship = res('ship');
+    if (!z || !z.unlocked || !craft || !craft.unlocked || !ship) return null;
+    const s = ship.value, cap = Number(S.shipCap) || 400;
+    if (s >= cap) { state.shipGoal = 0; return null; }
+    if (!(state.shipGoal > s)) {
+      state.shipGoal = 0;
+      const now = gameNow();
+      if (state.shipCheckAt && now - state.shipCheckAt < (Number(S.shipRecheckSec) || 800) * 1000) return null;
+      state.shipCheckAt = now;
+      const r0 = zebraTitaniumRate();
+      if (!(r0 > 0)) return null;
+      let best = null;
+      for (const n0 of S.shipBatches || [5, 10, 25, 50]) {
+        const n = Math.min(n0, cap - s);
+        if (n < 1) continue;
+        const saved = tiSaved(r0, r0 * shipF(s + n) / shipF(s)), cost = shipCostSec(n);
+        if (!best || saved - cost > best.saved - best.cost) best = { n, saved, cost };
+      }
+      if (!best) return null;
+      const ok = isFinite(best.cost) && best.saved >= (Number(S.shipGainFactor) || 6) * best.cost;
+      state.shipLast = { year: game.calendar.year, ships: s, n: best.n, saved: Math.round(best.saved), cost: Math.round(best.cost), ok };
+      log(`Ship plan: +${best.n} ships saves ${fmtTime(best.saved)} of titanium wait, costs ${fmtTime(best.cost)} of work → ${ok ? 'build' : 'skip'}`);
+      if (!ok) return null;
+      state.shipGoal = s + best.n;
+    }
+    const prices = craft.prices.map((q) => ({ name: q.name, val: q.val }));
+    const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
+    return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: `more titanium per zebra trade (to ${state.shipGoal})`, tier: 2, score: (eta + 5) / w, shipPlan: true };
+  }
+  // Geodesy: geologists start making gold, and gold limits zebra trades. Worth it if the saved titanium wait beats
+  // its cost (same rule as ships).
+  function geodesyPays(up) {
+    if (!p3On() || up.name !== 'geodesy') return false;
+    const r0 = zebraTitaniumRate();
+    if (!(r0 > 0)) return false;
+    const g = getJob('geologist');
+    const geos = Math.max(g ? g.value || 0 : 0, (Number(S.geoShare) || 0) * kittenCount());
+    const goldAdd = geos * 0.0008 * tps() * (1 + eff('geologistJobRatio')) * (1 + eff('goldRatio')) * (game.village.happiness || 1);
+    const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
+    const saved = tiSaved(r0, zebraTitaniumRate({ goldAdd })), cost = costWS(prices.filter((p) => p.name !== 'starchart')) / villagePool();
+    return isFinite(cost) && saved >= (Number(S.shipGainFactor) || 6) * cost;
   }
 
   function techCandidate() {
@@ -1359,6 +1666,16 @@
     if (rc) cands.push(rc);
     const sc = shipCandidate();
     if (sc) cands.push(sc);
+    else if (t130On()) { const ts = T130.shipCandidate(); if (ts) cands.push(ts); }
+    else {
+      // P3: a ship batch that pays back ranks just ahead of the economy slot's best (as investCandidate does).
+      const sp = shipPlan();
+      if (sp) {
+        const econ = cands.filter((c) => c.tier === 2 && (c.kind === 'housing' || c.kind === 'invest') && isFinite(c.score)).sort((a, b) => a.score - b.score)[0];
+        if (econ) sp.score = Math.min(sp.score, econ.score * 0.99);
+        cands.push(sp);
+      }
+    }
 
     // 3. Support buildings (legacy mode only; payback mode values them in the economy slot).
     for (const name of (S.economyMode === 'payback' ? [] : Object.keys(S.support))) {
@@ -1406,6 +1723,7 @@
     const allNeeds = Object.assign({}, goalNeeds);
     for (const c of cands) if (c.tier <= 2) for (const p of c.prices) allNeeds[p.name] = Math.max(allNeeds[p.name] || 0, p.val);
     state.goalNeedsAll = allNeeds;
+    if (t130On()) { try { T130.rescore(final); } catch (e) { log('t130 rescore failed: ' + e.message); } }
     final.sort((a, b) => (a.tier - b.tier) || (a.score - b.score));
     let best = final[0] || null;
     // If the chosen goal is far away, investing in its bottleneck may be faster overall.
@@ -1742,10 +2060,17 @@
     return false;
   }
 
+  // Spare-input ship crafting: legacy cap; with P3 in eta mode only up to the accepted batch (shipPlan decides; free
+  // crafting to 400 drained iron from steel and cost mansions, EXPERIMENTS P3 round 1); t130 mode values ships itself.
+  function moreShipsCap() {
+    if (!S.shipInvest) return S.maxShips;
+    if (p3On()) return Math.max(S.maxShips, state.shipGoal || 0);
+    return Number(S.shipCap) || 400;
+  }
   function moreShips() {
     const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras');
     const ship = res('ship'), c = game.workshop.getCraft('ship');
-    if (!z || !z.unlocked || !ship || !c || !c.unlocked || ship.value >= S.maxShips) return;
+    if (!z || !z.unlocked || !ship || !c || !c.unlocked || ship.value >= moreShipsCap()) return;
     if (!wantedResources().has('titanium')) return;
     if (c.prices.every((q) => spendable(q.name) >= q.val) && game.workshop.craft('ship', 1)) {
       record('craft:ship', c.prices); log(`Crafted trade ship #${Math.round(ship.value)} (better zebra titanium)`);
@@ -1997,8 +2322,17 @@
     // Save faith for the next visible religion upgrade if it fits in faith storage (user's guide).
     const next = nextReligionUpgrade();
     if (next) {
-      const fp = (next.prices || []).find((p) => p.name === 'faith');
-      if (fp && fp.val <= faith.maxValue) return;
+      let prices = next.prices || [];
+      try { const m = ruModel(next.name); if (m && m.model.prices) prices = m.model.prices; } catch (e) { /* keep */ }
+      const fp = prices.find((p) => p.name === 'faith');
+      // Hold faith only while it is what the upgrade waits for. If another price (e.g. gold for Golden Spire) takes
+      // longer than refilling the faith after a praise, praising now loses nothing.
+      let otherEta = 0;
+      for (const p of prices) if (p.name !== 'faith') otherEta = Math.max(otherEta, secondsFor(p.name, p.val));
+      const fr = ratePerSec('faith');
+      const refill = fp && fr > 0 ? fp.val / fr : Infinity;
+      const blocked = S.religion.praiseWhenBlocked && otherEta > refill;
+      if (fp && fp.val <= faith.maxValue && !blocked) return;
     }
     game.religion.praise();
     log('Praised the sun');
@@ -2284,7 +2618,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { bottleneck, secondsFor: (n,a)=>secondsFor(n,a), economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
+        dbg: { T130, bottleneck, secondsFor: (n,a)=>secondsFor(n,a), economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);

@@ -136,3 +136,11 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 ## PR flow (user, 2026-12-10)
 - /finish always opens one PR dev -> main and merges it (merge commit), so PR history is the rollback path. Replaces
   "no PRs, fast-forward". Script changes still need the gate first.
+
+## P3 ships and gold as payback investments (user approved design, 2026-12-10)
+- docs/P3_DESIGN.md approved by the user 2026-12-10. Implemented behind `shipInvest` (default off until the user
+  turns it on); safety cap `shipCap` 400; `shipGainFactor` 6 (benchmark: 1.5 and 3 overbuilt ships, mansions < 15).
+- t130 mode and shipPlan don't stack: in valueMode 't130' shipPlan and the Geodesy rule are off (T130 values ships
+  by delta-T itself); shipCap applies to both.
+- 2026-12-10 (user): `valueMode: 't130'` is the default (accepts ~3-4 fewer techs for more kittens). shipInvest
+  stays off (t130 already covers ships).

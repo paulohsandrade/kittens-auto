@@ -1,5 +1,28 @@
 # Changelog
 
+Summary (newest first):
+- 0.10.0 (2026-12-10): valueMode 't130' default; P3 shipInvest (off); praise while blocked. y400 91.3, y600 119.3.
+- 0.9.5: base for the 2026-12 era analysis (y400 81.0, y550 98.3).
+- 0.9.3: compendiums count as science storage; storage budget; Industrialization by y450.
+- 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
+Details below, newest first.
+
+## 0.10.0 — 2026-12-10
+- `valueMode: 't130'` is the default (user decision). Fresh 3 seeds: y400 91.3, y500 106.3, y600 119.3 kittens, 0 deaths (0.9.5: y400 81.0). Includes P3 (shipInvest, off), praise-while-blocked, t130 mode. Gate PASS.
+
+## Script (dev, no VERSION bump) — 2026-12-10 (P3 ships/Geodesy)
+- New `shipInvest` (default off): shipPlan() builds trade-ship batches when the saved titanium wait beats `shipGainFactor` (6) x their cost; Geodesy valued the same way; valueWS prices iron/Ti/gold/coal/oil (calciners). Safety cap `shipCap` 400 (also for t130 ships). Off in t130 mode. y450 105.3 kittens, 17 mansions vs 88/6.
+- ka.py long prints mansion, ship and tiy (titanium per year).
+
+## Script (dev, no VERSION bump) — 2026-12-10 (valueMode t130)
+- New setting `valueMode: 't130'` (default 'eta' = unchanged): goals re-ranked by delta time-to-130 (t130 probe model), extra trade ships become a goal; from 40 kittens. y300->y550, 3 seeds: y450 104.3 vs 88.0, y550 112.0 vs 97.7 kittens, 0 deaths, ~3-4 fewer techs. Gate PASS.
+
+## Script (dev, no VERSION bump) — 2026-12-10 (praise while blocked)
+- praise(): no longer holds faith for the next religion upgrade when its other price (gold) takes longer than refilling the faith; setting `religion.praiseWhenBlocked` (default on). Same results in 6 test runs; gate PASS.
+
+## Tools — 2026-12-10 (tooling speed follow-up)
+- tooling-speed numbers read: cache-every 50/100 change results (DIFF), gain <8% → kg.py default stays 25. BACKLOG item 9 closed.
+
 ## Tools/docs — 2026-12-10 (t130 probe)
 - tools/harness/probes/t130.js: read-only time-to-130 estimate, housing mix, binding resource, top actions by delta-T (y300 top 3 = ships; y450 top 4 = ships, Concrete Huts, Fascism chain).
 - BACKLOG reordered by impact (P3 ships/gold first).

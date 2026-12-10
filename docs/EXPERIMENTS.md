@@ -82,6 +82,10 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
   y300→y400 wall. Read it with `bash tools/runner/wait.sh tooling-speed`.
 - 2026-12-04 `ka.py speed` (PC): cycle-every 20 vs 10: tick time 378 → 256 s; y50 [34,33] vs [30,35]; y300+25 75/75;
   techs same → user chose cycle 20 as default.
+- 2026-12-10 read of job tooling-speed (out/speed-1204-183954.txt): ticks/s fresh 4866, no-script 6089, y300 3435
+  (script 13%/26% of tick time); lean Chrome flags no gain (4848). cache-every 50: tick time 378→364 s (-4%), y50 k[30,30]
+  vs base [30,35] DIFF; cache-every 100: 350 s (-7%), y50 k[35,31] DIFF; y300+25 same (75/75). Conclusion: cache-every
+  changes results and saves <8% → default stays 25, gate not re-run (nothing changed). Gate 96 s PASS; y300→y400 2 seeds 122 s.
 - 2026-12-04 cycle 20 default, gate (alone): PASS, 87 s (was 96 s); fresh y50 avg 32.25 [34,33,30,32] (was 33.0),
   late 62/62 (=), 0 deaths → new baselines.json fresh 32.25.
 - 2026-12-04 cycle 20 default, bench --load y300 --ticks 400000 --seeds 2 (alone): 110 s (was 122 s); kittens
@@ -168,3 +172,47 @@ from hunts; action dT = T(now) - T(after paying it + missing tech chain, effect 
 - Matches ERA_PLAN §4: ships are the first lever, then Mechanization -> Concrete Huts / Fascism once Ti per trade
   is >1. Absolute T is far too slow (real play reaches 130 in ~100-400 y): no income growth is modelled, so use
   T only for ranking. Script planHousing (Ti at natural income 0) gives very different mixes (h21/l64/m24).
+
+## Praise while blocked (2026-12-10, dev, BACKLOG item 4)
+kg.py `--load long-s1/y100.txt` and `y200.txt`, 400k ticks, seeds 1-3, `religion.praiseWhenBlocked` true vs false;
+metric worship (game.religion.faith = all faith praised) at the end.
+- First rule (praise whenever a non-faith price is short): y100->y200 seed 3 worship 4348 vs 5345 off (worse: the
+  faith was gone when the gold arrived, so the upgrade came later); seeds 1-2 identical. Rejected.
+- Final rule (praise only if the other price takes longer than refilling the faith): identical to off on all 6 runs
+  (y200: worship 4371/2993/5345, kittens 69/68/69; y300: 15084/21785/21263, kittens 76/75/79, 0 deaths). The case
+  does not occur in these runs (Golden Spire/Sun Altar bought by ~y150); it only helps when gold is the slow part.
+  Gate PASS (y50 33.25, late 61.5).
+
+## valueMode 't130' — goals ranked by delta-T (2026-12-10, dev, ERA_PLAN P1 step B, BACKLOG item 2)
+Script: T130 module (t130.js model) re-scores tier-2 goals: score x 2^(-t130K * dT/t130ScaleYears), clipped;
+dT cached per goal 20 game days; in t130 mode extra trade ships are a goal too. Active from 40 kittens.
+`ka.py long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000 --tag _pB_*` (y300 -> y550), kittens/techs:
+- base (eta):        y450 88/88/88 (techs 25-26), y550 101/96/96 = 97.7 (techs 29), 0 deaths.
+- t130 k4 scale10:   y450 102/105/106 = 104.3 (techs 24), y550 110/113/113 = 112.0 (techs 25), 0 deaths.
+- t130 k8 scale3:    y450 102/106/105 = 104.3, y550 108/113/112 = 111.0, 0 deaths (no better; defaults kept).
+- Proof target (y450 >= 95, y550 >= 110, 0 deaths) met. Cost: ~3-4 fewer techs by y550 (ships/housing first).
+- Opening: without the 40-kitten gate fresh y50 fell to 29.0 (base 33.2, 4 seeds); with it fresh y100 49.0 vs
+  49.3 (3 seeds). Gate PASS (default stays 'eta'). Not yet tested: a full fresh -> y550 run in t130 mode.
+
+## 2026-12-10 P3 ships/Geodesy as payback investments (dev a920125, from long-s1 y300, 3 seeds, 3x200k ticks)
+Script: shipPlan() (docs/P3_DESIGN.md) behind `shipInvest` (default off); Geodesy valued by saved Ti wait; valueWS
+prices iron/Ti/gold/coal/oil. ka.py long now prints mansion/ship/tiy (Ti/year, gold-limited trades x Ti/trade).
+Avg 3 seeds (kittens / mansions / ships / Ti per year; techs y400):
+- base (shipInvest off): y400 81.0/4.7/19/6 (techs 25), y450 88.0/6/62/15.
+- shipInvest gain 1.5:   y400 90.3/8.7/337/150, y450 98.0/13.3/386/126 (mansions < 15: fail). Round 1 (spare
+  crafting only up to the accepted batch): identical numbers (shipPlan does all the building).
+- round 2 gain 3:        y400 93.3/11.3/300/135, y450 98.0/12.7/330/104 (fail).
+- round 2 gain 6 (ADOPTED default): y400 101.0/16.3/265/121 (techs 22.7), y450 105.3/17.0/282/94, 0 deaths. PASS.
+  Per seed y450 kittens 105/106/105, mansions 17/16/18; y400 ships 243/306/245.
+- valueMode t130 alone (ships now capped at shipCap 400): y400 100.7/17/340/139, y450 105.7/20.7/401/192.
+- shipInvest + t130 (shipPlan off in t130 mode; before the t130 cap): y450 105.0/20.3/463/211.
+Probe t130 on p3 s3 y450 (gain 1.5): binding minerals/iron, gold 59y; ships +50 now cost time (overbuilt).
+Conclusion: P3 targets met with gain 6 (ships >=150 by y400, Ti/y ~20x, mansions 17, +17 kittens at y450); same
+level as t130 mode. Seed 2 y450 Ti/y drops to ~24 (gold income falls late; not investigated). Gate PASS (default off).
+Runner jobs: p3base, p3, p3r1, p3gf3, p3gf6, p3t130, t130only, probe3; saves long-s<seed>_<tag>.
+
+## valueMode t130 as default — fresh 3 seeds to y600 (2026-12-10)
+Job t130fresh: `ka.py long --seeds 1 2 3 --segments 6 --tag _t130def` (752 s). Kittens per seed:
+y400 94/96/84 (avg 91.3), y500 107/111/101 (106.3), y600 118/121/119 (119.3); 0 deaths; techs y600 29/26/26.
+Ships reach the 400 cap by y500; mansions y600 27/30/28. Gate (job t130gate) PASS: y50 33.25, late 61.0 (base 61.5).
+Compare 0.9.5: y400 81.0, y550 98.3. Conclusion: t130 default adopted (user decision).

@@ -3,21 +3,21 @@
 ## Priority by impact (user decision 2026-12-10) — top = next
 Ordered by expected gain in kittens/techs per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Details of
 each item are in the sections below (old numbers in brackets).
-1. **P3 — titanium/gold supply** [Now 2+3]. Ships (and gold producers: geologists via Geodesy, calciners) as payback
+1. [x] **P3 — titanium/gold supply** — done 2026-12-10 (dev, `shipInvest` default off): y400 ships 265, Ti/y 121 vs 6, y450 mansions 17, kittens 105.3 vs 88; user decides default on (or t130 mode, same level). [Now 2+3]. Ships (and gold producers: geologists via Geodesy, calciners) as payback
    investments; drop maxShips. Probe: ships are the top 3 actions at y300 (up to ~630 years saved), top at y450.
    Proof: ships >= 150 by y400, titanium income x3, mansions >= 15 by y450 (now 6-7).
-2. **P1 step B — delta-T ranks goals** (setting `valueMode: 't130'`, default off). Reuses t130.js logic, so every
+2. [x] **P1 step B — delta-T ranks goals** — done 2026-12-10 (dev, default off): y450 104.3, y550 112.0 vs 88/97.7; ON by default since 0.10.0 (user 2026-12-10). (setting `valueMode: 't130'`, default off). Reuses t130.js logic, so every
    later choice is ranked by time to 130. Proof: y450 >= 95 kittens, y550 >= 110, 0 deaths; gate passes.
 3. **P2 — milestone chain planner** replacing fixed techPath. Probe: Concrete Huts and the Fascism chain rank 2nd/4th
    at y450. Proof: Mechanization before y450, Concrete Huts + Fascism before y500.
-4. **Praise while blocked** [Later]. Small fix, quick win: faith is held at cap while a religion upgrade waits on
+4. [x] **Praise while blocked** [Later] — done 2026-12-10 (dev): praise when gold is slower than the faith refill; no change in tests, gate PASS. Small fix, quick win: faith is held at cap while a religion upgrade waits on
    gold. Metric: faith spent/year, no regression on the gate.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse.
 6. **P4 — full value function** (all resources + happiness). Proof: y400 kittens >= 84.
 7. **Opening book (early speed)** [Now 1]. y50 33 kittens; settings sweep is exhausted, needs structural changes.
 8. **Night tuner runs** [Now 0b]. Tune settings after the structural changes above land (tuning first would be wasted).
-9. **Tooling speed follow-up** [Now -1]. No gameplay gain; saves runner time only.
+9. [x] **Tooling speed follow-up** [Now -1] — done 2026-12-10: cache-every 50/100 DIFF, default stays 25. No gameplay gain; saves runner time only.
 10. **Culture storage** [Now 4]. Parked ("Fascism by y200" is impossible); P2 covers Fascism.
 Done: P1 step A — t130 probe (2026-12-10, EXPERIMENTS "t130 probe"); research stall [Now 0] mostly done (0.9.3).
 
@@ -25,7 +25,7 @@ Priority order, top = next. Each item: what, why, how we'll know it worked (metr
 Move finished items to CHANGELOG.md. Questions for the user go under "Open questions".
 
 ## Details (old "Now" list; order is set above)
--1. **Tooling follow-up (needs the runner restarted with the new watcher).** `bash tools/runner/wait.sh tooling-speed`
+-1. [x] DONE 2026-12-10 (cache-every 50/100 DIFF → default 25 kept; see EXPERIMENTS). **Tooling follow-up.** `bash tools/runner/wait.sh tooling-speed`
    → speed numbers. If cache-every 50/100 prints SAME on all seeds, make it the kg.py default and re-run
    `ka.py gate` (numbers must stay identical). cycle-every 20: done (default since 2026-12-04, user decision).
    Bigger options (not built): one browser for several games (saves start-up only, ~5–10% on gate), Node runner
@@ -74,6 +74,8 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 4. **Culture storage for Cultural Exchange / Fascism.** Metric: Fascism adopted by y200.
 
 ## Later
+- Runner progress bars (user request 2026-12-10): show each running job's progress (ticks done / total, game year,
+  ETA) in the runner window and in `ka.py status`; kg.py writes a small progress file every N ticks. No gameplay gain.
 - Regression baselines from the PC (gate.py --update after each release).
 - Nightly long run as a scheduled task (only if credits allow).
 - Run 2+ goals (after 60 paragon).
