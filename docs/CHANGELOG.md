@@ -1,5 +1,15 @@
 # Changelog
 
+Summary (newest first):
+- 0.10.0 (2026-12-10): valueMode 't130' default; P3 shipInvest (off); praise while blocked. y400 91.3, y600 119.3.
+- 0.9.5: base for the 2026-12 era analysis (y400 81.0, y550 98.3).
+- 0.9.3: compendiums count as science storage; storage budget; Industrialization by y450.
+- 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
+Details below, newest first.
+
+## 0.10.0 — 2026-12-10
+- `valueMode: 't130'` is the default (user decision). Fresh 3 seeds: y400 91.3, y500 106.3, y600 119.3 kittens, 0 deaths (0.9.5: y400 81.0). Includes P3 (shipInvest, off), praise-while-blocked, t130 mode. Gate PASS.
+
 ## Script (dev, no VERSION bump) — 2026-12-10 (P3 ships/Geodesy)
 - New `shipInvest` (default off): shipPlan() builds trade-ship batches when the saved titanium wait beats `shipGainFactor` (6) x their cost; Geodesy valued the same way; valueWS prices iron/Ti/gold/coal/oil (calciners). Safety cap `shipCap` 400 (also for t130 ships). Off in t130 mode. y450 105.3 kittens, 17 mansions vs 88/6.
 - ka.py long prints mansion, ship and tiy (titanium per year).

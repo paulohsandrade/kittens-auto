@@ -2,37 +2,33 @@
 Updated: 2026-12-10
 
 ## Next step (read ONLY this section when /next runs)
-Goal: P3 — ships and gold producers as payback investments, so titanium stops being the wall (BACKLOG item 1).
-Model: planner for the design (how ships/geologists/calciners get valued), then worker to implement and benchmark.
-Read first: docs/ERA_PLAN.md §4 and §6 (P3); EXPERIMENTS "t130 probe"; BACKLOG Details items 2 and 3; grep
-kittens-auto.js for maxShips, valueWS, costWS; probe tools/harness/probes/t130.js (ships/titanium math).
+Goal: P2 — milestone chain planner replacing the fixed techPath (BACKLOG item 3).
+Model: planner for the design (how chains Mechanization / Concrete Huts / Fascism are planned), then worker.
+Read first: docs/ERA_PLAN.md (P2); BACKLOG item 3; EXPERIMENTS "t130 probe" and "valueMode t130 as default";
+grep kittens-auto.js for techPath, t130On, chooseTarget.
 Do:
-1. planner agent: design how ships, geologists (Geodesy) and calciners are valued as payback investments; drop
-   maxShips. Show the user the design and ask before coding.
-2. worker: implement on dev, then `bash tools/runner/run.sh p3 "python tools/harness/ka.py bench ..."` (3 seeds,
-   y400/y450; see docs/TOOLS.md), log EXPERIMENTS, run the t130 probe again to compare.
-Done when: 3 seeds show ships >= 150 by y400, titanium income x3, mansions >= 15 by y450, 0 deaths; gate passes.
-Do NOT: push main or release without the user.
-Ask me before: starting the code changes (user decision: P3 changes behaviour).
+1. planner agent: design the chain planner on top of valueMode 't130' (now default). Show the user, ask before coding.
+2. worker: implement on dev; bench from y300 (3 seeds, `ka.py long --load y300 --seeds 1 2 3 --segments 3 --ticks
+   200000 --tag _p2`) vs `_p2base`; fresh check `ka.py long --seeds 1 2 3 --segments 6`; log EXPERIMENTS; gate.
+Done when: 3 seeds reach Mechanization before y450 and Concrete Huts + Fascism before y500; kittens not below 0.10.0
+(y400 91.3, y500 106.3); 0 deaths; gate passes.
+Do NOT: push main or release without the user; turn shipInvest on (t130 already covers ships).
+Ask me before: starting the code changes (P2 changes behaviour).
 
 ## After that
-- P1 step B: `valueMode: 't130'` (rank goals by time to 130).
-- P2: milestone chain planner (Mechanization, Concrete Huts, Fascism).
-- Praise-while-blocked fix (small). Full order: BACKLOG "Priority by impact".
+- P5: plan-driven jobs. P4: full value function. Runner progress bars (BACKLOG Later, user request).
 
 ## Now
-- **main = 0.9.5** (gate PASS y50 33.25, late 61.5); dev = main + docs only. User plays 0.9.5.
-- 0.9.5, 3 seeds (kittens/techs): y400 81.0/25, y450 88.0/25.3, y550 98.3/28.7; 0 deaths.
-- 2026-12-10: era analysis in docs/ERA_PLAN.md: we stall near 100 because cheap housing ends and the rest needs
-  titanium (62 ships -> ~1.2 Ti/trade); the optimizer is one-step greedy, fixed techPath, values 4 resources only.
-- 2026-12-10: t130 probe built (tools/harness/probes/t130.js; EXPERIMENTS "t130 probe"): ships rank top at y300
-  and y450; y450 save = long-s2_base/y450.txt. BACKLOG reordered by impact.
+- **main = 0.10.0** (gate PASS y50 33.25, late 61.0): valueMode 't130' default (user decision 2026-12-10).
+- 0.10.0 fresh, 3 seeds (kittens): y400 91.3, y500 106.3, y600 119.3; 0 deaths; ships hit cap 400 ~y500.
+- On dev/main but off: `shipInvest` (P3 ship plan, same level as t130); praise-while-blocked on (no test effect).
 - Setup: `python tools/harness/ka.py status`; simulations via `bash tools/runner/run.sh NAME "..."` (user starts
   `tools\runner\start_runner.bat`); game source `D:\claude-projects\nuclear-unicorn\kittensgame`. Tools: docs/TOOLS.md.
 
 ## Gotchas
 - The script log keeps only 80 lines: use the spending ledger (`kgAuto.state.spent`) or probes instead.
 - Fallback cloud workspace (PC off): shallow single-branch clone; fetch other branches with an explicit refspec.
+- wait.sh gives up after 170 s by default: use `--max 590` for long runs.
 - Packaged kittens-* skills may describe the old method: docs/PLAYBOOKS.md is current.
 
 ## Open questions
