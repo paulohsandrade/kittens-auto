@@ -16,7 +16,9 @@ results in plain words, decide technical details yourself). User plays in the br
   workspace is only a fallback when the PC is off.
 - Git: plain `git` and `git push` work.
 - Commit after each finished change (cheap, it is the undo button). Push at milestones: a better version,
-  a batch of results, or before the conversation gets long. No PRs: dev → main is a fast-forward after the gate.
+  a batch of results, or before the conversation gets long.
+- /finish always opens ONE PR dev → main and merges it (merge commit; rollback = revert the PR). User decision
+  2026-12-10. If kittens-auto.js changed, `gate.py` must pass and VERSION be bumped first (kittens-release).
 
 ## Coordinator + subagents (user decision 2026-12-04, same as the Stuck in Time project)
 - The main chat is a thin coordinator: talks with the user, decides with him, passes on results in plain words.

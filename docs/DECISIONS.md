@@ -131,3 +131,7 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 ## Era plan order (user, 2026-12-10)
 - Next work follows docs/ERA_PLAN.md in the planner's order: P1 step A (t130 probe), P3, P1 step B, P2, P4, P5.
   It replaces the culture-storage step ("Fascism by y200" is impossible: Fascism needs a factory = Mechanization).
+
+## PR flow (user, 2026-12-10)
+- /finish always opens one PR dev -> main and merges it (merge commit), so PR history is the rollback path. Replaces
+  "no PRs, fast-forward". Script changes still need the gate first.
