@@ -18,6 +18,7 @@ START = --load SAVE | --fixture yNNN[:SEED] | nothing (fresh game). Short form: 
 """
 import argparse, hashlib, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
+import progress
 from pathlib import Path
 
 H = Path(__file__).resolve().parent
@@ -46,9 +47,10 @@ class Report:
         self.say(f"[{time.time() - self.t0:.0f} s] full output: {self.path.relative_to(ROOT).as_posix()} {extra}".rstrip())
 
 
-def kg(args, timeout=3600):
-    """One game through kg.py --json. Returns the final snapshot dict (or {'crash': text})."""
-    r = subprocess.run([sys.executable, str(H / 'kg.py'), '--json'] + args, capture_output=True, text=True, timeout=timeout)
+def kg(args, timeout=3600, part=''):
+    """One game through kg.py --json. Returns the final snapshot dict (or {'crash': text}). part: label for progress."""
+    env = dict(os.environ, KA_PART=part) if part else None
+    r = subprocess.run([sys.executable, str(H / 'kg.py'), '--json'] + args, capture_output=True, text=True, timeout=timeout, env=env)
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
@@ -157,6 +159,7 @@ def cmd_status(a):
     print(f"fixtures (code {fp}): {' '.join(fx) or 'none'}")
     al = ROOT / 'tools' / 'runner' / 'runner.alive'
     print('runner: ' + ('open' if al.exists() and time.time() - al.stat().st_mtime < 15 else 'CLOSED (user: start tools\\runner\\start_runner.bat)'))
+    for l in progress.lines(): print('  running: ' + l)
 
 
 def cmd_gate(a):
@@ -176,6 +179,7 @@ def cmd_bench(a):
     jobs = [(n, s, sd) for n, s in variants.items() for sd in range(1, a.seeds + 1)]
     rep.full(f'start {start} ticks {a.ticks} seeds {a.seeds} variants {json.dumps(variants)}')
     run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])])
+    progress.plan(len(jobs))
     with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
         res = list(ex.map(run, jobs))
     by = {}
@@ -215,13 +219,15 @@ def cmd_long(a):
         prev, out = first, []
         for i in range(1, a.segments + 1):
             year = y0 + i * a.ticks // 4000
-            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))])
+            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))],
+                   part=f'seg {i}/{a.segments}')
             if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
             ev = json.loads(r.get('eval') or '{}')
             out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} mansion {ev.get('mansion')} ship {ev.get('ship')} tiy {ev.get('tiy')} target {ev.get('target')}")
             rep.full(f's{seed} y{year} ' + json.dumps(ev))
             prev = ['--load', str(d / f'y{year}.txt')]
         return out
+    progress.plan(len(a.seeds) * a.segments)
     with ThreadPoolExecutor(len(a.seeds)) as ex:
         for lines in ex.map(seed_run, a.seeds):
             for l in lines: rep.say(l)

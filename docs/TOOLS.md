@@ -24,3 +24,9 @@
   re-checked on seeds 11-12. Stops at the end time or when runner.alive is >60 s old. Playbook "Night run".
   Speed (11 games at once): y50 game ~95 s, y200 ~370 s → ~45 variants/h, ~400 per 9 h night.
 - Costs seen (cycle 20): gate ≈ 87 s; 2 seeds × 400k ticks from a save ≈ 110 s; long run 4×100 y ≈ 450 s.
+- Progress (2026-12-10): while runner jobs run, the runner window prints every 30 s (only when changed) one line per
+  job, e.g. `long1 [#####-----] 50% game 3/6 | s1 seg 2/3 y152, s2 seg 2/3 y147 | ETA 5m`, and shows it in the window
+  title; `ka.py status` adds the same lines ("running: ..."). Source: kg.py writes tools/runner/progress/<job>/<pid>.json
+  every ~3 s (KA_PROGRESS set by job.py, folder removed at job end); bench/long write plan.json (overall bar over all
+  games), other jobs show only the running games. Reader: `python tools/harness/progress.py`. Runner restart needed
+  after updating watcher.ps1.

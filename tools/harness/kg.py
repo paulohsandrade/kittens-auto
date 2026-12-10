@@ -13,6 +13,7 @@ Env: KG_SRC = path to a nuclear-unicorn/kittensgame checkout (default ../nuclear
 relative to the repo's parent folder).
 """
 import argparse, json, mimetypes, os, sys, time
+import progress
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -22,20 +23,21 @@ SCRIPT = ROOT / 'kittens-auto.js'
 SCEN_DIR = Path(__file__).resolve().parent / 'scenarios'
 HOST = 'http://localhost:8123/'
 CACHE_EVERY = 25
+CHUNK = 20000  # ticks per page.evaluate call (~5 s); progress is written between chunks
 SAVE_KEY = 'com.nuclearunicorn.kittengame.savedata'
 
 RUN_JS = """
-async ({ticks, cycleEvery, useScript, reportEvery}) => {
+async ({from, ticks, cycleEvery, useScript, reportEvery}) => {
   const g = window.gamePage;
   const snaps = [];
   const t0 = performance.now();
   let cyc = 0;
-  for (let i = 1; i <= ticks; i++) {
+  for (let i = from + 1; i <= ticks; i++) {
     g.tick();
     if (useScript && window.kgAuto && i % cycleEvery === 0) { const c0 = performance.now(); window.kgAuto.cycle(); cyc += performance.now() - c0; }
     if (reportEvery && i % reportEvery === 0) snaps.push(window.__kgSnapshot());
   }
-  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps };
+  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
 }
 """
 
@@ -166,7 +168,15 @@ def main():
         page.add_init_script('(() => { let a = %d >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()' % a.seed)
         boot(page, a.scenario, not a.no_script, json.loads(a.settings))
         t_boot = time.time()
-        res = page.evaluate(RUN_JS, {'ticks': a.ticks, 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
+        # Ticks run in chunks (tick index i stays global, so cycles/snapshots fall on the same ticks as one call) so
+        # the runner can show progress (progress.py). The game's own timers are stopped, so nothing runs in between.
+        prog = progress.Writer(a.seed, a.ticks)
+        res = {'ms': 0, 'cycleMs': 0, 'snaps': []}
+        for lo in range(0, a.ticks, CHUNK):
+            r = page.evaluate(RUN_JS, {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
+            res['ms'] += r['ms']; res['cycleMs'] += r['cycleMs']; res['snaps'] += r['snaps']
+            prog.report(min(a.ticks, lo + CHUNK), r['year'])
+        prog.end(r['year'] if a.ticks > 0 else None)
         final = page.evaluate('window.__kgSnapshot()')
         if a.export_out:
             Path(a.export_out).write_text(page.evaluate('() => { const g = window.gamePage; delete g.save; return g.compressLZData(JSON.stringify(g.save())); }'))
