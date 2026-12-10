@@ -67,6 +67,15 @@
     t130ScaleYears: 10,
     t130EveryDays: 20,
     t130MinKittens: 40,            // t130: active from this many kittens (it slows the opening: y50 29 vs 33 kittens)             // t130: recompute delta-T per goal at most every N game days
+    // P2 milestone chain planner (ERA_PLAN §8; needs t130): a milestone's whole chain (prerequisite techs, buildings,
+    // the goal) is valued by one delta-T, so steps that pay only together (Industrialization > Mechanization >
+    // factory > Fascism) are researched in order. Off until benchmarked.
+    chainPlanner: false,
+    chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
+    milestones: [
+      { id: 'fascism', goal: { type: 'pol', name: 'fascism' }, also: [{ type: 'bld', name: 'factory', n: 1 }] },
+      { id: 'concreteHuts', goal: { type: 'upg', name: 'concreteHuts' } },
+    ],
     economyMode: 'payback',        // 'payback' (worker-time economy) | 'legacy' (old housing plan + support weights)
     paybackMaxSec: 14400,          // investments must pay back within this many game seconds
     usefulFloor: 0.4,              // value of a resource goals don't currently lack (bottleneck = 1)
@@ -1032,10 +1041,10 @@
     return 1;
   }
 
-  function upgradeCandidate() {
+  function upgradeCandidate(skip) {
     let best = null;
     for (const up of game.workshop.upgrades) {
-      if (!up.unlocked || up.researched || S.skipUpgrades.includes(up.name)) continue;
+      if (!up.unlocked || up.researched || S.skipUpgrades.includes(up.name) || up.name === skip) continue;
       const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
       const block = storageBlock(prices);
       const eta = block ? Infinity : etaFor(prices);
@@ -1389,7 +1398,8 @@
           const was = it.researched; it.researched = true; undo.push(() => { it.researched = was; });
           if (c.type === 'tech') for (const bn of ((it.unlocks || {}).buildings || [])) { const b = game.bld.get(bn); if (b && !b.unlocked) { b.unlocked = true; undo.push(() => { b.unlocked = false; }); } }
         } else if (c.type === 'bld') {
-          const v = it.val, on = it.on; it.val += 1; if (typeof it.on === 'number') it.on += 1; undo.push(() => { it.val = v; it.on = on; });
+          const v = it.val, on = it.on, un = it.unlocked, n = c.n || 1; it.val += n; if (typeof it.on === 'number') it.on += n; it.unlocked = true;
+          undo.push(() => { it.val = v; it.on = on; it.unlocked = un; });
         } else if (c.type === 'ship') { const r = res('ship'), v = r.value; r.value += c.n; undo.push(() => { r.value = v; }); }
       }
       return () => { for (let i = undo.length - 1; i >= 0; i--) undo[i](); };
@@ -1425,6 +1435,22 @@
       cache[key] = { day: now, d };
       return d;
     }
+    // P2: delta-T of a whole milestone chain (steps [{type,item[,n]}], prices = all steps' prices), cached by key.
+    function chainDelta(key, chain, prices) {
+      const now = dayNow(), hit = cache['chain:' + key];
+      if (hit && now - hit.day < (Number(S.t130EveryDays) || 20)) return hit.d;
+      const b0 = T0();
+      const capRes = new Set(), cost = {};
+      addPrices(cost, prices, snap(), capRes);
+      const undo = applyChain(chain);
+      let Ta;
+      try { refresh(chain); Ta = plan(snap(), cost, capRes); }
+      catch (e) { Ta = b0.T; }
+      finally { undo(); refresh(chain); }
+      const d = isFinite(b0.T) ? (isFinite(Ta) ? b0.T - Ta : -Infinity) : (isFinite(Ta) ? Infinity : 0);
+      cache['chain:' + key] = { day: now, d };
+      return d;
+    }
     // Re-score candidates: score x 2^(-k * rel), rel = dT / (t130ScaleYears years) clipped to [-1, 1]. Lower score =
     // chosen first. dT already includes the goal's own cost, so rel > 0 means it pays back before 130.
     function rescore(list) {
@@ -1433,7 +1459,8 @@
       const b0 = T0();
       for (const c of list) {
         if (c.tier > 2 || !c.prices) continue;
-        let d; try { d = delta(c); } catch (e) { continue; }
+        // A milestone step (or its storage/producer) carries its chain's delta-T, shared over the steps left.
+        let d; try { d = c.chainDT !== undefined ? c.chainDT / Math.max(1, c.chainLeft || 1) : delta(c); } catch (e) { continue; }
         let rel = isFinite(b0.T) ? d / scale : (d > 0 ? 1 : (d < 0 ? -1 : 0));
         rel = Math.max(-1, Math.min(1, isFinite(rel) ? rel : Math.sign(rel)));
         c.dT = d; c.score = c.score * Math.pow(2, -k * rel);
@@ -1448,7 +1475,7 @@
       const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
       return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'more titanium per zebra trade (t130)', tier: 2, score: (eta + 5) / w };
     }
-    return { rescore, delta, shipCandidate, T0: () => T0().T, reset: () => { base = null; for (const k in cache) delete cache[k]; } };
+    return { rescore, delta, chainDelta, shipCandidate, T0: () => T0().T, reset: () => { base = null; for (const k in cache) delete cache[k]; } };
   })();
 
   function investCandidate(goal) {
@@ -1590,10 +1617,134 @@
     return isFinite(cost) && saved >= (Number(S.shipGainFactor) || 6) * cost;
   }
 
-  function techCandidate() {
+  // ---------------------------------------------------------------------------
+  // P2 milestone chain planner (ERA_PLAN §8): chains built live from the game's unlock data.
+  // ---------------------------------------------------------------------------
+  let unlockMaps = null;
+  function unlockBy() {
+    if (unlockMaps) return unlockMaps;
+    const tech = {}, upg = {}, bld = {};
+    for (const t of game.science.techs) {
+      const u = t.unlocks || {};
+      (u.tech || []).forEach((x) => { tech[x] = tech[x] || t.name; });
+      (u.upgrades || []).forEach((x) => { upg[x] = upg[x] || { type: 'tech', name: t.name }; });
+      (u.buildings || []).forEach((x) => { bld[x] = bld[x] || t.name; });
+    }
+    for (const w of game.workshop.upgrades) ((w.unlocks || {}).upgrades || []).forEach((x) => { upg[x] = upg[x] || { type: 'upg', name: w.name }; });
+    unlockMaps = { tech, upg, bld };
+    return unlockMaps;
+  }
+  function techChain(name, out) {
+    const t = game.science.get(name);
+    if (!t || t.researched || out.some((o) => o.item === t)) return out;
+    if (!t.unlocked && unlockBy().tech[name]) techChain(unlockBy().tech[name], out);
+    out.push({ type: 'tech', item: t, name });
+    return out;
+  }
+  function upgChain(name, out) {
+    const u = game.workshop.get(name);
+    if (!u || u.researched || out.some((o) => o.item === u)) return out;
+    const p = !u.unlocked && unlockBy().upg[name];
+    if (p) { if (p.type === 'tech') techChain(p.name, out); else upgChain(p.name, out); }
+    out.push({ type: 'upg', item: u, name });
+    return out;
+  }
+  // Missing steps of milestone m in order, or null when it is done or can no longer be taken (blocked policy).
+  function chainSteps(m) {
+    const g = m.goal || {};
+    if (g.type === 'pol') {
+      const p = game.science.getPolicy && game.science.getPolicy(g.name);
+      if (!p || p.researched || p.blocked) return null;
+      if ((p.blocks || []).some((b) => { const q = game.science.getPolicy(b); return q && q.researched; })) return null;
+    } else if (g.type === 'upg') { const u = game.workshop.get(g.name); if (!u || u.researched) return null; }
+    else if (g.type === 'tech') { const t = game.science.get(g.name); if (!t || t.researched) return null; }
+    const out = [];
+    for (const a of m.also || []) {
+      if (a.type !== 'bld') continue;
+      const b = game.bld.get(a.name);
+      if (!b || b.val >= (a.n || 1)) continue;
+      if (!b.unlocked && unlockBy().bld[a.name]) techChain(unlockBy().bld[a.name], out);
+      out.push({ type: 'bld', item: b, name: a.name, n: (a.n || 1) - b.val });
+    }
+    if (g.type === 'pol') out.push({ type: 'pol', item: game.science.getPolicy(g.name), name: g.name });
+    else if (g.type === 'upg') upgChain(g.name, out);
+    else if (g.type === 'tech') techChain(g.name, out);
+    return out.length ? out : null;
+  }
+  function policyPrices(p) {
+    let prices = p.prices;
+    try { const Cls = resolveClass(['classes.ui.PolicyBtnController']); prices = new Cls(game).fetchModel({ id: p.name }).prices || prices; } catch (e) { /* keep */ }
+    return prices;
+  }
+  function stepPrices(s) {
+    if (s.type === 'tech') return game.science.getPrices(s.item);
+    if (s.type === 'upg') return typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(s.item) : s.item.prices;
+    if (s.type === 'pol') return policyPrices(s.item);
+    if (s.type === 'bld') { const out = []; for (let k = 0; k < (s.n || 1); k++) for (const q of game.bld.getPrices(s.name, k)) out.push({ name: q.name, val: q.val }); return out; }
+    return [];
+  }
+  // Candidate for the next step of a milestone, or null (step locked, or its storage is out of reach).
+  function stepCandidate(m, steps, i, dT) { // i: index of the step (always 0 today)
+    const s = steps[i];
+    if (!s.item || !s.item.unlocked) return null; // e.g. Fascism waits for the game to unlock it after the factory
+    const why = `milestone ${m.id} ${steps.length - i}/${steps.length} left`;
+    let c;
+    if (s.type === 'bld') c = candidate('invest', s.name, Number(S.housingWeight) || 1, why);
+    else {
+      const prices = s.type === 'pol' ? policyPrices(s.item) : stepPrices(s);
+      const block = storageBlock(prices);
+      const eta = block ? Infinity : etaFor(prices);
+      const kind = s.type === 'tech' ? 'tech' : (s.type === 'upg' ? 'upgrade' : 'policy');
+      const w = s.type === 'tech' ? (Number(S.techWeight) || 1) : (s.type === 'upg' ? (Number(S.upgradeWeight) || 1) * upgradeValue(s.item)
+        : (Number(S.policyWeight) || 1));
+      c = { kind, name: s.name, label: s.item.label || s.name, prices, eta, block, weight: w, why, score: (eta + 5) / w };
+    }
+    if (!c) return null;
+    if (c.block && !storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val, 0, true)) return null;
+    c.tier = 2; c.chainKey = m.id; c.chainDT = dT; c.chainLeft = steps.length - i;
+    return c;
+  }
+  // Year each milestone item was first seen done (bench logging; lost on reload).
+  function trackMilestones() {
+    const ms = state.msYears = state.msYears || {};
+    const y = game.calendar.year;
+    const done = {
+      industrialization: () => game.science.get('industrialization').researched,
+      mechanization: () => game.science.get('mechanization').researched,
+      factory: () => game.bld.get('factory').val > 0,
+      fascism: () => { const p = game.science.getPolicy && game.science.getPolicy('fascism'); return !!(p && p.researched); },
+      concreteHuts: () => game.workshop.get('concreteHuts').researched,
+    };
+    if (!state.msSeen) { state.msSeen = true; for (const k in done) { try { if (done[k]()) ms[k] = 'pre'; } catch (e) { /* ignore */ } } return; }
+    for (const k in done) { if (ms[k] !== undefined) continue; try { if (done[k]()) ms[k] = y; } catch (e) { /* ignore */ } }
+  }
+  // The best open milestone (highest chain delta-T, at least -chainSlackYears) whose next step can be worked on.
+  function milestoneCandidate() {
+    if (!S.chainPlanner || !t130On()) return null;
+    const year = 400 * (game.calendar.ticksPerDay || 10) / (game.ticksPerSecond || 5);
+    const slack = -(Number(S.chainSlackYears) || 0) * year;
+    const opts = [];
+    for (const m of S.milestones || []) {
+      const steps = chainSteps(m);
+      if (!steps) continue;
+      const all = [];
+      for (const s of steps) for (const q of stepPrices(s)) all.push({ name: q.name, val: q.val });
+      let dT;
+      try { dT = T130.chainDelta(m.id, steps.map((s) => ({ type: s.type, item: s.item, n: s.n })), all); } catch (e) { continue; }
+      if (!(dT >= slack)) continue;
+      opts.push({ m, steps, dT });
+    }
+    opts.sort((a, b) => b.dT - a.dT);
+    state.milestones = opts.map((o) => `${o.m.id} dT ${(o.dT / year).toFixed(1)}y next ${o.steps[0].name}`);
+    // steps hold only what is missing, in order: step 0 is the next one (prerequisites first)
+    for (const o of opts) { const c = stepCandidate(o.m, o.steps, 0, o.dT); if (c) return c; }
+    return null;
+  }
+
+  function techCandidate(skip) {
     for (const name of S.techPath) {
       const t = game.science.get(name);
-      if (!t || t.researched) continue;
+      if (!t || t.researched || name === skip) continue;
       if (!t.unlocked) continue; // later techs in the path wait for their prerequisites
       const prices = game.science.getPrices(t);
       const block = storageBlock(prices);
@@ -1603,6 +1754,9 @@
     }
     return null;
   }
+
+  // A storage/producer step taken in place of a milestone step is valued with that milestone's chain (P2).
+  function inheritChain(dst, c) { if (c.chainKey) { dst.chainKey = c.chainKey; dst.chainDT = c.chainDT; dst.chainLeft = c.chainLeft; } }
 
   function chooseTarget(m) {
     const cands = [];
@@ -1656,9 +1810,14 @@
     }
 
     // 2b. Next tech on the research path.
-    const tc = techCandidate();
+    // 2a. P2: next step of the best milestone chain (its tech/upgrade is then skipped by the path/upgrade slots).
+    try { trackMilestones(); } catch (e) { /* logging only */ }
+    let mc = null;
+    try { mc = milestoneCandidate(); } catch (e) { log('milestone planner failed: ' + e.message); }
+    const tc = techCandidate(mc && mc.kind === 'tech' ? mc.name : null);
     if (tc) cands.push(tc);
-    const uc = upgradeCandidate();
+    if (mc) cands.push(mc);
+    const uc = upgradeCandidate(mc && mc.kind === 'upgrade' ? mc.name : null);
     if (uc) cands.push(uc);
     const pc = policyCandidate();
     if (pc) cands.push(pc);
@@ -1697,16 +1856,16 @@
       if (noSource) {
         let pr = resolveSource(noSource, forced);
         if (pr && pr.block) {
-          const st = storageFor(pr.block, (pr.prices.find((x) => x.name === pr.block) || {}).val, 0, c.kind === 'tech');
+          const st = storageFor(pr.block, (pr.prices.find((x) => x.name === pr.block) || {}).val, 0, c.kind === 'tech' || !!c.chainKey);
           if (st) st.why = `${pr.label} (for ${noSource}) needs more ${pr.block} storage`;
           pr = st;
         }
-        if (pr) { if (!pr.why.includes('storage')) pr.why = `${c.label} needs ${noSource} income`; pr.weight = c.weight; pr.tier = c.tier; pr.score = (pr.eta + 5) / pr.weight; final.push(pr); }
+        if (pr) { if (!pr.why.includes('storage')) pr.why = `${c.label} needs ${noSource} income`; pr.weight = c.weight; pr.tier = c.tier; pr.score = (pr.eta + 5) / pr.weight; inheritChain(pr, c); final.push(pr); }
         continue;
       }
       if (c.block) {
-        const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val, 0, c.kind === 'tech');
-        if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; final.push(st); }
+        const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val, 0, c.kind === 'tech' || !!c.chainKey);
+        if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; inheritChain(st, c); final.push(st); }
       } else final.push(c);
     }
     // Support buildings may not take scarce resources (crafted, culture, science, faith…) a goal is saving.
@@ -2039,7 +2198,7 @@
   function executeTarget(target) {
     craftFor(target);
     if (!target || !isFinite(target.eta) || !canAfford(target.prices)) return false;
-    if (target.kind === 'policy') return policies(true);
+    if (target.kind === 'policy') return target.chainKey ? buyPolicy(target.name, true) : policies(true);
     if (target.kind === 'craft') {
       if (game.workshop.craft(target.name, 1)) { record('craft:' + target.name, target.prices); log(`Crafted a ${target.label} — ${target.why}`); return true; }
       return false;
@@ -2050,7 +2209,7 @@
       return false;
     }
     if (target.kind === 'tech') {
-      if (buyResearchLike('tech', target.name)) { log(`Researched ${target.label} — research path`); return true; }
+      if (buyResearchLike('tech', target.name)) { log(`Researched ${target.label} — ${target.why || "research path"}`); return true; }
       return false;
     }
     if (buyBuilding(target.name)) {
@@ -2172,23 +2331,27 @@
     if (S.policyMode !== 'auto') return false;
     const Cls = resolveClass(['classes.ui.PolicyBtnController']);
     if (!Cls || !game.science.getPolicy) return false;
-    for (const name of S.policyPlan) {
-      const p = game.science.getPolicy(name);
-      if (!p || !p.unlocked || p.researched || p.blocked) continue;
-      if ((p.blocks || []).some((b) => { const q = game.science.getPolicy(b); return q && q.researched; })) continue;
-      try {
-        const ctrl = new Cls(game);
-        const model = ctrl.fetchModel({ id: name });
-        const prices = model.prices || p.prices;
-        if (!(asTarget ? canAfford(prices) : canAffordSurplus(prices))) continue;
-        ctrl.buyItem(model, { boughtByQueue: true });
-        if (p.researched) {
-          record('policy:' + name, prices);
-          log(`Policy: ${p.label || name} — ${POLICY_WHY[name] || 'policy plan'}`);
-          return true;
-        }
-      } catch (e) { console.warn('[KG Auto] policy failed', name, e); }
-    }
+    for (const name of S.policyPlan) if (buyPolicy(name, asTarget, Cls)) return true;
+    return false;
+  }
+  function buyPolicy(name, asTarget, Cls) {
+    Cls = Cls || resolveClass(['classes.ui.PolicyBtnController']);
+    if (!Cls || !game.science.getPolicy) return false;
+    const p = game.science.getPolicy(name);
+    if (!p || !p.unlocked || p.researched || p.blocked) return false;
+    if ((p.blocks || []).some((b) => { const q = game.science.getPolicy(b); return q && q.researched; })) return false;
+    try {
+      const ctrl = new Cls(game);
+      const model = ctrl.fetchModel({ id: name });
+      const prices = model.prices || p.prices;
+      if (!(asTarget ? canAfford(prices) : canAffordSurplus(prices))) return false;
+      ctrl.buyItem(model, { boughtByQueue: true });
+      if (p.researched) {
+        record('policy:' + name, prices);
+        log(`Policy: ${p.label || name} — ${POLICY_WHY[name] || 'milestone'}`);
+        return true;
+      }
+    } catch (e) { console.warn('[KG Auto] policy failed', name, e); }
     return false;
   }
 
