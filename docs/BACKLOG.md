@@ -8,7 +8,7 @@ each item are in the sections below (old numbers in brackets).
    Proof: ships >= 150 by y400, titanium income x3, mansions >= 15 by y450 (now 6-7).
 2. [x] **P1 step B — delta-T ranks goals** — done 2026-12-10 (dev, default off): y450 104.3, y550 112.0 vs 88/97.7; ON by default since 0.10.0 (user 2026-12-10). (setting `valueMode: 't130'`, default off). Reuses t130.js logic, so every
    later choice is ranked by time to 130. Proof: y450 >= 95 kittens, y550 >= 110, 0 deaths; gate passes.
-3. **P2 — milestone chain planner** replacing fixed techPath. Probe: Concrete Huts and the Fascism chain rank 2nd/4th
+3. **P2 — milestone chain planner** replacing fixed techPath (design: ERA_PLAN §8, awaiting user OK). Probe: Concrete Huts and the Fascism chain rank 2nd/4th
    at y450. Proof: Mechanization before y450, Concrete Huts + Fascism before y500.
 4. [x] **Praise while blocked** [Later] — done 2026-12-10 (dev): praise when gold is slower than the faith refill; no change in tests, gate PASS. Small fix, quick win: faith is held at cap while a religion upgrade waits on
    gold. Metric: faith spent/year, no regression on the gate.

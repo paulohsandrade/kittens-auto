@@ -111,3 +111,55 @@ No behaviour change or gate. Then **P3** (likely largest gain), then P1 step B, 
 2026-12-10: next step set to P1 step A; culture storage parked (alt. metric: Appeasement + Cultural Exchange by y300).
 
 Full original text: docs/archive/ERA_PLAN-2026-12-10-full.md
+
+## 8. P2 design (planner, 2026-12-10; not built yet)
+**Facts (game source).** Electricity -> Industrialization (100k sci, 25 blueprints) -> Mechanization (115k sci,
+45 bp; unlocks factory, concrete craft, upgrade strenghtenBuild). Factory = 2000 Ti + 2500 plate + 15 concrete.
+Fascism policy = 15000 culture; unlocked by Monarchy, usable only once factory val > 0 (science.js:1049-1063);
+blocks liberalism/communism. strenghtenBuild (100k sci, 50 concrete) unlocks Concrete Huts (3000 Ti, 125k sci,
+45 concrete). Concrete = 2500 slab + 25 steel, so the two chains need 110 concrete = 275k slabs before craft ratio.
+**Why it is late now.** In t130 mode each tech is rescored alone: Industrialization or Mechanization alone has
+dT <= 0 (no effect on housing), so they sink; only the whole chain pays (probe y450: Concrete Huts chain -54 y,
+Fascism chain -34 y). Nothing ever builds the first factory, so Fascism can never unlock.
+
+**Data.** New setting `milestones` (ordered list, data only):
+`[{id:'fascism', goal:{type:'pol',name:'fascism'}, also:[{type:'bld',name:'factory',n:1}]},
+  {id:'concreteHuts', goal:{type:'upg',name:'concreteHuts'}}]` (Mechanization is a shared step of both).
+Chain = missing steps, built live from game data like probes/t130.js (`techBy`/`upgBy` maps from `unlocks`,
+recursive `techChain`/`upgChain`), plus `also` steps placed after the tech that unlocks them, goal last.
+Steps: `{type:'tech'|'upg'|'bld'|'pol', name}`. Done = goal researched; skipped if blocked by a bought policy.
+
+**Choosing the next step** (new `milestoneCandidate()`, only when `chainPlanner` on AND `t130On()`; before 40
+kittens the opening stays on techPath, so the y50 gate is untouched):
+1. For each open milestone: chain dT = `T130.delta` of the WHOLE chain (cost = sum of all step prices, effect =
+   all steps applied, same apply/undo as today). Cached per milestone for t130EveryDays (key `chain:<id>`).
+2. Best milestone = highest chain dT; skip if dT < -`chainSlackYears` (default 0 = must pay before 130).
+3. Next step = first step whose item is unlocked and affordable in storage terms (as techCandidate does).
+4. Emit ONE tier-2 candidate with the step's own kind (tech/upgrade/policy; factory via `candidate('invest'...)`
+   path used for buildings), prices of that step only, `chainKey` + `why: 'milestone fascism 2/4'`.
+5. `T130.rescore`: if `c.chainKey` is set use the cached chain dT instead of the step's own dT, and divide by the
+   number of steps left (dT per step, so a 1-step chain is not outranked by a 5-step one with equal dT).
+**Interaction.** techCandidate keeps the techPath fallback but skips names that are steps of an open chain;
+policyCandidate skips 'fascism' while the planner owns it (no double candidates). storageFor gets
+`isTech = true` for chain steps (science cap 115k/125k needs the same storage budget techs get). Crafted inputs
+(blueprints, concrete, plates) flow through goalNeeds/craftTowardGoals as for any goal.
+
+**Functions that change** (kittens-auto.js): DEFAULTS (`chainPlanner: false`, `milestones`, `chainSlackYears: 0`);
+new `chainSteps(m)` + `milestoneCandidate()` near techCandidate (~:1593); T130: `chainOf(c)` returns `c.chain`
+when present, `delta()` cache key uses `c.chainKey`, `rescore()` per-step rule; techCandidate/policyCandidate
+dedupe; chooseTarget pushes `milestoneCandidate()` after tc; storageFor flag (~:1700, :1708). No change to
+jobs, ships (shipInvest stays off), economy slot.
+
+**Bench (A/B, PC runner).** 1) `ka.py long --load y300 --seeds 1 2 3 --segments 3 --ticks 200000 --tag _p2`
+(chainPlanner on) vs `--tag _p2base` (off): log per seed the year of Mechanization, factory, Fascism, Concrete
+Huts + kittens y400/y450. 2) If y450 >= _p2base and milestones met: fresh `ka.py long --seeds 1 2 3 --segments 6
+--tag _p2fresh`. Targets: Mechanization < y450, Concrete Huts + Fascism < y500 (all 3 seeds); kittens y400 >= 91.3,
+y500 >= 106.3; 0 deaths. Then gate; default on only after the user agrees.
+
+**Risks.** (a) Chain dT may stay negative until ships raise Ti/trade (probe y300: -1186 y), starting the chain
+too late for y450 -> knob `chainSlackYears` (try 5-10) before inventing new rules. (b) 110 concrete is a large
+minerals/slab sink competing with mansions; the T model counts it, but craft ratio is optimistic -> watch
+mansions y450. (c) 15000 culture for Fascism may exceed the culture cap (culture storage item dropped): check
+`resPool.get('culture').maxValue` at y400 in the _p2base saves first; if short, the chain stalls on storage.
+(d) chain delta is ~1 extra plan() per milestone per 20 days: cheap. (e) factory has no resource upkeep (+5% craft
+ratio, uses energy and makes pollution, buildings.js:1538-1575): one is enough; leave further factories to t130.
