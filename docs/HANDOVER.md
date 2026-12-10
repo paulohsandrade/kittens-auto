@@ -2,21 +2,16 @@
 Updated: 2026-12-10
 
 ## Next step (read ONLY this section when /next runs)
-Goal: build the read-only time-to-130 probe (ERA_PLAN P1 step A) and learn which route to 130 kittens is cheapest.
-Model: sonnet (worker subagent) - defined tooling + probe task, no behaviour change.
-Read first: docs/ERA_PLAN.md §4, §6 (P1) and §7; grep kittens-auto.js for planHousing, costWS, kgAuto.dbg; one existing probe (tools/harness/probes/goals.js) as a template.
-Do:
-1. Write `tools/harness/probes/t130.js`: T(now), planned housing mix (huts/log houses/mansions), binding resource, titanium-via-zebras rate, top 10 actions by delta-T.
-2. Run: `bash tools/runner/run.sh t130 "python tools/harness/ka.py probe t130 --load y300 --ticks 20"`, same with the y450 save (long-s2).
-3. Log the result in EXPERIMENTS (one entry) and compare with ERA_PLAN's hand analysis.
-Done when: the probe prints for both saves and ships / Mechanization chain / Concrete Huts rank near the top (or we learn why not).
-Do NOT: change kittens-auto.js behaviour; run benchmarks or the gate; push main.
-Ask me before: starting P3 code changes.
+Goal: P3 — ships and gold producers as payback investments, so titanium stops being the wall (BACKLOG item 1).
+Model: planner for the design (how ships/geologists/calciners get valued), then worker to implement and benchmark.
+Read first: docs/ERA_PLAN.md §4 and §6 (P3); EXPERIMENTS "t130 probe"; BACKLOG Details items 2 and 3; grep
+kittens-auto.js for maxShips, valueWS, costWS; probe tools/harness/probes/t130.js (ships/titanium math).
+Done when: 3 seeds show ships >= 150 by y400, titanium income x3, mansions >= 15 by y450, 0 deaths; gate passes.
+Do NOT: push main or release without the user.
+Ask me before: starting the code changes (user decision: P3 changes behaviour).
 
 ## After that
-- P3: ships + gold producers as payback investments (drop maxShips). Proof: ships >= 150 by y400, mansions >= 15 by y450.
-- P1 step B (`valueMode: 't130'`, default off), then P2 milestone planner; P4/P5 later (order in BACKLOG).
-- Culture storage (old next step) is parked; "Fascism by y200" is impossible.
+- Order of the rest by impact: BACKLOG "Priority by impact" (P1-B, P2, praise fix, P5, P4, opening, tuner...).
 
 ## Now
 - **main = 0.9.5** (gate PASS y50 33.25, late 61.5); dev = main + docs only. User plays 0.9.5.
