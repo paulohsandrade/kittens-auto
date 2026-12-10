@@ -1,5 +1,14 @@
 # Changelog
 
+## Docs — 2026-12-10 (era plan)
+- docs/ERA_PLAN.md: eras, why we stall at ~100 kittens (titanium/gold, one-step optimizer), structural proposals P1-P5; BACKLOG ordered.
+
+## Docs — 2026-12-10
+- Religion check: praise at 95% faith cap (holds for the next religion upgrade); BACKLOG "Praise while blocked" added.
+
+## Docs — 2026-12-05
+- Docs cleanup (budgets, summaries, docs/TOOLS.md, docs/archive/); PLAYBOOKS release steps use plain git on the PC.
+
 ## 0.9.5 — 2026-12-05 (gold/titanium pricing, minStaySec 100)
 - minStaySec default 200 -> 100 (night tuner run 1 + 5-seed check; gate PASS).
 - Valuation: resources no job makes (gold, iron, titanium, culture, oil...) now cost income-seconds x nonJobShare (0.2)

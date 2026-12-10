@@ -1,5 +1,18 @@
 # Backlog
 
+## Next steps (era plan, docs/ERA_PLAN.md §6–7) — do in this order
+User decision 2026-12-10: these come next, before the culture-storage item ("Fascism by y200" is impossible).
+1. **P1 step A — t130 probe (read-only).** `tools/harness/probes/t130.js`: T(now), housing mix, binding resource,
+   top 10 actions by delta-T on the y300 / y450 saves. Done when ships, Mechanization chain, Concrete Huts rank top.
+2. **P3 — titanium/gold supply.** Ships (and gold producers) as payback investments; drop maxShips. Proof: ships
+   >= 150 by y400, titanium income x3, mansions >= 15 by y450 (now 6-7).
+3. **P1 step B — delta-T ranks goals** (setting `valueMode: 't130'`, default off). Proof: y450 >= 95 kittens,
+   y550 >= 110, 0 deaths; gate passes.
+4. **P2 — milestone chain planner** replacing fixed techPath. Proof: Mechanization before y450, Concrete Huts +
+   Fascism before y500.
+5. **P4 — full value function** (all resources + happiness). Proof: y400 kittens >= 84.
+6. **P5 — plan-driven jobs.** Proof: fewer cap/limit stalls, y400 kittens not worse.
+
 Priority order, top = next. Each item: what, why, how we'll know it worked (metric).
 Move finished items to CHANGELOG.md. Questions for the user go under "Open questions".
 
@@ -56,6 +69,8 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 - Regression baselines from the PC (gate.py --update after each release).
 - Nightly long run as a scheduled task (only if credits allow).
 - Run 2+ goals (after 60 paragon).
+- Praise while blocked (user request 2026-12-10): `praise()` holds faith at cap for the next religion upgrade even
+  when that upgrade waits on gold (Golden Spire, Sun Altar), wasting faith. Praise anyway when a non-faith price is short.
 
 ## Open questions for the user
 - (answered 2026-12-02) User has no opening build order (played once, long ago) → we design it from game data

@@ -3,6 +3,16 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## Summary
+- Released 0.9.5 (ac7d452). Gate baselines (tools/harness/baselines.json): fresh y50 33.25, late +50y 61.5 (from 42), 0 deaths.
+- Latest long run (long-s1 y300, 3 seeds, nonJobShare 0.2 no furs), kittens/techs: y400 81.0/25.0, y450 88.0/25.3, y550 98.3/28.7 (base y550 89.7/27.3).
+- Adopted: housingWeight 8, feedFromSurplus, potentialSources, cycle-every 20, storageMaxSec 40000 + storageOtherShare 0.06, minStaySec 100, nonJobShare 0.2.
+- Rejected: foodMargin 0, supportShareMax 0.4, researchShare 0.45, demandBoost 3, need-based valuation floor 0.1, craft-toward for building goals, count-capped storage.
+- Rejected: nonJobShare including furs (Electricity late), maxShips 250 alone, bare-Node harness, offline catch-up; storageChain showed no effect up to y450.
+- Pace gap: user's reset 1 implies ~130 kittens by about year 325-430; ours is still well behind.
+- Runner jobs/saves named below: tooling-speed (read: bash tools/runner/wait.sh tooling-speed), long-s1, long-s2; full output in tools/harness/out/.
+- Entry order is mixed (older sections newest first, later ones appended at the bottom): the newest is "Wall after Industrialization" (2026-12-05), last in file.
+
 ## Pace reference
 User finished reset 1 within 3–4 real days of casual play ≈ 1.3–1.7M ticks ≈ game year 325–430 for 130 kittens.
 Our pace: ~25 kittens at year 50, ~45 at year 200 → still clearly behind. Happiness low early is expected.
