@@ -17,7 +17,7 @@ each item are in the sections below (old numbers in brackets).
 6. **P4 — full value function** (all resources + happiness). Proof: y400 kittens >= 84.
 7. **Opening book (early speed)** [Now 1]. y50 33 kittens; settings sweep is exhausted, needs structural changes.
 8. **Night tuner runs** [Now 0b]. Tune settings after the structural changes above land (tuning first would be wasted).
-9. **Tooling speed follow-up** [Now -1]. No gameplay gain; saves runner time only.
+9. [x] **Tooling speed follow-up** [Now -1] — done 2026-12-10: cache-every 50/100 DIFF, default stays 25. No gameplay gain; saves runner time only.
 10. **Culture storage** [Now 4]. Parked ("Fascism by y200" is impossible); P2 covers Fascism.
 Done: P1 step A — t130 probe (2026-12-10, EXPERIMENTS "t130 probe"); research stall [Now 0] mostly done (0.9.3).
 
@@ -25,7 +25,7 @@ Priority order, top = next. Each item: what, why, how we'll know it worked (metr
 Move finished items to CHANGELOG.md. Questions for the user go under "Open questions".
 
 ## Details (old "Now" list; order is set above)
--1. **Tooling follow-up (needs the runner restarted with the new watcher).** `bash tools/runner/wait.sh tooling-speed`
+-1. [x] DONE 2026-12-10 (cache-every 50/100 DIFF → default 25 kept; see EXPERIMENTS). **Tooling follow-up.** `bash tools/runner/wait.sh tooling-speed`
    → speed numbers. If cache-every 50/100 prints SAME on all seeds, make it the kg.py default and re-run
    `ka.py gate` (numbers must stay identical). cycle-every 20: done (default since 2026-12-04, user decision).
    Bigger options (not built): one browser for several games (saves start-up only, ~5–10% on gate), Node runner

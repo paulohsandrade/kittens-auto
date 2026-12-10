@@ -1,5 +1,8 @@
 # Changelog
 
+## Tools — 2026-12-10 (tooling speed follow-up)
+- tooling-speed numbers read: cache-every 50/100 change results (DIFF), gain <8% → kg.py default stays 25. BACKLOG item 9 closed.
+
 ## Tools/docs — 2026-12-10 (t130 probe)
 - tools/harness/probes/t130.js: read-only time-to-130 estimate, housing mix, binding resource, top actions by delta-T (y300 top 3 = ships; y450 top 4 = ships, Concrete Huts, Fascism chain).
 - BACKLOG reordered by impact (P3 ships/gold first).
