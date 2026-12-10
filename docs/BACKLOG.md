@@ -4,7 +4,7 @@ Top = next. Each item: what, why, metric. Finished items → CHANGELOG.md; old d
 docs/archive/BACKLOG-2026-12.md. Questions for the user go under "Open questions".
 
 ## Priority by impact (user decision 2026-12-10) — top = next
-Ordered by expected gain in kittens/techs per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
+Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by expected T(130) gain per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
 numbers in brackets (details in the archive).
 1. [x] **P3 — titanium/gold supply** — done 2026-12-10 (dev, `shipInvest` default off): y400 ships 265, Ti/y 121
    vs 6, y450 mansions 17, kittens 105.3 vs 88; user decides default on (or t130 mode, same level).
@@ -44,8 +44,8 @@ Done: P1 step A — t130 probe (2026-12-10); research stall [Now 0] mostly done 
 - Run 2+ goals (after 60 paragon).
 
 ## Open questions for the user
-- P3 `shipInvest`: turn on by default (or rely on t130 mode, same level)? (item 1)
-- 2026-12-04 storage budget: y400 kittens 80 → 77.5 for techs 22 → 24.5 — user to accept the trade-off.
+- (none) — answered 2026-12-10: shipInvest stays off (t130 covers ships); storage trade-offs are judged by T(130),
+  not by kittens at each year milestone (DECISIONS).
 
 ## User requests 2026-12-04 (after 0.9.3)
 - No hard cap on storage buildings; decide by payback (count limit = tunable "max payback time").

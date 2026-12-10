@@ -153,3 +153,8 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
   Fascism stays a goal only if the p2store check prices the culture route under ~60 village-years at y450.
 - 2026-12-10 (user): Fascism is "very much worth it" (log houses -50%, no per-kitten unhappiness). Next test:
   a rule that builds exactly 1 factory right after Mechanization (only as the Fascism key). BACKLOG 3b.
+
+## Main goal (user decision 2026-12-10)
+- The goal is the shortest total time to 130 kittens, T(130). Kittens at year milestones (y400, y500...) are only
+  progress signals, not targets: a change that costs kittens at y400 but reaches 130 sooner is a win. Judge every
+  experiment, trade-off and "Done when" by T(130) (and 0 deaths). Answers the 2026-12-04 storage trade-off question.

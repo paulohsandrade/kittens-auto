@@ -3,6 +3,10 @@
 Automation userscript for Kittens Game (kittensgame.com/web). Owner: paulohsandrade (not a programmer: explain
 results in plain words, decide technical details yourself). User plays in the browser via Tampermonkey.
 
+## Goal (user decision 2026-12-10)
+- Minimize total time to 130 kittens, T(130). Kittens at year milestones are signals, not targets; judge every
+  change by T(130) and 0 deaths.
+
 ## Where things are
 - `kittens-auto.js` — the script. `loader.user.js` — Tampermonkey loader (fetches the script from `main`; never edit).
 - `docs/BACKLOG.md` — what to do next (start here). `docs/DECISIONS.md` — why things are as they are; the user's

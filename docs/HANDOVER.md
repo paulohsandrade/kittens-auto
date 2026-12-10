@@ -9,7 +9,7 @@ Read first: BACKLOG 3b; DECISIONS "P2b storage goals" (last line); EXPERIMENTS "
 Do: 1. new flag (default off): after Mechanization, reserve titanium/plates/concrete for factory #1 ahead of
 mansions/ships; adopt Fascism when culture allows (try with and without `storageBoosters`).
 2. bench from y300, 3 seeds, vs `_p2base5`, runner `--desc`/`--base` (TOOLS "Runner window"); log EXPERIMENTS; gate.
-Done when: factory + Fascism soon after Mechanization, y550/y600 kittens > base (119.0 at y550), 0 deaths, gate passes.
+Done when: factory + Fascism soon after Mechanization, T(130) sooner than base (main goal; year kittens are signals), 0 deaths, gate passes.
 Do NOT: build factories for crafting; turn storageBoosters, chainPlanner or shipInvest on by default; push main.
 Ask me before: turning the new flag on by default.
 
