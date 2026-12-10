@@ -7,6 +7,9 @@ Summary (newest first):
 - 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
 Details below, newest first.
 
+## Tooling (no VERSION bump) — 2026-12-10 (runner progress bars)
+- Runner jobs show progress (bar, %, game i/N, seed/segment, game year, ETA) in the runner window (every 30 s + title) and in `ka.py status`. kg.py runs ticks in 20k chunks (results verified identical) and writes tools/runner/progress/<job>/; new tools/harness/progress.py.
+
 ## 0.10.0 — 2026-12-10
 - `valueMode: 't130'` is the default (user decision). Fresh 3 seeds: y400 91.3, y500 106.3, y600 119.3 kittens, 0 deaths (0.9.5: y400 81.0). Includes P3 (shipInvest, off), praise-while-blocked, t130 mode. Gate PASS.
 

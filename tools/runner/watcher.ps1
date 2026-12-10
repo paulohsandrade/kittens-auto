@@ -44,6 +44,20 @@ Write-Host "Python: $pyExe"
 Write-Host "Leave this window open while Claude runs simulations. Close it to stop (running jobs stop too)."
 Write-Host ""
 
+# Progress (2026-12-10): every 30 s while jobs run, one line per job from tools\harness\progress.py (only printed
+# when it changed) and a short summary in the window title. Any failure here is ignored.
+$progAt = [DateTime]::MinValue; $progLast = ''
+function Show-Progress {
+    try {
+        $txt = (& $pyExe tools/harness/progress.py 2>$null | Out-String).Trim()
+        $Host.UI.RawUI.WindowTitle = if ($txt) { 'Runner: ' + (($txt -split "`r?`n" | ForEach-Object { ($_ -replace '\s*\|.*\| ETA', ' ETA') }) -join ' ; ') } else { 'Kittens Auto simulation runner' }
+        if ($txt -and $txt -ne $script:progLast) {
+            foreach ($l in ($txt -split "`r?`n")) { Write-Host "[$(Get-Date -Format HH:mm:ss)]   $l" }
+        }
+        $script:progLast = $txt
+    } catch {}
+}
+
 $running = @()
 while ($true) {
     (Get-Date).ToString('s') | Set-Content -LiteralPath $alive -Encoding ascii
@@ -74,5 +88,7 @@ while ($true) {
             Write-Host "[$(Get-Date -Format HH:mm:ss)] $name ($($running.Count)/$maxParallel): $cmd"
         }
     }
+    if ($running.Count -gt 0 -and ((Get-Date) - $progAt).TotalSeconds -ge 30) { $progAt = Get-Date; Show-Progress }
+    elseif ($running.Count -eq 0 -and $progLast) { $progLast = ''; $Host.UI.RawUI.WindowTitle = 'Kittens Auto simulation runner' }
     Start-Sleep -Milliseconds 1000
 }

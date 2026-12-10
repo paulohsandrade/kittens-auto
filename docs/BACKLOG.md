@@ -18,7 +18,7 @@ each item are in the sections below (old numbers in brackets).
 7. **Opening book (early speed)** [Now 1]. y50 33 kittens; settings sweep is exhausted, needs structural changes.
 8. **Night tuner runs** [Now 0b]. Tune settings after the structural changes above land (tuning first would be wasted).
 9. [x] **Tooling speed follow-up** [Now -1] — done 2026-12-10: cache-every 50/100 DIFF, default stays 25. No gameplay gain; saves runner time only.
-10. **Culture storage** [Now 4]. Parked ("Fascism by y200" is impossible); P2 covers Fascism.
+10. [x] ~~Culture storage~~ [Now 4] — dropped 2026-12-10 (user): P2 covers Fascism.
 Done: P1 step A — t130 probe (2026-12-10, EXPERIMENTS "t130 probe"); research stall [Now 0] mostly done (0.9.3).
 
 Priority order, top = next. Each item: what, why, how we'll know it worked (metric).
@@ -74,8 +74,7 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 4. **Culture storage for Cultural Exchange / Fascism.** Metric: Fascism adopted by y200.
 
 ## Later
-- Runner progress bars (user request 2026-12-10): show each running job's progress (ticks done / total, game year,
-  ETA) in the runner window and in `ka.py status`; kg.py writes a small progress file every N ticks. No gameplay gain.
+- [x] Runner progress bars — done 2026-12-10 (tools/harness/progress.py; runner window + `ka.py status`, see TOOLS.md).
 - Regression baselines from the PC (gate.py --update after each release).
 - Nightly long run as a scheduled task (only if credits allow).
 - Run 2+ goals (after 60 paragon).

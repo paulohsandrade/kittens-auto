@@ -18,7 +18,7 @@ with sync_playwright() as p:
     kg.boot(page, 'fresh', not a.no_script, {})
     cdp = page.context.new_cdp_session(page)
     cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 200}); cdp.send('Profiler.start')
-    page.evaluate(kg.RUN_JS, {'ticks': a.ticks, 'cycleEvery': 20, 'useScript': not a.no_script, 'reportEvery': 0})
+    page.evaluate(kg.RUN_JS, {'from': 0, 'ticks': a.ticks, 'cycleEvery': 20, 'useScript': not a.no_script, 'reportEvery': 0})
     prof = cdp.send('Profiler.stop')['profile']; b.close()
 nodes = {n['id']: n for n in prof['nodes']}
 selft = collections.Counter()
