@@ -1,5 +1,8 @@
 # Changelog
 
+## Docs — 2026-12-10
+- Religion check: praise at 95% faith cap (holds for the next religion upgrade); BACKLOG "Praise while blocked" added.
+
 ## Docs — 2026-12-05
 - Docs cleanup (budgets, summaries, docs/TOOLS.md, docs/archive/); PLAYBOOKS release steps use plain git on the PC.
 
