@@ -62,7 +62,7 @@
     baseJobWeights: { woodcutter: 2, miner: 1, scholar: 1, hunter: 0.5, priest: 0.5, geologist: 0.5 },
     demandBoost: 6,
     sideBoost: 1,                  // smaller boost for the other goal-level candidates
-    valueMode: 'eta',              // 'eta' (score = time to afford / weight) | 't130' (score scaled by delta time-to-130, ERA_PLAN P1)
+    valueMode: 't130',            // 'eta' (score = time to afford / weight) | 't130' (score scaled by delta time-to-130, ERA_PLAN P1)
     t130K: 4,                      // t130: score x 2^(-t130K * rel), rel = dT / t130ScaleYears, clipped to [-1, 1]
     t130ScaleYears: 10,
     t130EveryDays: 20,
