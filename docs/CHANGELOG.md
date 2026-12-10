@@ -1,5 +1,9 @@
 # Changelog
 
+## Tools/docs — 2026-12-10 (t130 probe)
+- tools/harness/probes/t130.js: read-only time-to-130 estimate, housing mix, binding resource, top actions by delta-T (y300 top 3 = ships; y450 top 4 = ships, Concrete Huts, Fascism chain).
+- BACKLOG reordered by impact (P3 ships/gold first).
+
 ## Docs — 2026-12-10 (era plan)
 - docs/ERA_PLAN.md: eras, why we stall at ~100 kittens (titanium/gold, one-step optimizer), structural proposals P1-P5; BACKLOG ordered.
 

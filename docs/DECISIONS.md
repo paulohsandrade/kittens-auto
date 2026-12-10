@@ -15,6 +15,7 @@ User decisions still in force (details and reasons in the entries below):
 - Sessions (12-04): coordinator + subagents; new chats start from HANDOVER + NEXT_PROMPT.
 
 ## User decisions (binding unless the user changes them)
+- 2026-12-10: backlog is ordered by impact (gain per effort, from the t130 probe); P3 ships/gold first.
 - 2026-12-01 Goal of run 1: 130 kittens (≥ 60 paragon → Engineering, Golden Ratio, Diplomacy at end of run 2).
   Hardcoded goals for now.
 - 2026-12-04 Script cycle every 20 ticks (intervalMs 4000, was 2000 = 10 ticks); harness kg.py --cycle-every
