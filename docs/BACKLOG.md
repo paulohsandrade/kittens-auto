@@ -74,6 +74,8 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 4. **Culture storage for Cultural Exchange / Fascism.** Metric: Fascism adopted by y200.
 
 ## Later
+- Runner progress bars (user request 2026-12-10): show each running job's progress (ticks done / total, game year,
+  ETA) in the runner window and in `ka.py status`; kg.py writes a small progress file every N ticks. No gameplay gain.
 - Regression baselines from the PC (gate.py --update after each release).
 - Nightly long run as a scheduled task (only if credits allow).
 - Run 2+ goals (after 60 paragon).
