@@ -1,5 +1,8 @@
 # Changelog
 
+## Script (dev, no VERSION bump) — 2026-12-10 (valueMode t130)
+- New setting `valueMode: 't130'` (default 'eta' = unchanged): goals re-ranked by delta time-to-130 (t130 probe model), extra trade ships become a goal; from 40 kittens. y300->y550, 3 seeds: y450 104.3 vs 88.0, y550 112.0 vs 97.7 kittens, 0 deaths, ~3-4 fewer techs. Gate PASS.
+
 ## Script (dev, no VERSION bump) — 2026-12-10 (praise while blocked)
 - praise(): no longer holds faith for the next religion upgrade when its other price (gold) takes longer than refilling the faith; setting `religion.praiseWhenBlocked` (default on). Same results in 6 test runs; gate PASS.
 

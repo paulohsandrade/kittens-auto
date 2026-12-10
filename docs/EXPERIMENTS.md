@@ -182,3 +182,14 @@ metric worship (game.religion.faith = all faith praised) at the end.
   (y200: worship 4371/2993/5345, kittens 69/68/69; y300: 15084/21785/21263, kittens 76/75/79, 0 deaths). The case
   does not occur in these runs (Golden Spire/Sun Altar bought by ~y150); it only helps when gold is the slow part.
   Gate PASS (y50 33.25, late 61.5).
+
+## valueMode 't130' — goals ranked by delta-T (2026-12-10, dev, ERA_PLAN P1 step B, BACKLOG item 2)
+Script: T130 module (t130.js model) re-scores tier-2 goals: score x 2^(-t130K * dT/t130ScaleYears), clipped;
+dT cached per goal 20 game days; in t130 mode extra trade ships are a goal too. Active from 40 kittens.
+`ka.py long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000 --tag _pB_*` (y300 -> y550), kittens/techs:
+- base (eta):        y450 88/88/88 (techs 25-26), y550 101/96/96 = 97.7 (techs 29), 0 deaths.
+- t130 k4 scale10:   y450 102/105/106 = 104.3 (techs 24), y550 110/113/113 = 112.0 (techs 25), 0 deaths.
+- t130 k8 scale3:    y450 102/106/105 = 104.3, y550 108/113/112 = 111.0, 0 deaths (no better; defaults kept).
+- Proof target (y450 >= 95, y550 >= 110, 0 deaths) met. Cost: ~3-4 fewer techs by y550 (ships/housing first).
+- Opening: without the 40-kitten gate fresh y50 fell to 29.0 (base 33.2, 4 seeds); with it fresh y100 49.0 vs
+  49.3 (3 seeds). Gate PASS (default stays 'eta'). Not yet tested: a full fresh -> y550 run in t130 mode.

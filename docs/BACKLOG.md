@@ -6,7 +6,7 @@ each item are in the sections below (old numbers in brackets).
 1. **P3 — titanium/gold supply** [Now 2+3]. Ships (and gold producers: geologists via Geodesy, calciners) as payback
    investments; drop maxShips. Probe: ships are the top 3 actions at y300 (up to ~630 years saved), top at y450.
    Proof: ships >= 150 by y400, titanium income x3, mansions >= 15 by y450 (now 6-7).
-2. **P1 step B — delta-T ranks goals** (setting `valueMode: 't130'`, default off). Reuses t130.js logic, so every
+2. [x] **P1 step B — delta-T ranks goals** — done 2026-12-10 (dev, default off): y450 104.3, y550 112.0 vs 88/97.7; user decides whether to turn it on. (setting `valueMode: 't130'`, default off). Reuses t130.js logic, so every
    later choice is ranked by time to 130. Proof: y450 >= 95 kittens, y550 >= 110, 0 deaths; gate passes.
 3. **P2 — milestone chain planner** replacing fixed techPath. Probe: Concrete Huts and the Fascism chain rank 2nd/4th
    at y450. Proof: Mechanization before y450, Concrete Huts + Fascism before y500.
