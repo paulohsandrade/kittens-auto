@@ -11,7 +11,9 @@ each item are in the sections below (old numbers in brackets).
 3. **P2 — milestone chain planner** — built 2026-12-10 (dev, `chainPlanner` default off), targets MISSED in 2 runs
    (y550 115.3 vs base 119.0; Mechanization ~y485-525 either way). Real limit: storage. Science cap ~85-105k vs
    115k/125k; culture cap ~5.5k vs Fascism 15k. User chose (b) 2026-12-10: P2b storage goals, plan
-   docs/plans/p2b-storage.md (step 0 probe go/no-go first; Basilica needs the user's OK).
+   docs/plans/p2b-storage.md. P2b built 2026-12-10 (`storageBoosters`: ziggurats + Basilica, default off):
+   culture route now ~10 y of work, but 2 runs still MISSED (y550 116.3/115.3 vs 119.0; factory never built,
+   Mechanization y458-513). New limit: factory titanium/plates vs mansions, and science. EXPERIMENTS "P2b".
 4. [x] **Praise while blocked** [Later] — done 2026-12-10 (dev): praise when gold is slower than the faith refill; no change in tests, gate PASS. Small fix, quick win: faith is held at cap while a religion upgrade waits on
    gold. Metric: faith spent/year, no regression on the gate.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
@@ -21,7 +23,7 @@ each item are in the sections below (old numbers in brackets).
 8. **Night tuner runs** [Now 0b]. Tune settings after the structural changes above land (tuning first would be wasted).
 9. [x] **Tooling speed follow-up** [Now -1] — done 2026-12-10: cache-every 50/100 DIFF, default stays 25. No gameplay gain; saves runner time only.
 10. **Culture storage** [Now 4] — reopened 2026-12-10 (user, option b) as part of P2b (item 3):
-   ziggurats (need 1 megalith to unlock) + Basilica. Plan: docs/plans/p2b-storage.md.
+   ziggurats (need 1 megalith to unlock) + Basilica. Built as `storageBoosters` (off; see item 3).
 Done: P1 step A — t130 probe (2026-12-10, EXPERIMENTS "t130 probe"); research stall [Now 0] mostly done (0.9.3).
 
 Priority order, top = next. Each item: what, why, how we'll know it worked (metric).

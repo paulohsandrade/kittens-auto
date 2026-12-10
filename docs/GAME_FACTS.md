@@ -75,6 +75,8 @@ winter" were wrong.)
   1250 faith, visible once worship >= 10000 (religion.js ~1160, 1956). Ziggurat cultureMaxRatio +0.08 each
   (multiplies the whole culture cap, resources.js ~945), price 50 megalith + 50 scaffold + 1 blueprint x1.25,
   unlocked by Construction + unlockRatio 0.01 (needs 1 megalith held). Megalith = 25 beam + 50 slab + 5 plate.
+  Temple culture storage is 0 without Basilica (buildings.js ~2013). Blueprint = 25000 science + 25 compendium
+  (workshop.js ~2300); the script already holds ~220-270 blueprints by y450.
   Tradition policy: cultureFromManuscripts +1 (manuscript storage x2, science.js ~883).
 - Measured y400 (s1 _p2base5, probe p2store): science 85.7k (59 lib, 48 acad, 21 obs, 18 temples; Astrolabe,
   Titanium Mirrors, Scholasticism owned), culture 5.1k (8 chapels, 31 amphitheatres), ziggurat locked

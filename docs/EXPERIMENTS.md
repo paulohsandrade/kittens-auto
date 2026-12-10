@@ -234,3 +234,17 @@ Run 2 (fc196ec: storage work time subtracted from chain dT, chain skipped while 
 Conclusion: targets missed (Mechanization < y450, Concrete Huts + Fascism < y500) in both runs; kittens worse.
 chainSlackYears not tried (chain dT was already positive; the limit is storage, not the start time). Stopped after
 2 failed runs (brief). `chainPlanner` stays default off; with it off results are identical to before.
+
+## P2b storage boosters (2026-12-10, dev 623a1c1 + chainSplitDT, `storageBoosters`, BACKLOG 3) — FAILED, stays off
+Step 0 (probe p2cult on long-s*_p2base5, blueprints priced in full): culture to 15k = 13 chapels + 6 ziggurats +
+Basilica, y400 14.1 / y450 9.7 (s2/s3 12.0/12.2) / y500 8.1 village-years; without Basilica 23.1/15.6/13.1 y. Under
+60 y: Fascism kept. Science to 125k (storageFor): y450 48.9 y, y500 25.5 y (observatories, libraries, temples).
+Run 1 (job p2s, `long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000 --set chainPlanner=true,storageBoosters=true
+--tag _p2s`): y400 101/102/100 (101.0), y500 113/112/107 (110.7), y550 115/114/120 (116.3); Mechanization y494/513/459;
+Concrete Huts only s3 y534; Fascism never (factory never built: chain stuck at "next factory" y500-550, titanium
+554/6422 and plates go to mansions/ships); 0 deaths. Base _p2base5: y500 114.0, y550 119.0, Mechanization 490/491/501.
+Run 2 (job p2s2, same + chainSplitDT=false, full chain dT per step, tag _p2s2): y400 104/102/100 (102.0), y500
+112/112/106 (110.0), y550 114/113/119 (115.3); Mechanization y511/504/458; Concrete Huts only s3 y530; no factory; 0 deaths.
+Conclusion: culture storage is now cheap (1 ziggurat built in run 1 by y500) but never the limit: the factory (2000
+titanium + 2500 plate + concrete) and science for Mechanization are. Targets missed, kittens worse; fresh run skipped
+(needs y550 >= 119). Stopped after 2 runs. Flags off; gate (job p2sgate) PASS late 61.0 (base 61.5).
