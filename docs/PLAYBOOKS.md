@@ -3,12 +3,15 @@
 All simulations: `bash tools/runner/run.sh NAME "python tools/harness/ka.py ..." [max_s] [lines]` from
 the repo root `D:\claude-projects\kittens-auto` (Bash tool). Several jobs: queue each with max_s 0, then one
 `bash tools/runner/wait.sh N1 N2 ...`. "RUNNER CLOSED" = ask the user to start `tools\runner\start_runner.bat`.
+The user watches the runner window: ALWAYS add `--desc "plain words: what this job tests"`, `--base JOB` when a
+bench/long should be compared with an earlier job, and for 2+ jobs first `bash tools/runner/batch.sh "what is
+tested and why" N1 N2 ...` (see TOOLS.md "Runner window").
 ka.py prints ≤ ~10 lines; the full output is in tools/harness/out/ (read it only when needed).
 
 ## Run an experiment (PC runner)
 1. Commit the change on `dev` (plain `git commit`). The runner works on this copy itself: no pull needed.
 2. All variants in ONE job (inline, no files; JSON works too):
-   `run.sh exp1 "python tools/harness/ka.py bench --ticks 200000 --seeds 4 base hw6:housingWeight=6,maxWaitSec=900"`
+   `run.sh exp1 "python tools/harness/ka.py bench --ticks 200000 --seeds 4 base hw6:housingWeight=6,maxWaitSec=900" --desc "housingWeight 6 vs base"`
    Mid game: add `--load y300` (= saves/local/long-s1/y300.txt) or `--fixture y300` (current code from fresh).
    If it prints STILL RUNNING, next step `bash tools/runner/wait.sh exp1`.
 3. One line in docs/EXPERIMENTS.md (date, version, command, result, conclusion). Commit.
@@ -40,7 +43,9 @@ ka.py prints ≤ ~10 lines; the full output is in tools/harness/out/ (read it on
 ## Template (subagent)
 Read D:\claude-projects\kittens-auto\CLAUDE.md, then docs\HANDOVER.md, then only: <docs the task needs>.
 Every simulation through the PC runner (tools/runner/run.sh NAME "python tools/harness/ka.py ..." [max_s] [lines];
-several: max 0 + wait.sh N1 N2).
+several: max 0 + wait.sh N1 N2). The user watches the runner window: give every job `--desc "plain words"`,
+`--base EARLIERJOB` to compare a bench/long with an earlier job, and before 2+ jobs `bash tools/runner/batch.sh
+"what and why" N1 N2 ...`.
 TASK: <what to find / build>
 START STATE: <fresh game | tools/harness/saves/local/long-s1/yNNN.txt>
 GOAL / STOP: <condition>; give up and report if <limit>.

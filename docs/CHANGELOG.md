@@ -15,6 +15,13 @@ Details below, newest first.
 - Tools: probes p2 (culture/science caps, chain state), p2chain (chain dT + storage cost); `ka.py long` prints
   milestone years (ms indu/mech/fact/fasc/conc).
 
+## Tooling (no VERSION bump) — 2026-12-10 (runner window v2)
+- Runner window: live block at the bottom (one line per running job + queue line `running/waiting/done` + ETA for
+  all), redrawn in place every ~3 s (falls back to printing changes every 30 s when not a console); short job
+  labels instead of the full command; `run.sh --desc` / `--base` (env KA_DESC/KA_BASE); `batch.sh` header; final
+  100% line with total time and key numbers (long/bench/gate) and green/red `+1.2 kittens vs <base job>`; failed
+  jobs in red with the first error line. Formatting lives in progress.py (`--start/--final/--live/--batch`).
+
 ## Tooling (no VERSION bump) — 2026-12-10 (runner progress bars)
 - Runner jobs show progress (bar, %, game i/N, seed/segment, game year, ETA) in the runner window (every 30 s + title) and in `ka.py status`. kg.py runs ticks in 20k chunks (results verified identical) and writes tools/runner/progress/<job>/; new tools/harness/progress.py.
 
