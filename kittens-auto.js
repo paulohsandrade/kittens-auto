@@ -94,7 +94,14 @@
     storageOtherShare: 0.06,       // goals that are not research-path techs get this share of storageMaxSec
     craftStorage: true,            // crafted items count as storage options (ships→harbors, tankers→oil, compendiums→science, manuscripts→culture)
     nonJobShare: 0.2,              // >0: non-job resources priced at income-seconds × this × kittens (see nonJobFactor)
-    maxShips: 60,                  // ships crafted from spare plates/scaffolds while titanium is wanted (better zebra trades)
+    maxShips: 60,                  // legacy cap (shipInvest off): ships crafted from spare plates/scaffolds while titanium is wanted
+    shipInvest: false,             // P3: ships and Geodesy as payback investments (shipPlan); off = old behaviour (maxShips)
+    shipCap: 400,                  // P3 safety cap on ships (Ti chance hits 100% at 243 ships)
+    shipGainFactor: 1.5,           // P3: a ship batch / Geodesy must save this many times its cost in village-seconds
+    shipBatches: [5, 10, 25, 50],
+    shipTiHorizon: 10000,          // P3: titanium still needed is at least this much (next ~15 mansions)
+    shipRecheckSec: 800,           // P3: re-check ship batches once per game year (game seconds)
+    geoShare: 0.1,                 // P3: share of kittens assumed to become geologists after Geodesy
     consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
     valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)
@@ -260,12 +267,14 @@
   // Income per second, counting catnip that can be refined into wood.
   // Expected titanium per second from zebra trades (game: 15% + 0.35%/ship chance, (1.5 + 0.03×ships) × volume),
   // limited by gold, slabs and catpower; zebras' standing −0.3 → ~70% of trades succeed.
-  function zebraTitaniumRate() {
+  // opts (P3 what-ifs): { ships: ship count, goldAdd: extra gold per second }.
+  function zebraTitaniumRate(opts) {
+    opts = opts || {};
     const dip = game.diplomacy, z = dip && dip.get && dip.get('zebras');
     if (!z || !z.unlocked || !dip.getGoldCost) return 0;
-    const ships = res('ship') ? res('ship').value : 0;
+    const ships = opts.ships !== undefined ? opts.ships : (res('ship') ? res('ship').value : 0);
     const vol = dip.getTradeVolume ? dip.getTradeVolume() : 1;
-    const goldRate = Math.max(0, perTick('gold')) * tps();
+    const goldRate = Math.max(0, perTick('gold')) * tps() + (opts.goldAdd || 0);
     const slabRate = Math.max(0, perTick('minerals')) * tps() / 250 * (1 + craftRatio('slab'));
     const mpRate = Math.max(0, perTick('manpower')) * tps();
     const tradesPerSec = Math.min(goldRate / Math.max(1, dip.getGoldCost()), slabRate / (50 * vol), mpRate / Math.max(1, dip.getManpowerCost()));
@@ -736,6 +745,19 @@
       const con = e[name + 'PerTickCon'] || 0;
       if (con < 0) v += con * tps() / w;
     }
+    // P3: resources no job makes (smelter/calciner iron, calciner titanium, smelter gold, coal, oil), priced like
+    // costWS prices them: income-seconds x nonJobFactor. Skipped while there is no income (no price to compare).
+    if (S.shipInvest) {
+      for (const name of ['iron', 'titanium', 'gold', 'coal', 'oil']) {
+        const r = ratePerSec(name);
+        if (!(r > 0)) continue;
+        const k = nonJobFactor(name) / r;
+        const base = (e[name + 'PerTickBase'] || 0) + (e[name + 'PerTickAutoprod'] || 0) + (e[name + 'PerTickProd'] || 0);
+        if (base > 0) v += base * tps() * (1 + eff(name + 'Ratio')) * k * usefulness(name);
+        const con = e[name + 'PerTickCon'] || 0;
+        if (con < 0) v += con * tps() * k;
+      }
+    }
     if ((e.catnipDemandRatio || 0) < 0 && wsRate('catnip') > 0) v += -e.catnipDemandRatio * kittenCount() * 0.85 * tps() / wsRate('catnip');
     if ((e.craftRatio || 0) > 0) v += e.craftRatio / (1 + eff('craftRatio')) * craftFlowWS();
     return v;
@@ -1001,6 +1023,7 @@
   // Value multiplier from an upgrade's effects (production multipliers and housing cost cuts first).
   function upgradeValue(up) {
     const keys = Object.keys(up.effects || {});
+    if (geodesyPays(up)) return 6; // P3: gold for zebra trades
     const hg = S.valueHousingUpgrades ? housingGain(up) : null;
     if (hg !== null) return hg > 0 ? 6 : 0.5;
     if (unlocksPayingHousing(up)) return 4;
@@ -1481,6 +1504,91 @@
     return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'meet the zebras (titanium for mansions)', tier: 2, score: (eta + 5) / w };
   }
 
+  // ===========================================================================
+  // P3 (docs/P3_DESIGN.md): ships and Geodesy as payback investments for titanium. Off in t130 mode, which values
+  // extra ships itself (T130.shipCandidate): one owner per decision, no double counting.
+  // ===========================================================================
+  function p3On() { return !!S.shipInvest && !t130On(); }
+  const shipF = (s) => Math.min(1, 0.15 + 0.0035 * s) * (1.5 + 0.03 * s);
+  // Titanium the plan still needs: mansions in the housing plan (exact prices) + unmet goal titanium - stock.
+  function tiLeft() {
+    let ti = 0, k = 0;
+    for (const step of (state.plan && state.plan.steps) || []) {
+      if (step !== 'mansion') continue;
+      try { const p = game.bld.getPrices('mansion', k++).find((q) => q.name === 'titanium'); ti += p ? p.val : 0; } catch (e) { break; }
+    }
+    ti += (state.goalNeedsAll || {}).titanium || 0;
+    ti -= res('titanium') ? res('titanium').value : 0;
+    return Math.max(Number(S.shipTiHorizon) || 0, ti);
+  }
+  function villagePool() {
+    const f = getJob('farmer');
+    return Math.max(1, kittenCount() - (f ? f.value || 0 : 0));
+  }
+  // Village-seconds to make n ships (inputs priced by costWS; starcharts in stock are idle, so free).
+  function shipCostSec(n) {
+    const c = game.workshop.getCraft('ship');
+    const units = n / (1 + craftRatio('ship'));
+    let ws = 0;
+    for (const q of c.prices) {
+      const need = q.val * units;
+      if (q.name === 'starchart') {
+        const have = res('starchart') ? res('starchart').value : 0;
+        if (need > have) ws += costWS([{ name: 'starchart', val: need - have }]);
+        continue;
+      }
+      ws += costWS([{ name: q.name, val: need }]);
+    }
+    return ws / villagePool();
+  }
+  // Saved seconds on the titanium plan if the zebra rate goes from r0 to r1.
+  function tiSaved(r0, r1) { return r0 > 0 && r1 > r0 ? tiLeft() / r0 * (1 - r0 / r1) : 0; }
+  function shipPlan() {
+    if (!p3On()) return null;
+    const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras'), craft = game.workshop.getCraft('ship');
+    const ship = res('ship');
+    if (!z || !z.unlocked || !craft || !craft.unlocked || !ship) return null;
+    const s = ship.value, cap = Number(S.shipCap) || 400;
+    if (s >= cap) { state.shipGoal = 0; return null; }
+    if (!(state.shipGoal > s)) {
+      state.shipGoal = 0;
+      const now = gameNow();
+      if (state.shipCheckAt && now - state.shipCheckAt < (Number(S.shipRecheckSec) || 800) * 1000) return null;
+      state.shipCheckAt = now;
+      const r0 = zebraTitaniumRate();
+      if (!(r0 > 0)) return null;
+      let best = null;
+      for (const n0 of S.shipBatches || [5, 10, 25, 50]) {
+        const n = Math.min(n0, cap - s);
+        if (n < 1) continue;
+        const saved = tiSaved(r0, r0 * shipF(s + n) / shipF(s)), cost = shipCostSec(n);
+        if (!best || saved - cost > best.saved - best.cost) best = { n, saved, cost };
+      }
+      if (!best) return null;
+      const ok = isFinite(best.cost) && best.saved >= (Number(S.shipGainFactor) || 1.5) * best.cost;
+      state.shipLast = { year: game.calendar.year, ships: s, n: best.n, saved: Math.round(best.saved), cost: Math.round(best.cost), ok };
+      log(`Ship plan: +${best.n} ships saves ${fmtTime(best.saved)} of titanium wait, costs ${fmtTime(best.cost)} of work → ${ok ? 'build' : 'skip'}`);
+      if (!ok) return null;
+      state.shipGoal = s + best.n;
+    }
+    const prices = craft.prices.map((q) => ({ name: q.name, val: q.val }));
+    const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
+    return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: `more titanium per zebra trade (to ${state.shipGoal})`, tier: 2, score: (eta + 5) / w, shipPlan: true };
+  }
+  // Geodesy: geologists start making gold, and gold limits zebra trades. Worth it if the saved titanium wait beats
+  // its cost (same rule as ships).
+  function geodesyPays(up) {
+    if (!p3On() || up.name !== 'geodesy') return false;
+    const r0 = zebraTitaniumRate();
+    if (!(r0 > 0)) return false;
+    const g = getJob('geologist');
+    const geos = Math.max(g ? g.value || 0 : 0, (Number(S.geoShare) || 0) * kittenCount());
+    const goldAdd = geos * 0.0008 * tps() * (1 + eff('geologistJobRatio')) * (1 + eff('goldRatio')) * (game.village.happiness || 1);
+    const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
+    const saved = tiSaved(r0, zebraTitaniumRate({ goldAdd })), cost = costWS(prices.filter((p) => p.name !== 'starchart')) / villagePool();
+    return isFinite(cost) && saved >= (Number(S.shipGainFactor) || 1.5) * cost;
+  }
+
   function techCandidate() {
     for (const name of S.techPath) {
       const t = game.science.get(name);
@@ -1558,6 +1666,15 @@
     const sc = shipCandidate();
     if (sc) cands.push(sc);
     else if (t130On()) { const ts = T130.shipCandidate(); if (ts) cands.push(ts); }
+    else {
+      // P3: a ship batch that pays back ranks just ahead of the economy slot's best (as investCandidate does).
+      const sp = shipPlan();
+      if (sp) {
+        const econ = cands.filter((c) => c.tier === 2 && (c.kind === 'housing' || c.kind === 'invest') && isFinite(c.score)).sort((a, b) => a.score - b.score)[0];
+        if (econ) sp.score = Math.min(sp.score, econ.score * 0.99);
+        cands.push(sp);
+      }
+    }
 
     // 3. Support buildings (legacy mode only; payback mode values them in the economy slot).
     for (const name of (S.economyMode === 'payback' ? [] : Object.keys(S.support))) {
@@ -1945,7 +2062,7 @@
   function moreShips() {
     const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras');
     const ship = res('ship'), c = game.workshop.getCraft('ship');
-    if (!z || !z.unlocked || !ship || !c || !c.unlocked || ship.value >= S.maxShips) return;
+    if (!z || !z.unlocked || !ship || !c || !c.unlocked || ship.value >= (S.shipInvest ? S.shipCap : S.maxShips)) return;
     if (!wantedResources().has('titanium')) return;
     if (c.prices.every((q) => spendable(q.name) >= q.val) && game.workshop.craft('ship', 1)) {
       record('craft:ship', c.prices); log(`Crafted trade ship #${Math.round(ship.value)} (better zebra titanium)`);
