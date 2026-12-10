@@ -14,6 +14,10 @@ each item are in the sections below (old numbers in brackets).
    docs/plans/p2b-storage.md. P2b built 2026-12-10 (`storageBoosters`: ziggurats + Basilica, default off):
    culture route now ~10 y of work, but 2 runs still MISSED (y550 116.3/115.3 vs 119.0; factory never built,
    Mechanization y458-513). New limit: factory titanium/plates vs mansions, and science. EXPERIMENTS "P2b".
+   3b. **First factory for Fascism** (user 2026-12-10: "Fascism is very much worth it", expects this to get in).
+   Rule: once Mechanization is in, save titanium/plates/concrete for exactly 1 factory (only to unlock Fascism,
+   not for crafting), ahead of mansions/ships; then adopt Fascism when culture allows (`storageBoosters` helps).
+   Proof: factory + Fascism soon after Mechanization, y550/y600 kittens > base, 0 deaths.
 4. [x] **Praise while blocked** [Later] — done 2026-12-10 (dev): praise when gold is slower than the faith refill; no change in tests, gate PASS. Small fix, quick win: faith is held at cap while a religion upgrade waits on
    gold. Metric: faith spent/year, no regression on the gate.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
