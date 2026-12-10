@@ -73,6 +73,7 @@
     chainPlanner: false,
     storageBoosters: false,        // P2b: storage mixes also use ratio buildings (ziggurat: +8% of the culture cap, unlocked
                                    // by crafting 1 megalith/scaffold/blueprint) and Basilica (+125 culture per temple)
+    chainSplitDT: true,            // P2: a chain step gets chain dT / steps left; false = the full chain dT (P2b run 2)
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
     milestones: [
@@ -1513,7 +1514,7 @@
       for (const c of list) {
         if (c.tier > 2 || !c.prices) continue;
         // A milestone step (or its storage/producer) carries its chain's delta-T, shared over the steps left.
-        let d; try { d = c.chainDT !== undefined ? c.chainDT / Math.max(1, c.chainLeft || 1) : delta(c); } catch (e) { continue; }
+        let d; try { d = c.chainDT !== undefined ? c.chainDT / (S.chainSplitDT === false ? 1 : Math.max(1, c.chainLeft || 1)) : delta(c); } catch (e) { continue; }
         let rel = isFinite(b0.T) ? d / scale : (d > 0 ? 1 : (d < 0 ? -1 : 0));
         rel = Math.max(-1, Math.min(1, isFinite(rel) ? rel : Math.sign(rel)));
         c.dT = d; c.score = c.score * Math.pow(2, -k * rel);
