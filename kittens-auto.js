@@ -97,7 +97,7 @@
     maxShips: 60,                  // legacy cap (shipInvest off): ships crafted from spare plates/scaffolds while titanium is wanted
     shipInvest: false,             // P3: ships and Geodesy as payback investments (shipPlan); off = old behaviour (maxShips)
     shipCap: 400,                  // P3 safety cap on ships (Ti chance hits 100% at 243 ships)
-    shipGainFactor: 1.5,           // P3: a ship batch / Geodesy must save this many times its cost in village-seconds
+    shipGainFactor: 6,             // P3: a ship batch / Geodesy must save this many times its cost (1.5 and 3 overbuilt ships, mansions 13)
     shipBatches: [5, 10, 25, 50],
     shipTiHorizon: 10000,          // P3: titanium still needed is at least this much (next ~15 mansions)
     shipRecheckSec: 800,           // P3: re-check ship batches once per game year (game seconds)
@@ -1566,7 +1566,7 @@
         if (!best || saved - cost > best.saved - best.cost) best = { n, saved, cost };
       }
       if (!best) return null;
-      const ok = isFinite(best.cost) && best.saved >= (Number(S.shipGainFactor) || 1.5) * best.cost;
+      const ok = isFinite(best.cost) && best.saved >= (Number(S.shipGainFactor) || 6) * best.cost;
       state.shipLast = { year: game.calendar.year, ships: s, n: best.n, saved: Math.round(best.saved), cost: Math.round(best.cost), ok };
       log(`Ship plan: +${best.n} ships saves ${fmtTime(best.saved)} of titanium wait, costs ${fmtTime(best.cost)} of work → ${ok ? 'build' : 'skip'}`);
       if (!ok) return null;
@@ -1587,7 +1587,7 @@
     const goldAdd = geos * 0.0008 * tps() * (1 + eff('geologistJobRatio')) * (1 + eff('goldRatio')) * (game.village.happiness || 1);
     const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
     const saved = tiSaved(r0, zebraTitaniumRate({ goldAdd })), cost = costWS(prices.filter((p) => p.name !== 'starchart')) / villagePool();
-    return isFinite(cost) && saved >= (Number(S.shipGainFactor) || 1.5) * cost;
+    return isFinite(cost) && saved >= (Number(S.shipGainFactor) || 6) * cost;
   }
 
   function techCandidate() {
