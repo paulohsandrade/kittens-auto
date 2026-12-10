@@ -7,6 +7,13 @@ Summary (newest first):
 - 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
 Details below, newest first.
 
+## dev (no VERSION bump) — 2026-12-10 (P2 chain planner, off)
+- `chainPlanner` (default off), `chainSlackYears`, `milestones`: milestone chains (Fascism via factory, Concrete
+  Huts) valued by one chain delta-T incl. storage work; techPath/upgrade slots skip the planner's step; policies can
+  be bought by name (buyPolicy). Bench failed its targets (EXPERIMENTS "P2 milestone chain planner"); off = unchanged.
+- Tools: probes p2 (culture/science caps, chain state), p2chain (chain dT + storage cost); `ka.py long` prints
+  milestone years (ms indu/mech/fact/fasc/conc).
+
 ## Tooling (no VERSION bump) — 2026-12-10 (runner progress bars)
 - Runner jobs show progress (bar, %, game i/N, seed/segment, game year, ETA) in the runner window (every 30 s + title) and in `ka.py status`. kg.py runs ticks in 20k chunks (results verified identical) and writes tools/runner/progress/<job>/; new tools/harness/progress.py.
 

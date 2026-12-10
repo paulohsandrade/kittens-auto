@@ -76,6 +76,10 @@ tMythril). Only the items below do something just by being held:
 - Manuscript: culture storage + getUnlimitedDR(manuscripts, 0.01) x (1 + cultureFromManuscripts) (workshop.js
   ~2857; game.js getUnlimitedDR = (sqrt(1+8v/0.01)-1)/2 ~ sqrt(200v): 1000 manuscripts ~ +447 culture). Later
   (faithFromManuscripts effect) also faith storage.
+- Culture cap (buildings.js): library +10, academy +25, amphitheatre +50 (broadcast tower stage +300), chapel +200
+  (price ratio 1.15, costs 250 culture base), temple 75 (+50 with basilica), ziggurat +8% ratio. Measured (0.10.0
+  saves): cap 5.1-5.6k at y400-y500 vs Fascism 15000 culture; probe p2chain: the storage mix to 15k costs ~240-316
+  years of the whole village's work (42 chapels + 23 amphitheatres...). Fascism also needs a factory (science.js:1049-1063).
 - Tanker: +500 oil storage each (workshop.js ~2835). Price 1250 alloy + 200 ships + 5 blueprints.
 - Ship (needs the Cargo Ships upgrade, harborRatio 0.01): every harbor's storage x (1 + getLimitedDR(0.01 x ships,
   limit)), limit 2.25 (+ shipLimit x reactors), first 75% of the limit undiminished (buildings.js harbor ~973-990,
