@@ -1443,6 +1443,7 @@
     function shipCandidate() {
       const z = game.diplomacy.get('zebras'), craft = game.workshop.getCraft('ship');
       if (!z || !z.unlocked || !craft || !craft.unlocked) return null;
+      if (res('ship') && res('ship').value >= (Number(S.shipCap) || 400)) return null;
       const prices = craft.prices.map((q) => ({ name: q.name, val: q.val }));
       const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
       return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'more titanium per zebra trade (t130)', tier: 2, score: (eta + 5) / w };
@@ -2059,10 +2060,17 @@
     return false;
   }
 
+  // Spare-input ship crafting: legacy cap; with P3 in eta mode only up to the accepted batch (shipPlan decides; free
+  // crafting to 400 drained iron from steel and cost mansions, EXPERIMENTS P3 round 1); t130 mode values ships itself.
+  function moreShipsCap() {
+    if (!S.shipInvest) return S.maxShips;
+    if (p3On()) return Math.max(S.maxShips, state.shipGoal || 0);
+    return Number(S.shipCap) || 400;
+  }
   function moreShips() {
     const z = game.diplomacy && game.diplomacy.get && game.diplomacy.get('zebras');
     const ship = res('ship'), c = game.workshop.getCraft('ship');
-    if (!z || !z.unlocked || !ship || !c || !c.unlocked || ship.value >= (S.shipInvest ? S.shipCap : S.maxShips)) return;
+    if (!z || !z.unlocked || !ship || !c || !c.unlocked || ship.value >= moreShipsCap()) return;
     if (!wantedResources().has('titanium')) return;
     if (c.prices.every((q) => spendable(q.name) >= q.val) && game.workshop.craft('ship', 1)) {
       record('craft:ship', c.prices); log(`Crafted trade ship #${Math.round(ship.value)} (better zebra titanium)`);
