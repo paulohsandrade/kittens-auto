@@ -4,6 +4,8 @@
 User decision 2026-12-10: these come next, before the culture-storage item ("Fascism by y200" is impossible).
 1. **P1 step A — t130 probe (read-only).** `tools/harness/probes/t130.js`: T(now), housing mix, binding resource,
    top 10 actions by delta-T on the y300 / y450 saves. Done when ships, Mechanization chain, Concrete Huts rank top.
+   DONE 2026-12-10 (EXPERIMENTS "t130 probe"): y450 top 4 = ships, Concrete Huts, ships, Fascism chain; y300 top 3
+   = ships (Concrete Huts/Fascism negative there: 3000 Ti at 0.2 Ti/trade). Confirms P3 (ships) next.
 2. **P3 — titanium/gold supply.** Ships (and gold producers) as payback investments; drop maxShips. Proof: ships
    >= 150 by y400, titanium income x3, mansions >= 15 by y450 (now 6-7).
 3. **P1 step B — delta-T ranks goals** (setting `valueMode: 't130'`, default off). Proof: y450 >= 95 kittens,

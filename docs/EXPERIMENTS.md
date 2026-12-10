@@ -153,3 +153,18 @@ STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/
   share 0.3 (no furs)    81.3/25.0 | 89.3/25.3 | 100.0/28.3 (same as 0.2 within noise)
 - Gate with 0.2: PASS, fresh y50 33.25 [32,34,33,34] (dev 33.5), late 61.5 [61,62] (dev 61.0), 0 deaths.
   Gate with minStaySec 100 before this change (dev c865199): PASS, fresh 33.5 [33,35,33,33], late 61.0 [61,61].
+
+## t130 probe: time to 130 kittens and actions by delta-T (2026-12-10, 0.9.5, read-only, ERA_PLAN P1 step A)
+`ka.py probe t130 --load y300 --ticks 20` and `--load tools/harness/saves/local/long-s2_base/y450.txt`.
+Model: all resources for the cheapest hut/log-house/mansion mix to 130 in parallel; job-made resources share all
+non-farmer kittens (worker-seconds from costWS / pool); Ti = zebra trades (gold 15, catpower, 50 slabs each); furs
+from hunts; action dT = T(now) - T(after paying it + missing tech chain, effect applied live and reverted).
+- y300 (74 kittens, 2.7 ships, 0.2 Ti/trade, 0.13 gold/s): T 986 y (fixed jobs 5834 y), mix +7 huts/+27 log/+15
+  mansions, binding gold (then wood). Top: ships +150 (-632 y), +50 (-413), +10 (-125), Zebra Appeasement (-66),
+  Steel Saw (-43). Concrete Huts (6-step chain) -1186 y and Fascism chain -642 y: 3000 Ti / culture at 0.2 Ti/trade.
+- y450 (79 kittens, 62 ships, 1.3 Ti/trade, 0.22 gold/s): T 335 y (fixed 1008 y), mix +6/+21/+18, binding wood
+  jobs then gold. Top: ships +50 (-75 y), Concrete Huts via Mechanization>Strengthen (-54), ships +150 (-35),
+  Fascism via Mechanization>factory (-34), Titanium Saw (-8).
+- Matches ERA_PLAN §4: ships are the first lever, then Mechanization -> Concrete Huts / Fascism once Ti per trade
+  is >1. Absolute T is far too slow (real play reaches 130 in ~100-400 y): no income growth is modelled, so use
+  T only for ranking. Script planHousing (Ti at natural income 0) gives very different mixes (h21/l64/m24).
