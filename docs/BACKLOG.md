@@ -56,6 +56,8 @@ Move finished items to CHANGELOG.md. Questions for the user go under "Open quest
 - Regression baselines from the PC (gate.py --update after each release).
 - Nightly long run as a scheduled task (only if credits allow).
 - Run 2+ goals (after 60 paragon).
+- Praise while blocked (user request 2026-12-10): `praise()` holds faith at cap for the next religion upgrade even
+  when that upgrade waits on gold (Golden Spire, Sun Altar), wasting faith. Praise anyway when a non-faith price is short.
 
 ## Open questions for the user
 - (answered 2026-12-02) User has no opening build order (played once, long ago) → we design it from game data
