@@ -1,13 +1,14 @@
 # Changelog
 
 Summary (newest first):
+- 0.10.1 (2026-12-10): P2 chain planner code shipped OFF (missed targets: storage-bound); P2b storage plan. Gate PASS.
 - 0.10.0 (2026-12-10): valueMode 't130' default; P3 shipInvest (off); praise while blocked. y400 91.3, y600 119.3.
 - 0.9.5: base for the 2026-12 era analysis (y400 81.0, y550 98.3).
 - 0.9.3: compendiums count as science storage; storage budget; Industrialization by y450.
 - 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
 Details below, newest first.
 
-## dev (no VERSION bump) — 2026-12-10 (P2 chain planner, off)
+## 0.10.1 — 2026-12-10 (P2 chain planner, off)
 - `chainPlanner` (default off), `chainSlackYears`, `milestones`: milestone chains (Fascism via factory, Concrete
   Huts) valued by one chain delta-T incl. storage work; techPath/upgrade slots skip the planner's step; policies can
   be bought by name (buyPolicy). Bench failed its targets (EXPERIMENTS "P2 milestone chain planner"); off = unchanged.
