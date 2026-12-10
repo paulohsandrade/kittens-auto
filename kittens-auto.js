@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.10.1';
+  const VERSION = '0.10.2';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -71,6 +71,10 @@
     // the goal) is valued by one delta-T, so steps that pay only together (Industrialization > Mechanization >
     // factory > Fascism) are researched in order. Off until benchmarked.
     chainPlanner: false,
+    storageBoosters: false,        // P2b: storage mixes also use ratio buildings (ziggurat: +8% of the culture cap, unlocked
+                                   // by crafting 1 megalith/scaffold/blueprint) and Basilica (+125 culture per temple)
+    chainSplitDT: true,            // P2: a chain step gets chain dT / steps left; false = the full chain dT (P2b run 2)
+    storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
     milestones: [
       { id: 'fascism', goal: { type: 'pol', name: 'fascism' }, also: [{ type: 'bld', name: 'factory', n: 1 }] },
@@ -883,6 +887,42 @@
     const missing = Math.max(1, (need || 0) - (r ? r.maxValue : 0));
     const budget = storageBudget(forTech);
     const opts = [];
+    // P2b boosters: cap = base x (1 + <res>MaxRatio); additive options add x (1 + ratio), ratio options x base.
+    const boost = !!S.storageBoosters && depth === 0 && !!r && r.maxValue > 0;
+    const ratioKey = resName + 'MaxRatio';
+    let ratio = boost ? (game.getEffect(ratioKey) || 0) : 0;
+    let base = boost ? r.maxValue / (1 + ratio) : 0;
+    if (boost) {
+      for (const b of game.bld.buildingsData) {
+        const ra = bldEffects(b)[ratioKey] || 0;
+        if (!(ra > 0) || HOUSING[b.name]) continue;
+        let unlock = null;
+        if (!b.unlocked) {
+          // Locked by unlockRatio only (ziggurat): the first step is crafting the missing price items.
+          const t = unlockBy().bld[b.name];
+          if (!(Number(b.unlockRatio) > 0) || (t && !(game.science.get(t) || {}).researched)) continue;
+          for (const q of game.bld.getPrices(b.name, 0)) {
+            const have = res(q.name) ? res(q.name).value : 0;
+            if (have >= q.val * b.unlockRatio) continue;
+            const cr = game.workshop.getCraft(q.name);
+            if (!cr || !cr.unlocked) { unlock = false; break; }
+            if (!unlock) unlock = q.name;
+          }
+          if (unlock === false || !unlock) continue;
+        }
+        const c = b.unlocked ? candidate('storage', b.name, 3, `raise ${resName} storage`) : null;
+        if (b.unlocked && (!c || c.block)) continue;
+        opts.push({ b, c, ratio: ra, unlock, k: 0, subPaid: 0 });
+      }
+      const ru = resName === 'culture' && S.storageBasilica !== false && game.religion && game.religion.getRU && game.religion.getRU('basilica');
+      if (ru && !(ru.on > 0) && (game.religion.faith || 0) >= (ru.faith || 0)) {
+        let prices = ru.prices;
+        try { const m = ruModel('basilica'); if (m && m.model.prices) prices = m.model.prices; } catch (e) { /* keep */ }
+        const temples = (game.bld.get('temple') || {}).val || 0;
+        const cost = costWS(prices);
+        if (temples > 0 && !storageBlock(prices) && isFinite(cost)) opts.push({ ru, prices, basilica: 125 * temples, cost, k: 0 });
+      }
+    }
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name]) continue;
       const add = bldEffects(b)[resName + 'Max'] || 0;
@@ -908,6 +948,8 @@
     }
     // Next unit of an option: { cost, add } (cost in worker-seconds incl. chained storage), or null.
     const next = (o) => {
+      if (o.ru) return o.k ? null : { cost: o.cost, add: o.basilica };
+      if (o.ratio) { const cost = costWS(game.bld.getPrices(o.b.name, o.k), -1); return isFinite(cost) ? { cost, add: o.ratio } : null; }
       if (o.item) {
         const add = craftStorageGain(o.item, resName, (o.k + 1) * o.out) - craftStorageGain(o.item, resName, o.k * o.out);
         return add > 0 ? { cost: o.cost, add } : null;
@@ -926,16 +968,19 @@
     for (const o of opts) o.n = next(o);
     let covered = 0, total = 0, steps = 0, first = null;
     const mix = {};
+    // Effective cap gain of an option's next unit (boosters: ratio options scale the base, others are scaled by it).
+    const gain = (o) => !boost ? o.n.add : (o.ratio ? o.n.add * base : o.n.add * (1 + ratio));
     while (covered < missing) {
-      let pick = null;
-      for (const o of opts) if (o.n && (!pick || o.n.cost / o.n.add < pick.n.cost / pick.n.add)) pick = o;
+      let pick = null, pg = 0;
+      for (const o of opts) { if (!o.n) continue; const g = gain(o); if (g > 0 && (!pick || o.n.cost / g < pick.n.cost / pg)) { pick = o; pg = g; } }
       if (!pick) break;
       total += pick.n.cost;
       if (total > budget) break;
-      covered += pick.n.add;
+      if (boost) { if (pick.ratio) ratio += pick.n.add; else base += pick.n.add; covered = base * (1 + ratio) - r.maxValue; }
+      else covered += pick.n.add;
       steps++;
       if (!first) first = { o: pick, n: pick.n };
-      const key = pick.item || pick.b.name;
+      const key = pick.ru ? 'basilica' : (pick.item || pick.b.name);
       mix[key] = (mix[key] || 0) + 1;
       if (pick.n.subTotal) pick.subPaid = Math.max(pick.subPaid, pick.n.subTotal);
       pick.k++;
@@ -945,7 +990,16 @@
     let best = null;
     if (first && covered >= missing && total <= budget) {
       const o = first.o, mixTxt = Object.entries(mix).map(([k, v]) => `${v} ${k}`).join(' + ');
-      if (o.item) {
+      if (o.ru) {
+        const eta = etaFor(o.prices);
+        best = { kind: 'religion', name: 'basilica', label: o.ru.label || 'Basilica', prices: o.prices, eta, block: null, weight: 3, score: (eta + 5) / 3 };
+      } else if (o.unlock) {
+        // Locked ratio building: craft one of the missing unlock items (megalith, scaffold, blueprint).
+        const cr = game.workshop.getCraft(o.unlock);
+        const prices = cr.prices.map((q) => ({ name: q.name, val: q.val }));
+        const eta = storageBlock(prices) ? Infinity : etaFor(prices);
+        best = { kind: 'craft', name: o.unlock, label: (res(o.unlock) && res(o.unlock).title) || o.unlock, prices, eta, block: null, weight: 3, score: (eta + 5) / 3 };
+      } else if (o.item) {
         const label = (res(o.item) && res(o.item).title) || o.item;
         const eta = etaFor(o.prices);
         best = { kind: 'craft', name: o.item, label, prices: o.prices, eta, block: null, weight: 3, score: (eta + 5) / 3 };
@@ -1460,7 +1514,7 @@
       for (const c of list) {
         if (c.tier > 2 || !c.prices) continue;
         // A milestone step (or its storage/producer) carries its chain's delta-T, shared over the steps left.
-        let d; try { d = c.chainDT !== undefined ? c.chainDT / Math.max(1, c.chainLeft || 1) : delta(c); } catch (e) { continue; }
+        let d; try { d = c.chainDT !== undefined ? c.chainDT / (S.chainSplitDT === false ? 1 : Math.max(1, c.chainLeft || 1)) : delta(c); } catch (e) { continue; }
         let rel = isFinite(b0.T) ? d / scale : (d > 0 ? 1 : (d < 0 ? -1 : 0));
         rel = Math.max(-1, Math.min(1, isFinite(rel) ? rel : Math.sign(rel)));
         c.dT = d; c.score = c.score * Math.pow(2, -k * rel);

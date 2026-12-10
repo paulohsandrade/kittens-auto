@@ -24,9 +24,13 @@
   re-checked on seeds 11-12. Stops at the end time or when runner.alive is >60 s old. Playbook "Night run".
   Speed (11 games at once): y50 game ~95 s, y200 ~370 s → ~45 variants/h, ~400 per 9 h night.
 - Costs seen (cycle 20): gate ≈ 87 s; 2 seeds × 400k ticks from a save ≈ 110 s; long run 4×100 y ≈ 450 s.
-- Progress (2026-12-10): while runner jobs run, the runner window prints every 30 s (only when changed) one line per
-  job, e.g. `long1 [#####-----] 50% game 3/6 | s1 seg 2/3 y152, s2 seg 2/3 y147 | ETA 5m`, and shows it in the window
-  title; `ka.py status` adds the same lines ("running: ..."). Source: kg.py writes tools/runner/progress/<job>/<pid>.json
-  every ~3 s (KA_PROGRESS set by job.py, folder removed at job end); bench/long write plan.json (overall bar over all
-  games), other jobs show only the running games. Reader: `python tools/harness/progress.py`. Runner restart needed
-  after updating watcher.ps1.
+- Runner window (v2 2026-12-10): job start line `name (1/2) - description: short label (vs base)`; at the bottom a
+  live block redrawn in place every ~3 s: `  long1 [#####-----] 50% game 3/6 | s1 seg 2/3 y152 | 4m so far | ETA 5m`
+  per job + `queue: running 1, waiting 2, done 5 | all done in ~9m`; at the end a green `100% done in 5m37s | kittens
+  y350 91.7 y400 102 ... | dead 0 | +1.2 kittens vs p2base5 (y550)` (long/bench/gate numbers parsed from the output)
+  or a red `FAILED (exit 1)` + first error line + log path. Options: `run.sh NAME "CMD" [max] [lines] --desc "plain
+  words" --base EARLIERJOB` (or env KA_DESC / KA_BASE; stored in results/NAME.meta); batch header BEFORE queueing:
+  `bash tools/runner/batch.sh "what and why" N1 N2 ...` (queue line then counts that batch; prints `batch done`).
+  Source: kg.py writes tools/runner/progress/<job>/<pid>.json every ~3 s (KA_PROGRESS set by job.py); bench/long
+  write plan.json; formatting in `progress.py --start/--final/--live/--batch` (testable without the runner;
+  plain `progress.py` = status lines, also in `ka.py status`). Runner restart needed after updating watcher.ps1.
