@@ -144,3 +144,8 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
   by delta-T itself); shipCap applies to both.
 - 2026-12-10 (user): `valueMode: 't130'` is the default (accepts ~3-4 fewer techs for more kittens). shipInvest
   stays off (t130 already covers ships).
+
+## P2b storage goals (user decision 2026-12-10)
+- 2026-12-10 (user): option (b) after P2 failed: plan science and culture storage as explicit goals of the chain
+  planner (revives BACKLOG 10, culture storage). User notes manuscripts, compendiums, Astrolabe, Biology,
+  Scholasticism. Plan: docs/plans/p2b-storage.md (ziggurats + Basilica for culture; science has no new lever).

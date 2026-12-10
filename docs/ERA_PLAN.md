@@ -163,3 +163,5 @@ mansions y450. (c) 15000 culture for Fascism may exceed the culture cap (culture
 `resPool.get('culture').maxValue` at y400 in the _p2base saves first; if short, the chain stalls on storage.
 (d) chain delta is ~1 extra plan() per milestone per 20 days: cheap. (e) factory has no resource upkeep (+5% craft
 ratio, uses energy and makes pollution, buildings.js:1538-1575): one is enough; leave further factories to t130.
+
+**P2b (2026-12-10, user option b):** storage as chain goals - design in docs/plans/p2b-storage.md.
