@@ -127,3 +127,7 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
   Electricity, y400 techs 25 -> 22). 0.2 chosen (0.1-0.3 equal within noise; 0.2 passed the gate).
 - maxShips cap left at 60: raising it alone changed nothing (no spare plates/scaffolds). Ships as an investment stays
   in the BACKLOG.
+
+## Era plan order (user, 2026-12-10)
+- Next work follows docs/ERA_PLAN.md in the planner's order: P1 step A (t130 probe), P3, P1 step B, P2, P4, P5.
+  It replaces the culture-storage step ("Fascism by y200" is impossible: Fascism needs a factory = Mechanization).

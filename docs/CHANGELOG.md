@@ -1,5 +1,8 @@
 # Changelog
 
+## Docs — 2026-12-10 (era plan)
+- docs/ERA_PLAN.md: eras, why we stall at ~100 kittens (titanium/gold, one-step optimizer), structural proposals P1-P5; BACKLOG ordered.
+
 ## Docs — 2026-12-10
 - Religion check: praise at 95% faith cap (holds for the next religion upgrade); BACKLOG "Praise while blocked" added.
 

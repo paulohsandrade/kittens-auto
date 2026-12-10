@@ -1,3 +1,5 @@
+2026-12-10: the next step is now ERA_PLAN P1 step A (t130 probe), see docs/HANDOVER.md Next step; the culture-storage section below is parked.
+
 # NEXT_PROMPT (written 2026-12-05 by /finish)
 
 Old and finished prompts: docs/archive/prompts.md.
