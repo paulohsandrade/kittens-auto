@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- 0.10.2 (2026-12-10): P2b `storageBoosters` (ziggurats + Basilica, OFF; missed targets) + `chainSplitDT` knob; runner window v2. Gate PASS.
 - 0.10.1 (2026-12-10): P2 chain planner code shipped OFF (missed targets: storage-bound); P2b storage plan. Gate PASS.
 - 0.10.0 (2026-12-10): valueMode 't130' default; P3 shipInvest (off); praise while blocked. y400 91.3, y600 119.3.
 - 0.9.5: base for the 2026-12 era analysis (y400 81.0, y550 98.3).
