@@ -172,3 +172,13 @@ from hunts; action dT = T(now) - T(after paying it + missing tech chain, effect 
 - Matches ERA_PLAN §4: ships are the first lever, then Mechanization -> Concrete Huts / Fascism once Ti per trade
   is >1. Absolute T is far too slow (real play reaches 130 in ~100-400 y): no income growth is modelled, so use
   T only for ranking. Script planHousing (Ti at natural income 0) gives very different mixes (h21/l64/m24).
+
+## Praise while blocked (2026-12-10, dev, BACKLOG item 4)
+kg.py `--load long-s1/y100.txt` and `y200.txt`, 400k ticks, seeds 1-3, `religion.praiseWhenBlocked` true vs false;
+metric worship (game.religion.faith = all faith praised) at the end.
+- First rule (praise whenever a non-faith price is short): y100->y200 seed 3 worship 4348 vs 5345 off (worse: the
+  faith was gone when the gold arrived, so the upgrade came later); seeds 1-2 identical. Rejected.
+- Final rule (praise only if the other price takes longer than refilling the faith): identical to off on all 6 runs
+  (y200: worship 4371/2993/5345, kittens 69/68/69; y300: 15084/21785/21263, kittens 76/75/79, 0 deaths). The case
+  does not occur in these runs (Golden Spire/Sun Altar bought by ~y150); it only helps when gold is the slow part.
+  Gate PASS (y50 33.25, late 61.5).

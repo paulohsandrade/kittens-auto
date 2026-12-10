@@ -48,6 +48,7 @@
       // User's guide: buy as they unlock; Transcendence at 125k worship; then Solar Chant, Golden Spire, Sun Altar first.
       order: ['solarRevolution', 'solarchant', 'scholasticism', 'goldenSpire', 'sunAltar', 'stainedGlass', 'basilica',
         'templars', 'apocripha', 'transcendence', 'frescoes'],
+      praiseWhenBlocked: true, // praise even if the next upgrade's faith fits, when a non-faith price (gold) is short
       minPraiseBonusAfterTranscend: 0.10, // first runs: keep ~10% praise bonus after transcending (~15% to do it twice)
       weight: 2,
     },
@@ -1997,8 +1998,17 @@
     // Save faith for the next visible religion upgrade if it fits in faith storage (user's guide).
     const next = nextReligionUpgrade();
     if (next) {
-      const fp = (next.prices || []).find((p) => p.name === 'faith');
-      if (fp && fp.val <= faith.maxValue) return;
+      let prices = next.prices || [];
+      try { const m = ruModel(next.name); if (m && m.model.prices) prices = m.model.prices; } catch (e) { /* keep */ }
+      const fp = prices.find((p) => p.name === 'faith');
+      // Hold faith only while it is what the upgrade waits for. If another price (e.g. gold for Golden Spire) takes
+      // longer than refilling the faith after a praise, praising now loses nothing.
+      let otherEta = 0;
+      for (const p of prices) if (p.name !== 'faith') otherEta = Math.max(otherEta, secondsFor(p.name, p.val));
+      const fr = ratePerSec('faith');
+      const refill = fp && fr > 0 ? fp.val / fr : Infinity;
+      const blocked = S.religion.praiseWhenBlocked && otherEta > refill;
+      if (fp && fp.val <= faith.maxValue && !blocked) return;
     }
     game.religion.praise();
     log('Praised the sun');

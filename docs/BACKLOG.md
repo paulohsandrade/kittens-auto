@@ -10,7 +10,7 @@ each item are in the sections below (old numbers in brackets).
    later choice is ranked by time to 130. Proof: y450 >= 95 kittens, y550 >= 110, 0 deaths; gate passes.
 3. **P2 — milestone chain planner** replacing fixed techPath. Probe: Concrete Huts and the Fascism chain rank 2nd/4th
    at y450. Proof: Mechanization before y450, Concrete Huts + Fascism before y500.
-4. **Praise while blocked** [Later]. Small fix, quick win: faith is held at cap while a religion upgrade waits on
+4. [x] **Praise while blocked** [Later] — done 2026-12-10 (dev): praise when gold is slower than the faith refill; no change in tests, gate PASS. Small fix, quick win: faith is held at cap while a religion upgrade waits on
    gold. Metric: faith spent/year, no regression on the gate.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse.

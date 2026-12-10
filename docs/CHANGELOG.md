@@ -1,5 +1,8 @@
 # Changelog
 
+## Script (dev, no VERSION bump) — 2026-12-10 (praise while blocked)
+- praise(): no longer holds faith for the next religion upgrade when its other price (gold) takes longer than refilling the faith; setting `religion.praiseWhenBlocked` (default on). Same results in 6 test runs; gate PASS.
+
 ## Tools — 2026-12-10 (tooling speed follow-up)
 - tooling-speed numbers read: cache-every 50/100 change results (DIFF), gain <8% → kg.py default stays 25. BACKLOG item 9 closed.
 
