@@ -1,4 +1,4 @@
-# P3 design — titanium/gold supply (2026-12-10, design only, not implemented)
+# P3 design — titanium/gold supply (2026-12-10; implemented on dev behind shipInvest, gain factor 6 — EXPERIMENTS "P3")
 
 **Plain words.** Titanium comes only from zebra trades; each extra ship makes every trade give more titanium.
 Today ships are crafted only from leftover plates/scaffolds, which never exist, so we sit at ~62. New rule: the

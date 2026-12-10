@@ -1,5 +1,9 @@
 # Changelog
 
+## Script (dev, no VERSION bump) — 2026-12-10 (P3 ships/Geodesy)
+- New `shipInvest` (default off): shipPlan() builds trade-ship batches when the saved titanium wait beats `shipGainFactor` (6) x their cost; Geodesy valued the same way; valueWS prices iron/Ti/gold/coal/oil (calciners). Safety cap `shipCap` 400 (also for t130 ships). Off in t130 mode. y450 105.3 kittens, 17 mansions vs 88/6.
+- ka.py long prints mansion, ship and tiy (titanium per year).
+
 ## Script (dev, no VERSION bump) — 2026-12-10 (valueMode t130)
 - New setting `valueMode: 't130'` (default 'eta' = unchanged): goals re-ranked by delta time-to-130 (t130 probe model), extra trade ships become a goal; from 40 kittens. y300->y550, 3 seeds: y450 104.3 vs 88.0, y550 112.0 vs 97.7 kittens, 0 deaths, ~3-4 fewer techs. Gate PASS.
 

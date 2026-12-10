@@ -3,7 +3,7 @@
 ## Priority by impact (user decision 2026-12-10) — top = next
 Ordered by expected gain in kittens/techs per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Details of
 each item are in the sections below (old numbers in brackets).
-1. **P3 — titanium/gold supply** [Now 2+3]. Ships (and gold producers: geologists via Geodesy, calciners) as payback
+1. [x] **P3 — titanium/gold supply** — done 2026-12-10 (dev, `shipInvest` default off): y400 ships 265, Ti/y 121 vs 6, y450 mansions 17, kittens 105.3 vs 88; user decides default on (or t130 mode, same level). [Now 2+3]. Ships (and gold producers: geologists via Geodesy, calciners) as payback
    investments; drop maxShips. Probe: ships are the top 3 actions at y300 (up to ~630 years saved), top at y450.
    Proof: ships >= 150 by y400, titanium income x3, mansions >= 15 by y450 (now 6-7).
 2. [x] **P1 step B — delta-T ranks goals** — done 2026-12-10 (dev, default off): y450 104.3, y550 112.0 vs 88/97.7; user decides whether to turn it on. (setting `valueMode: 't130'`, default off). Reuses t130.js logic, so every
