@@ -262,3 +262,6 @@ Variable jump N=min(max, season end, festival end, kitten, catnip); one script c
 
 ## 2026-12-11 gold measured + goldValue flag matrix (0.10.7)
 `goldValue` flag added (default off, 0.10.7): gold measured and binds at y300-400, but sim +32 y worse. Flag matrix (fullValue/shipInvest/planJobs/cultureGoalDT): no gain; all flags stay off.
+
+## 2026-12-11 strategic review before first reset (docs only)
+Planner review: 0.10.7 safe (0 deaths), not yet optimal. BACKLOG now holds 7 ordered steps (from-zero baseline, `leaderTrait`, tuner on T(130)+sim, plateau diagnosis, chainPlanner 6-seed retest, doc fixes, pre-reset checklist). No code change.

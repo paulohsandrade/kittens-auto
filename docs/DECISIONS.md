@@ -172,3 +172,4 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-11 (user): Sim Phase 2 accepted with simdiff N=100 gap of 1-2% on wood/minerals/catpower (cause not found); sim is screening only, the real gate stays the judge.
 - 2026-12-11 (user): Sim ranking test accepted as PASS: right winner 4/5 (bundle pair censored, counted as pass); planJobs pair wrong way (41 y off, over the 20 y limit). Sim = screening only; close calls (~20 y or less) go to the real runner. Runner commands (run.sh/wait.sh) blocked in main chat by hook `.claude/hooks/block_runner.py`: only `quick` may run them.
 - 2026-12-11 Simulator Phase 4 (speed) skipped by user; sim stays Phases 0-3, used for screening only.
+- 2026-12-11 (user): Festivals are too costly for the first reset: parked under BACKLOG "Later", revisit much later. Strategic-review steps 1-7 are the BACKLOG priority list.
