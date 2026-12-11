@@ -12,7 +12,7 @@ important 5 settings from the best variant (x0.8 / x1.25, +-1 step; the range wi
 Score m = avg kittens + avg techs. A stage passes if m >= best so far at that stage - TOL. Any death = out.
 A new best at y400 is re-checked on unseen seeds (full chain, no cuts), with the base on the same seeds.
 """
-import hashlib, json, random, re, shutil, subprocess, sys, threading, time
+import argparse, hashlib, json, random, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from pathlib import Path
 
@@ -50,7 +50,19 @@ OPENING = ['housingWeight', 'bootstrapFieldPayback', 'paybackMaxSec', 'usefulFlo
            'baseJobWeights.miner', 'baseJobWeights.scholar', 'foodShareMax', 'foodMargin', 'minStaySec', 'maxWaitSec',
            'investAfterSec', 'supportShareMax', 'support.workshop', 'support.library', 'support.mine', 'techWeight',
            'demandBoost', 'sideBoost', 'luxuryHunterMaxShare', 'capTrigger']
-HARD = {'capTrigger': (0.5, 0.99)}   # add kinds default to 0..1; mul kinds to lo/4..hi*4
+HARD = {'capTrigger': (0.5, 0.99), 'chainSlackYears': (0.0, 30.0)}   # add kinds default to 0..1; mul kinds to lo/4..hi*4
+
+# --t130 mode (BACKLOG 1, 2026-12-11): score = year of 130 kittens on the simulator (`--sim --sim-shim --jump 300`) from a
+# y300 fixture; a game that does not reach 130 by y750 counts 750; any death = out. The score m is stored as the NEGATIVE
+# mean year (res['k'] = -year, techs 0), so "higher m is better" and every gain printed is years saved.
+T130 = {
+    't130K': ('mul', 1, 16), 't130ScaleYears': ('mul', 3, 40), 't130MinKittens': ('int', 10, 120),
+    'chainSlackYears': ('add', 0, 10, 2), 'storageMaxSec': SPACE['storageMaxSec'], 'storageOtherShare': SPACE['storageOtherShare'],
+    'housingWeight': SPACE['housingWeight'], 'paybackMaxSec': SPACE['paybackMaxSec'],
+    'luxuryHunterMaxShare': SPACE['luxuryHunterMaxShare'], 'nonJobShare': SPACE['nonJobShare'],
+}
+T130_END, T130_CHUNK = 750, 100          # last year played; years per game chunk (stops early once 130 is reached)
+T130_EVAL = "(()=>{const sp=window.kgAuto.state; return {ms:sp.msYears||{}, k:game.village.getKittens()}})()"
 
 
 def hard(key):
@@ -113,8 +125,16 @@ class Tuner:
     def __init__(self, a):
         import ka
         self.a, self.ka = a, ka
+        self.t130 = bool(getattr(a, 't130', False))
+        if self.t130:
+            SPACE.clear(); SPACE.update(T130)
+            a.stages = a.stages or [T130_END]; a.seeds = a.seeds or [1, 2, 3, 4, 5, 6]; a.unseen = a.unseen or [11, 12, 13, 14]
+            a.opening = a.opening or list(T130)
+            self.start = ka.start_args(argparse.Namespace(fixture=a.fixture, load=None))
+        else:
+            a.stages = a.stages or [50, 200, 400]; a.seeds = a.seeds or [1, 2, 3]; a.unseen = a.unseen or [11, 12]
         self.fp = ka.fingerprint()
-        self.dir = TUNE / self.fp; self.dir.mkdir(parents=True, exist_ok=True)
+        self.dir = TUNE / (('t130-' if self.t130 else '') + self.fp); self.dir.mkdir(parents=True, exist_ok=True)
         self.sf = self.dir / 'state.json'
         self.defs, self.path0 = defaults()
         self.pre = tech_prereqs()
@@ -124,7 +144,7 @@ class Tuner:
             self.st = {'fp': self.fp, 'years': a.stages, 'seeds': a.seeds, 'unseen': a.unseen, 'variants': {},
                        'order': [], 'sweep': [], 'phase': 'opening', 'center': 'base', 'pass': 0, 'pass_queue': [],
                        'pass_vids': [], 'pass_combo': False, 'opening_end': None, 'ranges': {k: list(v[1:3]) for k, v in SPACE.items()},
-                       'est': EST0[:len(a.stages)], 'combo_done': False, 'sessions': []}
+                       'est': [300] if self.t130 else EST0[:len(a.stages)], 'combo_done': False, 'sessions': []}
         self.years, self.V = self.st['years'], self.st['variants']
         self.opening = [k for k in (a.opening or OPENING) if k in SPACE]
         self.t0 = self.deadline = time.time()
@@ -299,7 +319,36 @@ class Tuner:
         si = v['stage'] + 1
         return [(v['id'], si, s) for s in v['seeds'] if str(s) not in v['partial']]
 
+    def play_t130(self, task):
+        """Sim game from the fixture in chunks; stops when 130 kittens is reached. r['kittens'] = -year (see T130)."""
+        vid, si, seed = task
+        v = self.V[vid]; t0 = time.time(); sdir = self.dir / 'saves' / vid; sdir.mkdir(parents=True, exist_ok=True)
+        start, y0, deaths, year = self.start, 300, 0, T130_END
+        r = {}
+        while y0 < T130_END:
+            y1 = min(T130_END, y0 + T130_CHUNK); sv = sdir / f's{seed}-y{y1}.txt'
+            args = [sys.executable, str(H / 'kg.py'), '--json', '--seed', str(seed), '--ticks', str((y1 - y0) * 4000), '--log', '0',
+                    '--settings', json.dumps(self.settings(v)), '--sim', '--sim-shim', '--jump', '300', '--eval', T130_EVAL,
+                    '--save-out', str(sv)] + start
+            p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            with self.lock: self.procs.add(p)
+            try: out, err = p.communicate(timeout=1800)
+            except subprocess.TimeoutExpired: p.kill(); out, err = '', 'timeout'
+            with self.lock: self.procs.discard(p)
+            if self.stopping: return task, None, 0
+            try: r = json.loads(out.strip().splitlines()[-1])
+            except Exception: return task, {'crash': ((err or out or 'no output').strip().splitlines() or ['?'])[-1][-160:]}, time.time() - t0
+            deaths += r.get('deaths', 0)
+            ev = json.loads(r.get('eval') or '{}'); k = (ev.get('ms') or {}).get('k130')
+            if deaths: break
+            if isinstance(k, int): year = k; break
+            if k == 'pre': year = y0; break          # reached before this chunk's first cycle (should not happen)
+            start, y0 = ['--load', str(sv)], y1
+        shutil.rmtree(sdir, ignore_errors=True)
+        return task, {'kittens': -year, 'techs': [], 'deaths': deaths}, time.time() - t0
+
     def play(self, task):
+        if self.t130: return self.play_t130(task)
         vid, si, seed = task
         v, y = self.V[vid], self.years[si]
         prev = self.years[si - 1] if si else 0
@@ -406,7 +455,10 @@ class Tuner:
         if not base or not base['res']:
             L.append('Current settings not measured yet.'); return self.emit(L)
         avg = lambda r, f: sum(r[f]) / len(r[f])
-        L.append('Current: ' + ', '.join(f"y{y} {avg(base['res'][str(y)], 'k'):.1f} kittens {avg(base['res'][str(y)], 't'):.1f} techs"
+        if self.t130:
+            L.append('T(130) mode: score = -year of 130 kittens, so "kittens +X" below = X YEARS SAVED. Current T(130) mean year '
+                     + ', '.join(f"{-avg(base['res'][str(y)], 'k'):.1f}" for y in Y if str(y) in base['res']) + (' (DEATHS in current!)' if base['status'] == 'dead' else ''))
+        else: L.append('Current: ' + ', '.join(f"y{y} {avg(base['res'][str(y)], 'k'):.1f} kittens {avg(base['res'][str(y)], 't'):.1f} techs"
                                          for y in Y if str(y) in base['res']) + (' (DEATHS in current!)' if base['status'] == 'dead' else ''))
         cand = [v for v in main if v['id'] != 'base' and v['status'] not in ('dead', 'crash', 'cut') and v['stage'] >= 0
                 and str(Y[v['stage']]) in base['res']]
