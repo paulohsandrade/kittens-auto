@@ -49,9 +49,10 @@ async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN}) => {
   const snaps = [];
   const t0 = performance.now();
   let cyc = 0, i = from;
+  const obs = () => !!(useScript && window.kgAuto && window.kgAuto.settings.modules.observe);
   while (i < ticks) {
     const n = Math.min(jumpN, ticks - i);
-    window.__kgJump(n);
+    window.__kgJump(n, obs());
     const prev = i; i += n;
     if (useScript && window.kgAuto && Math.floor(i / cycleEvery) > Math.floor(prev / cycleEvery)) { const c0 = performance.now(); window.kgAuto.cycle(); cyc += performance.now() - c0; }
     if (reportEvery && Math.floor(i / reportEvery) > Math.floor(prev / reportEvery)) snaps.push(window.__kgSnapshot());
