@@ -79,6 +79,8 @@
     ffSaveHuts: true,              // BACKLOG 3c (only with firstFactory): Concrete Pillars -> Concrete Huts also tier 1 (saved
                                    // next to the factory, research storage budget) so the factory doesn't delay Concrete Huts
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
+    cultureGoalDT: false,          // BACKLOG 10 (t130): culture storage taken for a goal (Fascism) carries that goal's delta-T
+                                   // minus the storage mix's village time; else it is scored as a plain building (dT ~0)
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
     milestones: [
       { id: 'fascism', goal: { type: 'pol', name: 'fascism' }, also: [{ type: 'bld', name: 'factory', n: 1 }] },
@@ -1875,6 +1877,15 @@
 
   // A storage/producer step taken in place of a milestone step is valued with that milestone's chain (P2).
   function inheritChain(dst, c) { if (c.chainKey) { dst.chainKey = c.chainKey; dst.chainDT = c.chainDT; dst.chainLeft = c.chainLeft; } }
+  // BACKLOG 10: a culture-storage step for a non-chain goal (Fascism: +13-19 y of T(130) at y500-550) is valued by the
+  // goal's delta-T less the whole storage mix's village time, not as a plain building (dT ~0, so it lost to mansions).
+  function cultureGoalDT(st, c) {
+    if (!S.cultureGoalDT || c.block !== 'culture' || c.chainKey || !t130On()) return;
+    let d; try { d = T130.delta(c); } catch (e) { return; }
+    if (!isFinite(d)) return;
+    st.chainDT = d - (Number(st.total) || 0) / Math.max(1, kittenCount());
+    st.chainLeft = 1;
+  }
 
   function chooseTarget(m) {
     const cands = [];
@@ -1987,7 +1998,7 @@
       }
       if (c.block) {
         const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val, 0, c.kind === 'tech' || !!c.chainKey || !!c.bigStorage);
-        if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; inheritChain(st, c); final.push(st); }
+        if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; inheritChain(st, c); cultureGoalDT(st, c); final.push(st); }
       } else final.push(c);
     }
     // Support buildings may not take scarce resources (crafted, culture, science, faith…) a goal is saving.
