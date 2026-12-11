@@ -1,6 +1,12 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-11): simulator Phase 1 `ka.py simdiff` (real vs `--sim` N=20, same save, 1 year, no script, seed means) + `kg.py --count-msgs`; report names unique (pid). y100/y300/y600: all resources/buildings/kittens <1%; no jump.js fix needed (0c0305e). Script unchanged.
+- harness (2026-12-11): sim day batching (SIMULATOR_PLAN §8, 2c777a4): daily authocracy refresh once per jump, observe inside jump, network timers off; N=20 22.5k ticks/s (4.7x real), N=100 57.3k. Script unchanged.
+- harness (2026-12-11): fast simulator Phase 0 spike: `kg.py --sim [--jump N]` + `tools/harness/sim/jump.js` (fixed 20-tick jumps over real game + script); ~2x real. Planner day-batching design = SIMULATOR_PLAN §8. Script unchanged.
+- docs (2026-12-11): `docs/SIMULATOR_PLAN.md` written (planner) and approved by user: event-jump over real game + script, ~10-30x, 5 phases; no code change.
+- docs (2026-12-11): next step = fast simulator plan (BACKLOG 0, whole game, planner only); no code change.
+- docs (2026-12-11): CLAUDE.md gets the claude-kit "Docs workflow" block (no code change).
 - 0.10.6 (2026-12-11): P4 `fullValue` flag OFF (all resources + happiness + global ratios in invest value); 3 variants T(130) 587/589/587 vs 584, no gain. Defaults unchanged. Gate PASS.
 - 0.10.5 (2026-12-11): `chainPlanner` ON (T(130) 584 vs 604 avg); new flags `planJobs` (P5) + `cultureGoalDT` OFF (both +21/+24 y worse); idle% meter. Gate PASS.
 - 0.10.4 (2026-12-11): 3c `ffSaveHuts` (Concrete Huts saved next to first factory); `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (user). T(130) from y300 604 vs 742 avg, seed 2 +21 y, 0 deaths. Gate PASS.
@@ -243,3 +249,15 @@ Details below, newest first.
 
 Benchmark (fresh, 200k ticks ≈ 11 h real, 2 seeds): 26 kittens, 12 log houses, 14 techs, 0 deaths.
 Benchmark (fresh, 40k ticks): v0.3.0 stalled at 0 kittens; now 12–13 kittens, 6 huts, first log house, no deaths.
+
+## 2026-12-11 harness: sim Phase 2 (251874e)
+Variable jump N=min(max, season end, festival end, kitten, catnip); one script cycle per jump; `kg.py --sim-shim` (job-weight EMA alpha=1-0.8^(N/20), per-cycle meters scaled by N/20); first-jump priming (no measurable effect). Sim-only; script/real path unchanged.
+
+## 2026-12-11 harness: sim Phase 3 (244720a)
+`ka.py simcheck` (real vs sim long reports, SIMULATOR_PLAN §5 thresholds) and `long --sim [--jump --sim-shim]`. y300 sim vs real p5off: PASS (kittens <=2%, k130 588 vs 584, 0 deaths). Ranking test still open. Dev-only; script unchanged.
+
+## 2026-12-11 sim Phase 3 ranking test
+5 past A/B pairs replayed in sim (jobs simrk_*, 3 seeds, 0 deaths): 3 pass, planJobs wrong winner (41 y off), bundle censored (ff0 128/126/124 kittens at y750); accepted as PASS by user. Added project hook `.claude/settings.json` + `.claude/hooks/block_runner.py` (runner commands only via `quick`). Details: EXPERIMENTS "Sim ranking test".
+
+## 2026-12-11 gold measured + goldValue flag matrix (0.10.7)
+`goldValue` flag added (default off, 0.10.7): gold measured and binds at y300-400, but sim +32 y worse. Flag matrix (fullValue/shipInvest/planJobs/cultureGoalDT): no gain; all flags stay off.

@@ -2,33 +2,29 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 2 — Opening book (early speed): y50 33 kittens; settings sweep exhausted, needs structural changes.
-Route: planner (Opus) first to design, then sonnet+quick.
-Read first: `docs/BACKLOG.md` item 2; grep "opening\|Opening" in `docs/EXPERIMENTS.md`.
-Do:
-1. `planner` designs structural opening changes (earlier Construction/lumber mills, wood upgrades sooner).
-2. Build behind a flag (off); bench gate `fresh` + `long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000` vs base 584; log EXPERIMENTS; gate via runner.
-Done when: T(130) better than 584 avg (y300 bench) or clearly faster early (y50/y100 kittens), 0 deaths, gate PASS.
-Do NOT: push `main` outside /finish. Runner runs ONLY the main checkout — merge to dev first.
-Ask me before: changing defaults.
+Goal: BACKLOG 1 - Opening book (early speed): more kittens at y50 (33 now) via structural changes, not settings. Read `docs/BACKLOG.md` item 1 first.
+Do: planner (opus) proposes 2-3 structural changes (earlier Construction/lumber mills, wood upgrades sooner) for user approval; then screen and judge on the real runner (gate `fresh`).
+Done when: years to 50 kittens down, T(130) not worse, 0 deaths. Do NOT use the sim as judge; no runner jobs in main chat (use `quick`).
+Ask me before: building anything (approve the plan first).
 
 ## After that
-- BACKLOG 1 (P5 jobs) parked: needs a new idea. Then night tuner (3), culture storage (4), gold (5).
+- Simulator Phase 4 (speed, optional, `docs/SIMULATOR_PLAN.md` §4).
+- BACKLOG 0 (P5 jobs) parked: needs a new idea. Then night tuner (2), culture storage (3).
 
 ## Now
-- **main = 0.10.6** (gate PASS 2026-12-11): P4 `fullValue` built OFF, no gain (T(130) 587/589/587 vs 584).
-- 0.10.5: `chainPlanner` ON. `planJobs` (P5) and `cultureGoalDT` (culture storage) built, both OFF: T(130) +21/+24 y worse vs 584 base. Current defaults from y300: T(130) 606/576/570 (584), y400 101.0, idle% 14.4.
-- 0.10.4: **3c done**: `ffSaveHuts`; user turned `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (2026-12-11). With `firstFactory`+`storageBoosters`: T(130) 584/607/622 (604) vs base 872/586/767 (742); s2 +21 y.
-- **3b done (dev, 0.10.3)**: `firstFactory` flag (off). Alone: no Fascism, T(130) +29 y. With `storageBoosters`: Fascism y543-570, T(130) 721 vs 742 avg, seed 2 +139 y.
-- 0.10.2: Off by default: `shipInvest`, `chainPlanner` (P2b storageBoosters: culture route to Fascism ~10 y, but 2 runs missed: factory never built, y550 116.3/115.3 vs 119.0), `chainSplitDT` knob. `praise-while-blocked` on.
-- 0.10.0 fresh, 3 seeds (kittens): y400 91.3, y500 106.3, y600 119.3; 0 deaths.
-- Runner window v2 (reopen `start_runner.bat`): live progress, short labels, `--desc`, `--base`, `batch.sh` headers.
+- 2026-12-11: Sim ranking test done, accepted as PASS by user (4/5 winners incl. censored bundle; planJobs pair 41 y off). Sim = screening; close calls (<=20 y) go to real runner. Hook `.claude/hooks/block_runner.py` blocks run.sh/wait.sh in main chat (only `quick` may run them).
+- 2026-12-11: Sim Phase 3 simcheck PASS (dev, 244720a): `ka.py simcheck` + `long --sim`; y300 sim vs real p5off kittens within 2%, k130 588 vs 584, 0 deaths, 76 s. Ranking test still open.
+- 2026-12-11: Sim Phase 2 done (dev, 251874e): `--sim --sim-shim --jump 300` ~10x real, 0 deaths, y400 100-103 vs 101, T(130) ~y590 vs 584; simdiff N=100 1-2% off wood/minerals/catpower accepted. Use `--sim-shim --jump 300` for screening.
+- **main = 0.10.6** (gate PASS 2026-12-11): P4 `fullValue` built OFF, no gain (T(130) 587/589/587 vs 584). Simulator work is dev-only (harness, script unchanged).
+- 0.10.5: `chainPlanner` ON. `planJobs` (P5) and `cultureGoalDT` built OFF (T(130) +21/+24 y worse). Current defaults from y300: T(130) 584 avg, y400 101.0, idle% 14.4.
+- 0.10.4: `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (user 2026-12-11).
 - Setup: `python tools/harness/ka.py status`; simulations via `bash tools/runner/run.sh NAME "..."` (user starts `tools\runner\start_runner.bat`); game source `D:\claude-projects\nuclear-unicorn\kittensgame`. Tools: `docs/TOOLS.md`.
 
 ## Gotchas
 - Script log keeps only 80 lines: use spending ledger (`kgAuto.state.spent`) or probes instead.
 - Fallback cloud workspace (PC off): shallow single-branch clone; fetch other branches with explicit refspec.
 - `wait.sh` gives up after 170 s by default: use `--max 590` for long runs.
+- `ka.py --set` needs k=v (bare name silently does nothing).
 - Packaged `kittens-*` skills may describe the old method: `docs/PLAYBOOKS.md` is current.
 
 ## Open questions

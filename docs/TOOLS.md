@@ -7,6 +7,7 @@
   - `long [START] [--seeds 1 2] [--segments 4]` — multi-segment benchmark.
   - `probe NAME|'JS' [START] [--ticks N]` — inspects state (`probes/*.js`: `storage`, `jobs`, `goals`, `research_chain`, `techs_later`).
   - `ledger [--res wood]` | `run [START] [--set k=v] [--log N]` | `fixture [y50 y100 y200 y300]` | `speed` | `profile`.
+  - `simdiff [START] [--seeds ..] [--jump N]` — real vs `--sim` on one save, 1 year, no script; lists means >1% off (events >10%; use 10+ seeds).
   - `START` = `--load SAVE` | `--load y300` (`saves/local/long-s1/y300.txt`) | `--fixture y300[:seed]`.
 - **Fixtures:** Cached per seed in `saves/local/fix/s<seed>/`; auto-rebuilds (~5 min/seed) only when `kittens-auto.js`, `kg.py`, or `scenarios/fresh.js` changes.
 - **PC Runner:** `bash tools/runner/run.sh NAME "python tools/harness/ka.py ..." [max_s] [lines]` (waits ≤170 s; `max_s 0` = queue only). Use `bash tools/runner/wait.sh N1 N2 ... [--max S]` to wait on queued jobs. Max 2 concurrent jobs; `"RUNNER CLOSED"` = ask user to start `tools\runner\start_runner.bat`.

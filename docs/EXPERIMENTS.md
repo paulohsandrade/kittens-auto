@@ -13,6 +13,9 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - Runner jobs/saves named below: tooling-speed (read: bash tools/runner/wait.sh tooling-speed), long-s1, long-s2; full output in tools/harness/out/.
 - Entry order is mixed (older sections newest first, later ones appended at the bottom): the newest is "Wall after Industrialization" (2026-12-05), last in file.
 
+## 2026-12-11 Sim day batching (dev 2c777a4, script 0.10.6)
+`kg.py --sim --ticks 200000 --log 0` (simday20) and `--jump 100` (simday100), y0→y50, script on. N=20: 22,507 ticks/s (was 9.5k; real 4.8k = 4.7x), 33 kittens (real 32), 0 deaths, 43 observes. N=100: 57,274 ticks/s (~12x), 34 kittens, 0 deaths. Conclusion: §8 done-when met; next Phase 1 simdiff.
+
 ## Pace reference
 User finished reset 1 within 3–4 real days of casual play ≈ 1.3–1.7M ticks ≈ game year 325–430 for 130 kittens.
 Our pace: ~25 kittens at year 50, ~45 at year 200 → still clearly behind. Happiness low early is expected.
@@ -51,29 +54,6 @@ Cause 2: no miners until y22 → log houses (250 minerals) had infinite cost and
 was. Fix `potentialSources`: price log houses as if miners worked, plus the first mine; executor then builds the mine.
 Cloud seed 1, y50: old 27, surplus only 28, both 30. Kittens y15: 14 → 16.
 PC gate: PASS — fresh y50 avg 29.5 (baseline 27.5) [30,29,31,28]; late +50y 62.0 (=); 0 deaths.
-
-## 2026-12-02 Opening diagnosis (fresh, seed 1, cloud)
-Timeline: y2 6 kittens / 42 fields / 3 huts; y4 6 kittens / 47 fields / 9 libraries; y10 10 kittens / 13 libraries;
-y20 16; y35 26; capped at 27 from y37 (7 huts + 13 log houses). Wood ledger first 10 years: library 859, academy 337,
-hut 322, mine 215, pasture 203, barn 50 → libraries took 2.7× the wood of huts while housing waited.
-Settings test (library/academy surplusMax 8/4, low support weights): identical result → libraries come from the
-planner's goal path (science storage), not surplus buying. Opening fix must be in code.
-At y50: 58 fields, 29 aqueducts, catnip at cap → food side over-built; wood and housing under-built.
-
-## Results by version (fresh unless noted; "y50" = 200k ticks)
-- 2026-12-02 gate baseline (0.9.0+tooling, PC): fresh y50 avg 27.5 (4 seeds), y200 save +50y avg 62.0 (start 42), 0 deaths.
-- 0.9.0: fresh y50 27 (all seeds equal). Long run (PC, 2 seeds): y100 48/47, y200 68/69, y300 68/73, y400 73/77,
-  3–5 mansions. From y200 save +50y: 64 (prev 56).
-- 0.8.3: long run y100 42/49, y200 56/63, y400 67/70 after stall fixes.
-- 0.8.2: y50 26.0, y100 43.5. 0.8.1: y100 (4 seeds) 48.5. 0.8.0: y100 49 vs legacy 40.5. 0.4.0: y50 26.
-- Need-based valuation floor 0.1 → worse; 0.4 ties 0.8.0.
-
-## 2026-12-02 Tuning sweep (fresh, 200k ticks, 2 seeds)
-Base 26 kittens. No knob beat it; most within ±2 (seed noise). Worse: foodMargin 0 (21), supportShareMax 0.4 (22.5),
-researchShare 0.45 (22), demandBoost 3 (22.5), investAfterSec 300 (23.5). Flat: housing/tech/upgrade weights,
-field payback, maxWaitSec 1800, policies off, religion off. → Defaults are near a local optimum; growth is limited
-STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/s (spring). Next log house
-1070 wood + 1338 minerals; four goals compete for wood. Levers must add wood or cut housing cost, not reshuffle.
 
 ## 2026-12-04 Tooling (speed): what was tried, harness only (kittens-auto.js unchanged)
 - PC runner was closed during the whole task → no PC numbers yet. `ka.py speed` is queued as job `tooling-speed`
@@ -288,3 +268,41 @@ p4b (+fullValueT130Needs=false): T(130) 606/574/586 avg 589, y400 98.7, idle 14.
 p4c (fullValueFloor=0.02): T(130) 580/593/589 avg 587, y400 102.3, idle 16.3%, 0 deaths, Fascism y567/570/587 (long-1211-105600).
 Gate (job p4gate, gate.py): PASS, version 0.10.5, 0 deaths. Baselines not touched.
 Verdict: neither p4b (589) nor p4c (587) beats base 584 avg; fullValue stays off.
+
+## Fast simulator Phase 0 spike (2026-12-11, script 0.10.6, commit fe45bff)
+Fresh y0->y50 (200k ticks, seed 1): real 4.8k ticks/s, 32 kittens; `--sim` N=20 9.5k (~2.0x), 33 kittens, 0 deaths; N=100 12.8k, 34 kittens;
+`--sim --no-script` N=20 14.5k. Profile (~y10): calendar.tick 0.058 ms (onNewDay policy refresh rebuilds effect cache twice), update 0.107, updateCaches 0.276, jump(20) 1.47 ms.
+Verdict: works; ceiling ~3.5x until daily refresh is batched (SIMULATOR_PLAN §8, est. ~4x N=20, ~30x N=200).
+## Fast simulator Phase 1 simdiff (2026-12-11, script 0.10.6, commit 0c0305e)
+`ka.py simdiff --load y100|y300|y600` (1 year, no script, N=20, 10 seeds): every resource/building/kitten mean <1% off on all three; sim 7-8x faster.
+3-seed misses were noise: y100 catnip +1.5% = one seed's winter weather roll (not cold); star events OK at 10 seeds. Meteors (game formula ~0.4/yr):
+y600 50 seeds real 13 vs sim 24 (expected ~20), noise. Verdict: no jump.js fix; ±10% on 3 seeds is impossible for rare events (use 10+ seeds).
+
+## Simulator Phase 2 (2026-12-11)
+- Fresh y0->y600 `--sim --jump J`, script on, 3 seeds, 0 deaths in all runs: J=100 no shim 22.3k ticks/s (~6x real avg 3.8k), y600 kittens 118/126/125; J=100 shim 22-25k, y600 115.7 avg; J=200 shim 31k (~8x), y400 94, y600 123.7; J=300 shim 39k (~10x), y400 102.3, y600 122.7. Script cycle ~3.4 ms is ~75% of sim time.
+- From y300 save (same as real p5off), J=300, 3 seeds, 0 deaths: y400 kittens 100-103 vs real 101.0; y600 shim 129/133/132, no-shim 127/127/126 vs real ~125-134; T(130) shim ~y590 on 2 of 3 seeds (none by y600 on the third and on all no-shim) vs real avg 584; speed 34-39k ticks/s (~10x vs real y300 3.4k). Shim better than no-shim.
+- simdiff y300 N=100, 10 seeds: wood -1.18%, minerals -1.44%, manpower -1.99% (N=20 gave -0.2..-0.4%, so error grows with N; first-jump priming did not change it; cause unknown); meteor 0.3 vs 0.6 (rare event, noise).
+- Jobs simp2*, simp2y3*.
+
+## Simulator Phase 3 simcheck (2026-12-11, job `simp3`, commit 244720a)
+`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000 --sim --jump 300 --sim-shim` (76 s for 27 segments, 0 deaths) vs real `p5off`; `ka.py simcheck --real p5off.txt --sim simp3.txt` = **PASS**.
+- Kittens per 50-y mark within -2.0..+1.8% (limit 8%); techs within 0.7 (limit 2); mansion within 4% (limit 15%).
+- Milestone avgs sim/real: indu 459/457, mech 495/489, fact 511/507, conc 547/542, fasc 576/576, k130 588/584 (limit 25 y). Per seed spread is wider (k130 567/589/608 vs 606/576/570): same seeds do not match one-to-one, compare means only.
+- NOT done: the §5 ranking test (replay 5 past A/B pairs, same winner in >=4/5). That is the test that matters for screening; Phase 3 is not fully closed until it runs.
+
+## Sim ranking test (2026-12-11, jobs simrk_*)
+Sim = `long --load y300 --sim --sim-shim`, seeds 1/2/3, T(130) = k130 year. Pass = same winner as real AND |sim delta - real delta| <= 20 y.
+- 1 chainPlanner: off(chain0) 613/598/610 avg 607.0 vs on(base) 567/589/608 avg 588.0; delta +19 (real +20); winner on=real. PASS
+- 2 planJobs: pj 587/572/545 avg 568.0 vs base 588.0; delta -20 (real +21); winner pj, real base. FAIL
+- 3 cultureGoalDT: cg 605/599/599 avg 601.0 vs base 588.0; delta +13 (real +24); winner base=real. PASS
+- 4 fullValue: fv 605/589/589 avg 594.3 vs base 588.0; delta +6.3 (real +3); winner base=real (tie-ish). PASS
+- 5 ff0 vs chain0: ff0 did NOT reach 130 by y750 (128/126/124 kittens), censored; chain0 avg 607.0; winner chain0=real; delta >=143 (real +137), exact not measurable. INDETERMINATE
+- Deaths 0 in all jobs. Verdict: 3 PASS, 1 FAIL, 1 indeterminate -> 4/5 NOT confirmed (needs ff0 run to y800+).
+
+## 2026-12-11 Opening book flags (BACKLOG 1), sim --jump 100, seeds 1-4, y50 kittens
+Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoodFirst 31.00; B constructionEarly 32.25 (tie); C openingFoodCap 30.00; A+B+C 31.50. 0 deaths all. No gain; flags stay OFF (commit d3dd77c). Libraries take 47% of wood by y10 but penalising them did not help.
+
+## 2026-12-11 Gold measured + goldValue flag matrix (BACKLOG 4, plan docs/plans/gold-and-flag-matrix.md)
+- Ledger/probe y300->y400: gold stock 6.98 vs cap 2725, 0.0455/tick, trade cost 15, Geodesy not researched, 6 geologists => gold binds.
+- Sim screen (3 seeds, `--sim --jump 300`, load y300; `--set` needs k=v): base 588.0 (567/589/608); goldValue (commit 9b7693b) 620.0 (+32); fullValue+shipInvest 594.3; fullValue+planJobs 604.3; fullValue+cultureGoalDT 589.3; all four 594.7. Deaths 0. None beats base by >=10 y.
+- Opening flags not retested (user decision). User declined the real runs. Conclusion: all flags stay OFF.

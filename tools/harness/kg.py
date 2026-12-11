@@ -5,6 +5,7 @@ Usage:
   python3 tools/harness/kg.py --scenario fresh --ticks 20000
   python3 tools/harness/kg.py --scenario fresh --ticks 20000 --every 2000 --log 30
   python3 tools/harness/kg.py --scenario fresh --no-script --ticks 1000   # game only
+  python3 tools/harness/kg.py --sim --ticks 200000                        # fast simulator (screening only, sim/jump.js)
 
 Scenarios live in tools/harness/scenarios/<name>.js. Each is evaluated in the page after a
 fresh game boots; it gets `game` in scope and may set resources/buildings/techs.
@@ -25,6 +26,7 @@ HOST = 'http://localhost:8123/'
 CACHE_EVERY = 25
 CHUNK = 20000  # ticks per page.evaluate call (~5 s); progress is written between chunks
 SAVE_KEY = 'com.nuclearunicorn.kittengame.savedata'
+COUNT_MSGS = False
 
 RUN_JS = """
 async ({from, ticks, cycleEvery, useScript, reportEvery}) => {
@@ -40,6 +42,48 @@ async ({from, ticks, cycleEvery, useScript, reportEvery}) => {
   return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
 }
 """
+
+# --sim: fast simulator (sim/jump.js). Same loop, but each step jumps N ticks; script cycle when a cycle tick is crossed.
+SIM_RUN_JS = """
+async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN, shim}) => {
+  const g = window.gamePage;
+  const snaps = [];
+  const t0 = performance.now();
+  let cyc = 0, i = from;
+  const obs = () => !!(useScript && window.kgAuto && window.kgAuto.settings.modules.observe);
+  // Phase 2 shim (sim-only, --sim-shim): one cycle now stands for n/cycleEvery real cycles.
+  // Job-weight EMA: alpha 0.2 per cycle -> 1-0.8^(n/cycleEvery); per-cycle meters weighted by n/cycleEvery.
+  const cycle = (n) => {
+    const S = window.kgAuto.state;
+    if (!shim) { window.kgAuto.cycle(); return; }
+    const k = n / cycleEvery;
+    const prevW = Object.assign({}, S.wEma || {});
+    const meters = { cycles: S.cycles || 0, jobKC: S.jobKC || 0, idleKC: S.idleKC || 0 };
+    const capped = Object.assign({}, S.capped || {});
+    window.kgAuto.cycle();
+    if (S.wEma) {
+      const a = 1 - Math.pow(0.8, k);
+      for (const nm of Object.keys(S.wEma)) {
+        const p = prevW[nm];
+        if (p === undefined) continue;
+        const raw = (S.wEma[nm] - 0.8 * p) / 0.2;
+        S.wEma[nm] = p + a * (raw - p);
+      }
+    }
+    for (const m of Object.keys(meters)) if (S[m] !== undefined) S[m] = meters[m] + (S[m] - meters[m]) * k;
+    if (S.capped) for (const r of Object.keys(S.capped)) S.capped[r] = (capped[r] || 0) + (S.capped[r] - (capped[r] || 0)) * k;
+  };
+  while (i < ticks) {
+    const n = window.__kgJumpN(Math.min(jumpN, ticks - i), Math.min(cycleEvery, ticks - i));
+    window.__kgJump(n, obs());
+    const prev = i; i += n;
+    if (useScript && window.kgAuto) { const c0 = performance.now(); cycle(n); cyc += performance.now() - c0; }
+    if (reportEvery && Math.floor(i / reportEvery) > Math.floor(prev / reportEvery)) snaps.push(window.__kgSnapshot());
+  }
+  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
+}
+"""
+SIM_JS = Path(__file__).resolve().parent / 'sim' / 'jump.js'
 
 SNAPSHOT_JS = """
 window.__kgSnapshot = () => {
@@ -105,6 +149,8 @@ def boot(page, scenario, use_script, settings):
       g.heartbeat = () => {};
       g.msg = () => {};
     }""")
+    if COUNT_MSGS:  # simdiff: count game messages by type (astronomicalEvent, meteor, ...); no effect on the game
+        page.evaluate("() => { const c = window.__kgMsg = {}; window.gamePage.msg = (m, k, type) => { if (type) c[type] = (c[type] || 0) + 1; }; }")
     if CACHE_EVERY != 5:
         # Effect caches refresh on a 5-tick timer (and after every purchase via game.upgrade). In tests,
         # refreshing them less often is a big speed-up (profile: ~35-40% of a tick).
@@ -147,10 +193,15 @@ def main():
     ap.add_argument('--json', action='store_true', help='print final snapshot as JSON only')
     ap.add_argument('--eval', default='', help='JS expression evaluated at the end (game = gamePage); result printed as JSON')
     ap.add_argument('--eval-file', help='like --eval, read from a file (runner jobs cannot pass long JS)')
+    ap.add_argument('--sim', action='store_true', help='fast simulator (screening only): jump N ticks per model update (tools/harness/sim/jump.js)')
+    ap.add_argument('--jump', type=int, default=20, help='--sim: max ticks per jump (capped by season/festival/kitten/catnip; script cycles once per jump)')
+    ap.add_argument('--sim-shim', action='store_true', help='--sim: scale script job-weight EMA and per-cycle meters by jump size (sim-only)')
+    ap.add_argument('--count-msgs', action='store_true', help='count game messages by type in window.__kgMsg (simdiff)')
     a = ap.parse_args()
     if a.eval_file: a.eval = Path(a.eval_file).read_text(encoding="utf-8").strip()
-    global CACHE_EVERY
+    global CACHE_EVERY, COUNT_MSGS
     CACHE_EVERY = a.cache_every
+    COUNT_MSGS = a.count_msgs
 
     t_start = time.time()
     with sync_playwright() as p:
@@ -167,13 +218,16 @@ def main():
         # Deterministic randomness (mulberry32) so variants can be compared fairly.
         page.add_init_script('(() => { let a = %d >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()' % a.seed)
         boot(page, a.scenario, not a.no_script, json.loads(a.settings))
+        if a.sim:
+            page.evaluate('() => {' + SIM_JS.read_text(encoding='utf-8') + '\n}')
         t_boot = time.time()
         # Ticks run in chunks (tick index i stays global, so cycles/snapshots fall on the same ticks as one call) so
         # the runner can show progress (progress.py). The game's own timers are stopped, so nothing runs in between.
         prog = progress.Writer(a.seed, a.ticks)
         res = {'ms': 0, 'cycleMs': 0, 'snaps': []}
         for lo in range(0, a.ticks, CHUNK):
-            r = page.evaluate(RUN_JS, {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
+            args = {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every}
+            r = page.evaluate(SIM_RUN_JS, dict(args, jumpN=a.jump, shim=a.sim_shim)) if a.sim else page.evaluate(RUN_JS, args)
             res['ms'] += r['ms']; res['cycleMs'] += r['cycleMs']; res['snaps'] += r['snaps']
             prog.report(min(a.ticks, lo + CHUNK), r['year'])
         prog.end(r['year'] if a.ticks > 0 else None)
@@ -185,11 +239,15 @@ def main():
             Path(a.save_out).write_text(page.evaluate('(k) => localStorage.getItem(k)', SAVE_KEY))
         logs = page.evaluate('window.kgAuto ? window.kgAuto.logLines.slice(0, %d) : []' % a.log)
         final['scriptVersion'] = page.evaluate('window.kgAuto ? window.kgAuto.VERSION : null')
+        jstats = page.evaluate('window.__kgJumpStats || null') if a.sim else None
         evald = page.evaluate('() => { const game = window.gamePage; return JSON.stringify(' + a.eval + '); }') if a.eval else None
         browser.close()
 
     final['timing'] = {'launchMs': round((t_launch - t_start) * 1000), 'bootMs': round((t_boot - t_launch) * 1000),
-                       'ticksMs': res['ms'], 'cycleMs': res['cycleMs'], 'totalMs': round((time.time() - t_start) * 1000)}
+                       'ticksMs': res['ms'], 'cycleMs': res['cycleMs'], 'totalMs': round((time.time() - t_start) * 1000),
+                       'ticksPerS': round(a.ticks * 1000 / max(1, res['ms']))}
+    if a.sim:
+        final['timing']['sim'] = {'jump': a.jump, **(jstats or {})}
     if a.json:
         final['errors'] = errors[:5]
         final['log'] = logs

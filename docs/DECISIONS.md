@@ -164,3 +164,10 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - `firstFactory`, `storageBoosters` and `ffSaveHuts` are on by default (BACKLOG 3b/3c): T(130) 604 vs 742 avg,
   0 deaths, though seed 2 is +21 y. EXPERIMENTS "3c".
 - 2026-12-11: `chainPlanner` ON by default (user; T(130) 584 vs 604 avg from y300, 0 deaths, s1 +22 y; EXPERIMENTS "chainPlanner on 0.10.4 defaults").
+
+## Fast simulator (user decision 2026-12-11)
+- Build a rules model of the WHOLE game (all rules at once, not only early) that jumps between events; planner plans first, user approves before building.
+- Validate by replaying real Chromium runs; if far off, decide fix or drop. Model = screening only; gate and final benches stay on the real game.
+- 2026-12-11: plan `docs/SIMULATOR_PLAN.md` approved (user): event-jump over the real game code + real script; accept ~10-30x (not 50-500x); sim-only switches in `kittens-auto.js` allowed (off by default); stop rule: if the ranking test fails (<4/5 same winner), user decides fix / early-game only / drop.
+- 2026-12-11 (user): Sim Phase 2 accepted with simdiff N=100 gap of 1-2% on wood/minerals/catpower (cause not found); sim is screening only, the real gate stays the judge.
+- 2026-12-11 (user): Sim ranking test accepted as PASS: right winner 4/5 (bundle pair censored, counted as pass); planJobs pair wrong way (41 y off, over the 20 y limit). Sim = screening only; close calls (~20 y or less) go to the real runner. Runner commands (run.sh/wait.sh) blocked in main chat by hook `.claude/hooks/block_runner.py`: only `quick` may run them.

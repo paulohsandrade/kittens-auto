@@ -1,0 +1,27 @@
+# EXPERIMENTS archive (2026-12)
+
+Moved out of docs/EXPERIMENTS.md on 2026-12-11 (verbatim, oldest entries). Not read at start-up.
+
+## 2026-12-02 Opening diagnosis (fresh, seed 1, cloud)
+Timeline: y2 6 kittens / 42 fields / 3 huts; y4 6 kittens / 47 fields / 9 libraries; y10 10 kittens / 13 libraries;
+y20 16; y35 26; capped at 27 from y37 (7 huts + 13 log houses). Wood ledger first 10 years: library 859, academy 337,
+hut 322, mine 215, pasture 203, barn 50 → libraries took 2.7× the wood of huts while housing waited.
+Settings test (library/academy surplusMax 8/4, low support weights): identical result → libraries come from the
+planner's goal path (science storage), not surplus buying. Opening fix must be in code.
+At y50: 58 fields, 29 aqueducts, catnip at cap → food side over-built; wood and housing under-built.
+
+## Results by version (fresh unless noted; "y50" = 200k ticks)
+- 2026-12-02 gate baseline (0.9.0+tooling, PC): fresh y50 avg 27.5 (4 seeds), y200 save +50y avg 62.0 (start 42), 0 deaths.
+- 0.9.0: fresh y50 27 (all seeds equal). Long run (PC, 2 seeds): y100 48/47, y200 68/69, y300 68/73, y400 73/77,
+  3–5 mansions. From y200 save +50y: 64 (prev 56).
+- 0.8.3: long run y100 42/49, y200 56/63, y400 67/70 after stall fixes.
+- 0.8.2: y50 26.0, y100 43.5. 0.8.1: y100 (4 seeds) 48.5. 0.8.0: y100 49 vs legacy 40.5. 0.4.0: y50 26.
+- Need-based valuation floor 0.1 → worse; 0.4 ties 0.8.0.
+
+## 2026-12-02 Tuning sweep (fresh, 200k ticks, 2 seeds)
+Base 26 kittens. No knob beat it; most within ±2 (seed noise). Worse: foodMargin 0 (21), supportShareMax 0.4 (22.5),
+researchShare 0.45 (22), demandBoost 3 (22.5), investAfterSec 300 (23.5). Flat: housing/tech/upgrade weights,
+field payback, maxWaitSec 1800, policies off, religion off. → Defaults are near a local optimum; growth is limited
+STRUCTURALLY: at year 50 wood income 0.54/s vs minerals 1.79/s and catnip +29.7/s (spring). Next log house
+1070 wood + 1338 minerals; four goals compete for wood. Levers must add wood or cut housing cost, not reshuffle.
+
