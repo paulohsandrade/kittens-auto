@@ -315,3 +315,7 @@ Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoo
 - T(130) (year kittens hit 130) per seed s1..s6: 645/633/642/616/632/613, mean 630.2. Deaths 0 all seeds.
 - Kittens mean at y100 47.0 (46/48/48/46/48/46), y200 67.7, y300 78.8 (73/82/82/84/75/77).
 - Not comparable to B5 ON (590.5, loaded from y300 save). No y300 save of v0.10.7 exists in saves/local (dir absent); make one with `ka.py fixture y300` via runner.
+
+## leaderTrait 6-seed sim (2026-12-11, sim only, dev after 5fc7a14)
+- T(130) from y300 saves: y300:1 off 641.7 / wise 616.2 / merchant 621.2 / metallurgist 623.3 / scientist 662.3. y300:2 off 640.5 / wise 625.8 / merchant 631.5.
+- Deaths 0 in all variants. Leader election not directly verified; indirect evidence only (results differ from off; scientist seeds 2,4,6 identical to off = no such kitten). Real runner skipped by user; default set to wise (DECISIONS 2026-12-11).

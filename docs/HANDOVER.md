@@ -2,13 +2,13 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 1 - flag `leaderTrait` (default OFF; scientist / merchant / metallurgist / wise): name a leader after Civil Service (Monarchy is bought for "leader x1.95" but no leader is ever set).
+Goal: BACKLOG 1 - re-point the night tuner to T(130) + sim, run 1 night (leaderTrait is done: default wise, 2026-12-11).
 Route: sonnet+quick
-Read first: `docs/BACKLOG.md` item 1; grep kittens-auto.js for "leader", "Monarchy", "village"; game source `../nuclear-unicorn/kittensgame/js/village.js` (getEffectLeader ~234-288, 975-1003)
-Do: 1. Add the flag + executor (~30 lines), default off. 2. `quick` runs sim, 6 seeds, one job per trait, from `--fixture y300:1` (also y300:2). 3. Best trait vs off; confirm on the real runner (3 seeds) if gain >=10 y.
-Done when: best trait gains >=10 y mean in sim with 0 deaths, real-runner confirmed (3 seeds), gate PASS; user decides default.
-Do NOT: change defaults without approval; use sim as judge for close calls (<=20 y); touch kittens-auto.js flags other than this one.
-Ask me before: changing defaults, starting a long run.
+Read first: `docs/BACKLOG.md` item 1; grep `tools/harness/tune.py` for score/sim/keys; grep `kittens-auto.js` for "leaderTrait" (do not edit it).
+Do: 1. Add `--sim --sim-shim --jump 300` and score = mean year of 130 kittens (not reached by y750 = 750; any death disqualifies), start from `--fixture y300:1`. 2. `quick` runs ~10 keys on 6 seeds (1-6) via the PC runner; top 3 re-run on seeds 11-14. 3. Real-runner confirmation of the winner.
+Done when: winner gains >=15 y on new seeds AND on the real runner, 0 deaths, gate PASS. Gate must still PASS before any release to main (leaderTrait `wise` not yet released).
+Do NOT: change defaults without approval; judge close calls (<=20 y) by sim alone.
+Ask me before: changing defaults, starting a long run (~8 h PC).
 
 ## After that
 - BACKLOG 2 tuner on T(130)+sim -> 3 plateau diagnosis -> 4 doc fixes -> 5 pre-reset checklist (user). Festivals much later.
@@ -16,6 +16,7 @@ Ask me before: changing defaults, starting a long run.
 - Parked, revisit only with a new idea: P5 jobs, opening book (flags off), culture storage (off), goldValue (off).
 
 ## Now
+- 2026-12-11: `leaderTrait` default 'wise' (sim T(130) y300:1 641.7->616.2, y300:2 640.5->625.8; 0 deaths; real runner waived by user). Unreleased on dev; gate needed before main. BACKLOG 1 now = tuner.
 - 2026-12-11: B1 from-zero baseline (sim): T(130) 630.2 avg (645/633/642/616/632/613), 0 deaths, kittens y100 47 / y200 68 / y300 79. Real from-zero is ~630, not 584 (584 = old y300 save). B5: `chainPlanner` ON 590.5 vs OFF 632+ (6 seeds, y300): stays ON. y300 saves of 0.10.7: `--fixture y300:1|2` (tools/harness/saves/local/fix/). Uncommitted until /finish.
 - 2026-12-11: strategic review before first reset: 0.10.7 safe, not optimal; T(130)=584 starts from an old y300 save (from-zero est. 620-680). BACKLOG 1-7 set; festivals parked (user). Docs-only, main still 0.10.7.
 - 2026-12-11: BACKLOG 0/1/3 closed as tried, no gain (all flags OFF, defaults unchanged); gold + flag matrix no gain (goldValue sim 620 vs 588). Docs-only change since main 0.10.7.

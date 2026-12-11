@@ -173,3 +173,4 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-11 (user): Sim ranking test accepted as PASS: right winner 4/5 (bundle pair censored, counted as pass); planJobs pair wrong way (41 y off, over the 20 y limit). Sim = screening only; close calls (~20 y or less) go to the real runner. Runner commands (run.sh/wait.sh) blocked in main chat by hook `.claude/hooks/block_runner.py`: only `quick` may run them.
 - 2026-12-11 Simulator Phase 4 (speed) skipped by user; sim stays Phases 0-3, used for screening only.
 - 2026-12-11 (user): Festivals are too costly for the first reset: parked under BACKLOG "Later", revisit much later. Strategic-review steps 1-7 are the BACKLOG priority list.
+- 2026-12-11 (user): `leaderTrait` default 'wise' (names a leader after Civil Service). Real-runner confirmation waived (user's own leadership expertise). Gate must still PASS before any release to main.

@@ -89,7 +89,7 @@
                                    // only as the key to Fascism, not for crafting); Fascism then gets the research storage budget
     ffSaveHuts: true,              // BACKLOG 3c (only with firstFactory): Concrete Pillars -> Concrete Huts also tier 1 (saved
                                    // next to the factory, research storage budget) so the factory doesn't delay Concrete Huts
-    leaderTrait: '',               // BACKLOG 1: '' = off | scientist | merchant | metallurgist | wise | engineer | chemist | manager:
+    leaderTrait: 'wise',           // BACKLOG 1 (ON 'wise' by user 2026-12-11; sim -20 y avg): '' = off | scientist | merchant | metallurgist | wise | engineer | chemist | manager:
                                    // after Civil Service make the best kitten with that trait the leader (Monarchy: bonus x1.95)
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     cultureGoalDT: false,          // BACKLOG 10 (t130): culture storage taken for a goal (Fascism) carries that goal's delta-T
