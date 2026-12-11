@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- 0.10.4 (2026-12-11): 3c `ffSaveHuts` (Concrete Huts saved next to first factory); `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (user). T(130) from y300 604 vs 742 avg, seed 2 +21 y, 0 deaths. Gate PASS.
 - 0.10.3 (2026-12-10): 3b `firstFactory` (1 factory for Fascism, OFF; +storageBoosters T(130) -21 y avg, seed 2 +139 y); k130 milestone. Gate PASS.
 - 0.10.2 (2026-12-10): P2b `storageBoosters` (ziggurats + Basilica, OFF; missed targets) + `chainSplitDT` knob; runner window v2. Gate PASS.
 - 0.10.1 (2026-12-10): P2 chain planner code shipped OFF (missed targets: storage-bound); P2b storage plan. Gate PASS.

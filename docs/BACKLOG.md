@@ -25,7 +25,7 @@ numbers in brackets (details in the archive).
    3c. **firstFactory + storageBoosters + save concrete for Concrete Huts.** Proof: T(130) sooner than base on
    all 3 seeds, 0 deaths. The user decides the defaults.
    Status 2026-12-10: built (`ffSaveHuts`, off). T(130) 604 vs base 742 avg (-137 y), 0 deaths; s1 -288, s3 -145,
-   s2 +21 y (607 vs 586). EXPERIMENTS "3c".
+   s2 +21 y (607 vs 586). EXPERIMENTS "3c". ON by default since 0.10.4 (user 2026-12-11).
 4. [x] **Praise while blocked** — done 2026-12-10 (dev), gate PASS.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse.
