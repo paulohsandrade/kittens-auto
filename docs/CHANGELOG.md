@@ -11,6 +11,11 @@ Summary (newest first):
 - 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
 Details below, newest first.
 
+## dev (unreleased) — 2026-12-11 (BACKLOG 1 P5 + 5 culture storage)
+- `planJobs` (off): job weights from the raw-resource mix of the next 3 planned purchases; capped jobs get 0.25x base. Idle-job meter (`idle%` in `long` output).
+- `cultureGoalDT` (off): culture storage steps carry the blocked goal's (Fascism) T(130) gain minus storage cost.
+- Both benched worse on T(130) than current defaults -> stay off. Gate PASS.
+
 ## dev (unreleased) — 2026-12-10 (BACKLOG 3b)
 - `firstFactory` (default off): after Mechanization (with Monarchy) 1 factory saved for at tier 1, ahead of
   mansions/ships, only as the Fascism key; Fascism then gets the research storage budget. Milestone log adds `k130`.
