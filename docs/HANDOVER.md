@@ -6,8 +6,8 @@ Goal: BACKLOG 0 — Fast simulator (planning only; user decision 2026-12-11).
 Why: real game in Chromium runs ~4.9k ticks/s with script (6.1k without): the game logic is the cost, so a Node port gains only ~1.5-2x. A rules model that jumps between events (production ~linear between script decisions) could be 50-500x.
 Route: `planner` (Opus) ONLY — produce a plan, no code this task.
 Read first: `docs/BACKLOG.md` item 0; `tools/harness/kg.py` header; `docs/TOOLS.md`.
-Do (planner): list which game rules the model must cover for the early game (to ~y50) and which `game.*` API calls `kittens-auto.js` needs; choose event-jump design; define validation: replay existing real runs (fixtures/bench outputs) in the model, compare kittens/year, techs, buildings; set "too far off" thresholds.
-Done when: written plan in `docs/` (scope, design, validation, effort) for the user to approve.
+Do (planner): list ALL game rules the model must cover, whole game (not only early; user 2026-12-11), triaged by impact on T(130) and which `game.*` API calls `kittens-auto.js` needs; choose event-jump design; define validation: replay existing real runs (fixtures/bench outputs) in the model, compare kittens/year, techs, buildings; set "too far off" thresholds.
+Done when: written plan in `docs/` (full rule inventory, design, build order, validation per game phase, effort) for the user to approve.
 Do NOT: replace the real game as judge: gate and final benches stay on the real game. Model = screening only.
 Ask me before: starting to build it.
 
