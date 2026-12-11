@@ -62,6 +62,12 @@
     baseJobWeights: { woodcutter: 2, miner: 1, scholar: 1, hunter: 0.5, priest: 0.5, geologist: 0.5 },
     demandBoost: 6,
     sideBoost: 1,                  // smaller boost for the other goal-level candidates
+    planJobs: false,               // P5: job boosts from the raw resource mix of the next planJobsCount planned purchases
+                                   // (worker-seconds each job still owes); jobs whose resource sits at its cap get no boost
+                                   // and planCapCut x their base weight (their output is lost). Off until benchmarked.
+    planJobsCount: 3,
+    planJobsBoost: 7,              // total boost shared by the plan's jobs (old: demandBoost 6 + sideBoost 1)
+    planCapCut: 0.25,
     valueMode: 't130',            // 'eta' (score = time to afford / weight) | 't130' (score scaled by delta time-to-130, ERA_PLAN P1)
     t130K: 4,                      // t130: score x 2^(-t130K * rel), rel = dT / t130ScaleYears, clipped to [-1, 1]
     t130ScaleYears: 10,
@@ -2060,6 +2066,63 @@
     return jobs;
   }
 
+  // P5 plan-driven jobs: raw resources the next few planned purchases still need (crafts expanded, crafted stock
+  // and craft bonus counted), turned into worker-seconds per job; shares = each job's part of the total.
+  // A job whose every product sits at its cap gets no share (its output would be lost) and is listed in `capped`.
+  function jobPerWorker(job, resName) {
+    const mod = (job.modifiers || {})[resName] || 0;
+    return mod * (1 + eff(resName + 'JobRatio')) * (1 + eff(resName + 'Ratio')) * (game.village.happiness || 1) * tps();
+  }
+  function planJobShares(target) {
+    const plan = [];
+    if (target) plan.push(target);
+    for (const c of state.goalCands || []) {
+      if (plan.length >= (Number(S.planJobsCount) || 3)) break;
+      if (!plan.includes(c)) plan.push(c);
+    }
+    const raw = {};
+    const add = (name, val, depth) => {
+      if (!(val > 0)) return;
+      if (CRAFTED.has(name) && depth < 4) {
+        const craft = game.workshop.getCraft(name);
+        if (craft && craft.unlocked) {
+          const units = val / (1 + craftRatio(name));
+          for (const q of craft.prices) add(q.name, q.val * units, depth + 1);
+          return;
+        }
+      }
+      raw[name] = (raw[name] || 0) + val;
+    };
+    for (const c of plan) {
+      for (const p of c.prices || []) {
+        const r = res(p.name);
+        // Crafted stock already held covers part of this purchase.
+        const val = CRAFTED.has(p.name) ? Math.max(0, p.val - (r ? r.value : 0)) : p.val;
+        add(p.name, val, 0);
+      }
+    }
+    const full = (n) => { const r = res(n); return !!r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger; };
+    const ws = {}, capped = new Set();
+    for (const job of game.village.jobs) {
+      if (!job.unlocked || job.name === 'farmer' || S.baseJobWeights[job.name] === undefined) continue;
+      const prods = Object.keys(job.modifiers || {}).filter((n) => job.modifiers[n] > 0);
+      if (prods.length && prods.every(full)) { capped.add(job.name); continue; }
+      let w = 0;
+      for (const n of prods) {
+        if (full(n)) continue;
+        const r = res(n);
+        const missing = (raw[n] || 0) - (r ? r.value : 0);
+        const pw = jobPerWorker(job, n);
+        if (missing > 0 && pw > 0) w += missing / pw;
+      }
+      if (w > 0) ws[job.name] = w;
+    }
+    const total = Object.values(ws).reduce((a, b) => a + b, 0);
+    const shares = {};
+    for (const [j, w] of Object.entries(ws)) shares[j] = w / total;
+    return { shares, capped, plan: plan.map((c) => c.name) };
+  }
+
   function jobTargets(m, target) {
     const total = kittenCount();
     let farmersWanted = m.farmers;
@@ -2113,10 +2176,17 @@
     const focus = target ? bottleneckJob(target) : new Set();
     const side = new Set();
     for (const c of state.goalCands || []) bottleneckJob(c).forEach((j) => side.add(j));
+    const plan = S.planJobs ? planJobShares(target) : null;
+    state.planJobShares = plan;
     const weights = {};
     for (const name of Object.keys(S.baseJobWeights)) {
       const job = getJob(name);
       if (!job || !job.unlocked) continue;
+      if (plan) {
+        const base = Number(S.baseJobWeights[name]) || 0;
+        weights[name] = base * (plan.capped.has(name) ? S.planCapCut : 1) + S.planJobsBoost * (plan.shares[name] || 0);
+        continue;
+      }
       weights[name] = (Number(S.baseJobWeights[name]) || 0) + (focus.has(name) ? S.demandBoost : 0) + (side.has(name) ? S.sideBoost : 0);
     }
     // Research gets a fixed share of the non-farmer workers while a research-path tech is waiting
@@ -2689,6 +2759,15 @@
     for (const n of ['catnip', 'wood', 'minerals', 'science', 'iron', 'coal', 'culture', 'faith', 'gold', 'manpower']) {
       const r = res(n);
       if (r && r.unlocked !== false && r.maxValue > 0 && r.value >= r.maxValue * 0.99) state.capped[n] = (state.capped[n] || 0) + 1;
+    }
+    // Idle-job meter (P5): non-farmer kittens whose job's every product sits at its cap (their output is lost).
+    for (const job of game.village.jobs) {
+      if (!job.unlocked || !job.value || job.name === 'farmer') continue;
+      state.jobKC = (state.jobKC || 0) + job.value;
+      const prods = Object.keys(job.modifiers || {}).filter((n) => job.modifiers[n] > 0);
+      if (prods.length && prods.every((n) => { const r = res(n); return r && r.maxValue > 0 && r.value >= r.maxValue * 0.99; })) {
+        state.idleKC = (state.idleKC || 0) + job.value;
+      }
     }
 
     step('observe', observe);
