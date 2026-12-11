@@ -71,12 +71,12 @@
     // the goal) is valued by one delta-T, so steps that pay only together (Industrialization > Mechanization >
     // factory > Fascism) are researched in order. Off until benchmarked.
     chainPlanner: false,
-    storageBoosters: false,        // P2b: storage mixes also use ratio buildings (ziggurat: +8% of the culture cap, unlocked
+    storageBoosters: true,         // P2b: storage mixes also use ratio buildings (ziggurat: +8% of the culture cap, unlocked
                                    // by crafting 1 megalith/scaffold/blueprint) and Basilica (+125 culture per temple)
     chainSplitDT: true,            // P2: a chain step gets chain dT / steps left; false = the full chain dT (P2b run 2)
-    firstFactory: false,           // BACKLOG 3b: after Mechanization build exactly 1 factory (tier 1, ahead of mansions/ships;
+    firstFactory: true,            // BACKLOG 3b: after Mechanization build exactly 1 factory (tier 1, ahead of mansions/ships;
                                    // only as the key to Fascism, not for crafting); Fascism then gets the research storage budget
-    ffSaveHuts: false,             // BACKLOG 3c (only with firstFactory): Concrete Pillars -> Concrete Huts also tier 1 (saved
+    ffSaveHuts: true,              // BACKLOG 3c (only with firstFactory): Concrete Pillars -> Concrete Huts also tier 1 (saved
                                    // next to the factory, research storage budget) so the factory doesn't delay Concrete Huts
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
