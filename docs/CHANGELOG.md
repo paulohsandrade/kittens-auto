@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- docs (2026-12-11): next step = fast simulator plan (BACKLOG 0, whole game, planner only); no code change.
 - docs (2026-12-11): CLAUDE.md gets the claude-kit "Docs workflow" block (no code change).
 - 0.10.6 (2026-12-11): P4 `fullValue` flag OFF (all resources + happiness + global ratios in invest value); 3 variants T(130) 587/589/587 vs 584, no gain. Defaults unchanged. Gate PASS.
 - 0.10.5 (2026-12-11): `chainPlanner` ON (T(130) 584 vs 604 avg); new flags `planJobs` (P5) + `cultureGoalDT` OFF (both +21/+24 y worse); idle% meter. Gate PASS.

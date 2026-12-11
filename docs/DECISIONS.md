@@ -164,3 +164,7 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - `firstFactory`, `storageBoosters` and `ffSaveHuts` are on by default (BACKLOG 3b/3c): T(130) 604 vs 742 avg,
   0 deaths, though seed 2 is +21 y. EXPERIMENTS "3c".
 - 2026-12-11: `chainPlanner` ON by default (user; T(130) 584 vs 604 avg from y300, 0 deaths, s1 +22 y; EXPERIMENTS "chainPlanner on 0.10.4 defaults").
+
+## Fast simulator (user decision 2026-12-11)
+- Build a rules model of the WHOLE game (all rules at once, not only early) that jumps between events; planner plans first, user approves before building.
+- Validate by replaying real Chromium runs; if far off, decide fix or drop. Model = screening only; gate and final benches stay on the real game.
