@@ -12,6 +12,7 @@
   ka.py run [START] [--ticks N] [--seed S] [--set k=v,...] [--log N]   one game, short summary
   ka.py fixture [y50 y100 y200 y300] [--seeds 1 2]   checkpoint saves, rebuilt only when the code changed
   ka.py profile [START] [--ticks N]                    top functions by self time
+  ka.py simdiff [START] [--ticks 4000] [--seeds 1 2 3] [--jump 20]   real vs --sim on the same save, no script (lines >1% off)
   ka.py speed                                          ticks/s, boot time, script share + which speed options keep results
   ka.py tune --hours N | --until HH:MM [--mode settings|path|both] [--summary]   night tuner (tune.py): resumable settings search
 START = --load SAVE | --fixture yNNN[:SEED] | nothing (fresh game). Short form: --load y300 = saves/local/long-s1/y300.txt
@@ -34,7 +35,7 @@ class Report:
     """Collects lines; prints at most `short` of them, writes all to out/<name>-<time>.txt."""
     def __init__(self, name):
         OUT.mkdir(exist_ok=True)
-        self.path = OUT / f"{name}-{time.strftime('%m%d-%H%M%S')}.txt"
+        self.path = OUT / f"{name}-{time.strftime('%m%d-%H%M%S')}-{os.getpid()}.txt"
         self.lines, self.t0 = [], time.time()
 
     def full(self, text):  # only to the file
@@ -356,6 +357,51 @@ def cmd_tune(a):
     tune.main(a)
 
 
+SIMDIFF_JS = """(() => { const g = game, o = {};
+  for (const r of g.resPool.resources) if (r.value) o['res.' + r.name] = r.value;
+  for (const b of g.bld.buildingsData) if (b.val) o['bld.' + b.name] = b.val;
+  o['max.catnip'] = g.resPool.get('catnip').maxValue;
+  o['kittens'] = g.village.getKittens(); o['deaths'] = (g.stats.getStat('totalKittensDied') || {}).val || 0;
+  o['ticks'] = g.ticks; o['day'] = g.calendar.year * 400 + g.calendar.season * 100 + g.calendar.day;
+  const ev = {}; for (const [k, v] of Object.entries(window.__kgMsg || {})) ev['ev.' + k] = v;
+  return {v: o, ev}; })()"""
+
+
+def cmd_simdiff(a):
+    """Phase 1 differential test: same save, real ticks vs --sim jump, no script; seed means compared."""
+    rep = Report('simdiff')
+    start = start_args(a, rep)
+    base = start + ['--no-script', '--count-msgs', '--ticks', str(a.ticks), '--log', '0', '--eval', SIMDIFF_JS]
+    jobs = [(mode, sd) for sd in a.seeds for mode in ('real', 'sim')]
+    def one(j):
+        mode, sd = j
+        r = kg(base + ['--seed', str(sd)] + (['--sim', '--jump', str(a.jump)] if mode == 'sim' else []), part=f'{mode} s{sd}')
+        return j, r
+    out = {'real': [], 'sim': []}; ms = {'real': 0, 'sim': 0}
+    with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
+        for (mode, sd), r in ex.map(one, jobs):
+            if 'crash' in r: rep.say(f'{mode} s{sd} CRASH {r["crash"][-200:]}'); rep.end(); return
+            if r.get('errors'): rep.say(f'{mode} s{sd} ERROR {r["errors"][0][:150]}')
+            out[mode].append(json.loads(r['eval'])); ms[mode] += r['timing']['ticksMs']
+    rep.full(json.dumps(out))
+    def mean(mode, part, k): return sum(x[part].get(k, 0) for x in out[mode]) / len(out[mode])
+    miss = []
+    for part, tol in (('v', a.tol), ('ev', a.ev_tol)):
+        keys = sorted(set().union(*(x[part] for m in out for x in out[m])))
+        for k in keys:
+            rv, sv = mean('real', part, k), mean('sim', part, k)
+            d = (sv - rv) / max(abs(rv), 1e-9)
+            line = f'{k}: real {rv:.6g} sim {sv:.6g} ({100 * d:+.2f}%)'
+            if abs(d) > tol: miss.append((abs(d), line))
+            else: rep.full('ok ' + line)
+    src = a.load or a.fixture or 'fresh'
+    rep.say(f'simdiff {src} {a.ticks} ticks, seeds {a.seeds}, jump {a.jump}: {len(miss)} off (>{100 * a.tol:g}% / events >{100 * a.ev_tol:g}%) | '
+            f'speed real {ms["real"]} ms, sim {ms["sim"]} ms')
+    for _, l in sorted(miss, reverse=True)[:a.lines]: rep.say('  ' + l)
+    for _, l in sorted(miss, reverse=True)[a.lines:]: rep.full('  ' + l)
+    rep.end()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
@@ -373,6 +419,9 @@ def main():
     r.add_argument('--set', default=''); r.add_argument('--log', type=int, default=5); r.add_argument('--no-script', action='store_true')
     r.add_argument('--save-out')
     f = sp.add_parser('fixture'); f.add_argument('years', nargs='*'); f.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
+    sd = sp.add_parser('simdiff'); add_start(sd); sd.add_argument('--ticks', type=int, default=4000); sd.add_argument('--seeds', type=int, nargs='+', default=[1, 2, 3])
+    sd.add_argument('--jump', type=int, default=20); sd.add_argument('--tol', type=float, default=0.01); sd.add_argument('--ev-tol', type=float, default=0.10)
+    sd.add_argument('--lines', type=int, default=12)
     sp.add_parser('speed')
     pr = sp.add_parser('profile'); add_start(pr); pr.add_argument('--ticks', type=int, default=20000); pr.add_argument('--lines', type=int, default=10)
     t = sp.add_parser('tune'); t.add_argument('--hours', type=float, default=8); t.add_argument('--until', help='HH:MM local end time (instead of --hours)'); t.add_argument('--summary', action='store_true')

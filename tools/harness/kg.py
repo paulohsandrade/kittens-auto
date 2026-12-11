@@ -26,6 +26,7 @@ HOST = 'http://localhost:8123/'
 CACHE_EVERY = 25
 CHUNK = 20000  # ticks per page.evaluate call (~5 s); progress is written between chunks
 SAVE_KEY = 'com.nuclearunicorn.kittengame.savedata'
+COUNT_MSGS = False
 
 RUN_JS = """
 async ({from, ticks, cycleEvery, useScript, reportEvery}) => {
@@ -126,6 +127,8 @@ def boot(page, scenario, use_script, settings):
       g.heartbeat = () => {};
       g.msg = () => {};
     }""")
+    if COUNT_MSGS:  # simdiff: count game messages by type (astronomicalEvent, meteor, ...); no effect on the game
+        page.evaluate("() => { const c = window.__kgMsg = {}; window.gamePage.msg = (m, k, type) => { if (type) c[type] = (c[type] || 0) + 1; }; }")
     if CACHE_EVERY != 5:
         # Effect caches refresh on a 5-tick timer (and after every purchase via game.upgrade). In tests,
         # refreshing them less often is a big speed-up (profile: ~35-40% of a tick).
@@ -170,10 +173,12 @@ def main():
     ap.add_argument('--eval-file', help='like --eval, read from a file (runner jobs cannot pass long JS)')
     ap.add_argument('--sim', action='store_true', help='fast simulator (screening only): jump N ticks per model update (tools/harness/sim/jump.js)')
     ap.add_argument('--jump', type=int, default=20, help='--sim: ticks per jump (Phase 0: fixed)')
+    ap.add_argument('--count-msgs', action='store_true', help='count game messages by type in window.__kgMsg (simdiff)')
     a = ap.parse_args()
     if a.eval_file: a.eval = Path(a.eval_file).read_text(encoding="utf-8").strip()
-    global CACHE_EVERY
+    global CACHE_EVERY, COUNT_MSGS
     CACHE_EVERY = a.cache_every
+    COUNT_MSGS = a.count_msgs
 
     t_start = time.time()
     with sync_playwright() as p:
