@@ -344,7 +344,7 @@ class Tuner:
             if isinstance(k, int): year = k; break
             if k == 'pre': year = y0; break          # reached before this chunk's first cycle (should not happen)
             start, y0 = ['--load', str(sv)], y1
-        shutil.rmtree(sdir, ignore_errors=True)
+        for f in sdir.glob(f's{seed}-y*.txt'): f.unlink(missing_ok=True)   # only this seed's saves (other seeds of the variant still run)
         return task, {'kittens': -year, 'techs': [], 'deaths': deaths}, time.time() - t0
 
     def play(self, task):
