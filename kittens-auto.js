@@ -120,6 +120,11 @@
     craftStorage: true,            // crafted items count as storage options (ships→harbors, tankers→oil, compendiums→science, manuscripts→culture)
     nonJobShare: 0.2,              // >0: non-job resources priced at income-seconds × this × kittens (see nonJobFactor)
     maxShips: 60,                  // legacy cap (shipInvest off): ships crafted from spare plates/scaffolds while titanium is wanted
+    fullValue: false,              // P4: invest options valued on all resources + happiness + global ratios (valueFull)
+    fullValueFloor: 0.1,           // P4: usefulness floor for resources outside wood/minerals/science/catnip
+    fullValueHappyK: 1,            // P4: weight of the happiness term
+    fullValueGlobalK: 1,           // P4: weight of magnetoRatio/productionRatio terms
+    fullValueT130Needs: true,      // P4: needTimes also counts the T130 housing-to-130 bill
     shipInvest: false,             // P3: ships and Geodesy as payback investments (shipPlan); off = old behaviour (maxShips)
     shipCap: 400,                  // P3 safety cap on ships (Ti chance hits 100% at 243 ships)
     shipGainFactor: 6,             // P3: a ship batch / Geodesy must save this many times its cost (1.5 and 3 overbuilt ships, mansions 13)
@@ -733,15 +738,18 @@
       t[name] = Math.max(t[name] || 0, rate > 0 ? missing / rate : 1e7);
     };
     for (const [name, need] of Object.entries(needs)) add(name, need, 0);
+    if (S.fullValue && S.fullValueT130Needs && t130On()) {
+      try { for (const [name, need] of Object.entries(T130.needs())) add(name, need, 0); } catch (e) { /* no T130 bill */ }
+    }
     state.needTimes = t; state.needTimesKey = key;
     return t;
   }
-  function usefulness(name) {
+  function usefulness(name, floor) {
     const r = res(name);
     if (r && r.maxValue > 0 && r.value >= r.maxValue * S.capTrigger) return 0.05;
     const t = needTimes();
     const max = Math.max(1, ...Object.values(t));
-    return Math.max(S.usefulFloor, (t[name] || 0) / max);
+    return Math.max(floor === undefined ? S.usefulFloor : floor, (t[name] || 0) / max);
   }
   // Average crafted-input flow in worker-seconds per second (for workshops).
   function craftFlowWS() {
@@ -772,7 +780,7 @@
     }
     // P3: resources no job makes (smelter/calciner iron, calciner titanium, smelter gold, coal, oil), priced like
     // costWS prices them: income-seconds x nonJobFactor. Skipped while there is no income (no price to compare).
-    if (S.shipInvest) {
+    if (S.shipInvest && !S.fullValue) {
       for (const name of ['iron', 'titanium', 'gold', 'coal', 'oil']) {
         const r = ratePerSec(name);
         if (!(r > 0)) continue;
@@ -786,6 +794,78 @@
     if ((e.catnipDemandRatio || 0) < 0 && wsRate('catnip') > 0) v += -e.catnipDemandRatio * kittenCount() * 0.85 * tps() / wsRate('catnip');
     if ((e.craftRatio || 0) > 0) v += e.craftRatio / (1 + eff('craftRatio')) * craftFlowWS();
     return v;
+  }
+  // P4: happiness gained by one more b (exact game probe, reverted). Cached per building per needTimes window.
+  function happyDelta(b) {
+    const e = bldEffects(b);
+    if (!(e.happiness || e.unhappinessRatio)) return 0;
+    const key = Math.floor(gameNow() / 10000);
+    state.happyCache = state.happyCache && state.happyCache.key === key ? state.happyCache : { key, v: {} };
+    if (b.name in state.happyCache.v) return state.happyCache.v[b.name];
+    const h0 = game.village.happiness || 0, val = b.val, on = b.on;
+    let h1 = h0;
+    try {
+      b.val++; if (typeof b.on === 'number') b.on++;
+      game.updateCaches(); game.village.updateHappines();
+      h1 = game.village.happiness || 0;
+    } catch (err) { h1 = h0; }
+    finally { b.val = val; b.on = on; game.updateCaches(); game.village.updateHappines(); }
+    const d = isFinite(h1 - h0) ? h1 - h0 : 0;
+    state.happyCache.v[b.name] = d;
+    return d;
+  }
+  // P4: valueWS + every other resource (priced like costWS, weighted by usefulness), global ratios and happiness.
+  function valueFull(b, wanted) {
+    const e = bldEffects(b);
+    let v = valueWS(b, wanted);
+    const prodE = game.resPool.energyProd || 0, consE = game.resPool.energyCons || 0;
+    if ((e.energyConsumption || 0) > 0 && prodE - consE < e.energyConsumption) return 0;
+    const OLD4 = new Set(['wood', 'minerals', 'science', 'catnip']);
+    const priceCache = {};
+    const price = (n) => {
+      if (!(n in priceCache)) { let p; try { p = costWS([{ name: n, val: 1 }]); } catch (err) { p = Infinity; } priceCache[n] = p; }
+      return priceCache[n];
+    };
+    const fl = Number(S.fullValueFloor) || 0;
+    const uOf = (n) => OLD4.has(n) ? usefulness(n) : usefulness(n, fl);
+    for (const r of game.resPool.resources) {
+      const n = r.name;
+      if (OLD4.has(n)) continue;
+      const p = price(n);
+      if (!(p > 0) || !isFinite(p)) continue;
+      const u = uOf(n);
+      const prod = (e[n + 'PerTickBase'] || 0) + (e[n + 'PerTickAutoprod'] || 0) + (e[n + 'PerTickProd'] || 0) + (e[n + 'PerTick'] || 0);
+      if (prod > 0) v += prod * tps() * (1 + eff(n + 'Ratio')) * p * u;
+      const ratio = e[n + 'Ratio'] || 0;
+      if (ratio > 0) v += ratio * Math.max(0, perTick(n)) * tps() / (1 + eff(n + 'Ratio')) * p * u;
+      const con = e[n + 'PerTickCon'] || 0;
+      if (con < 0) v += con * tps() * p;
+    }
+    const kg = Number(S.fullValueGlobalK) || 0;
+    if (kg > 0 && ((e.magnetoRatio || 0) > 0 || (e.productionRatio || 0) > 0)) {
+      let inc = 0;
+      for (const r of game.resPool.resources) {
+        if (r.name === 'catnip') continue;
+        const p = price(r.name);
+        if (!(p > 0) || !isFinite(p)) continue;
+        inc += Math.max(0, perTick(r.name)) * tps() * p * uOf(r.name);
+      }
+      for (const k of ['magnetoRatio', 'productionRatio']) if ((e[k] || 0) > 0) v += kg * e[k] / (1 + eff(k)) * inc;
+    }
+    const kh = Number(S.fullValueHappyK) || 0;
+    const h = game.village.happiness || 1;
+    if (kh > 0) {
+      const dh = happyDelta(b);
+      if (dh) {
+        const resOf = {};
+        for (const [rn, jb] of Object.entries(JOB_BASE)) resOf[jb[0]] = rn;
+        resOf.farmer = 'catnip';
+        let w = 0;
+        for (const j of game.village.jobs) if (j.value > 0) w += j.value * (resOf[j.name] ? uOf(resOf[j.name]) : fl);
+        v += kh * dh / h * w;
+      }
+    }
+    return isFinite(v) ? v : 0;
   }
   // Payback of one more kitten of housing: cost per kitten / (worker gained − farmer-time to feed it).
   function housingPayback(name) {
@@ -838,7 +918,7 @@
     }
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name] || upkeepTooHigh(b)) continue;
-      const v = valueWS(b, wanted);
+      const v = S.fullValue ? valueFull(b, wanted) : valueWS(b, wanted);
       if (!(v > 0)) continue;
       const bp = game.bld.getPrices(b.name);
       const cost = costWS(bp) + storageCost(bp);
@@ -1465,7 +1545,7 @@
       for (const p of prices || []) { needs[p.name] = (needs[p.name] || 0) + p.val; if (sn.cap[p.name] > 0 && p.val > sn.cap[p.name]) capRes.add(p.name); }
     }
     // Cheapest housing mix from the current cap to 130; returns its T (seconds) or Infinity.
-    function plan(sn, baseNeeds, capRes) {
+    function plan(sn, baseNeeds, capRes, out) {
       const needs = Object.assign({}, baseNeeds); capRes = new Set(capRes || []);
       let cap = Math.floor(game.getEffect('maxKittens')) || game.village.maxKittens; // effect follows updateCaches
       const extra = { hut: 0, logHouse: 0, mansion: 0 };
@@ -1483,6 +1563,7 @@
         if (!best) return Infinity;
         Object.assign(needs, best.nd); best.cr2.forEach((x) => capRes.add(x)); cur = best.r; extra[best.n]++; cap += HOUSING[best.n];
       }
+      if (out) out.needs = needs; // P4: resource bill of the cheapest housing mix to 130
       return cur.T;
     }
     // What buying candidate c changes in the game: a list of {type,item[,n]}, or [] (cost only, e.g. religion).
@@ -1518,7 +1599,9 @@
     function T0() {
       if (base && dayNow() - base.day < (Number(S.t130EveryDays) || 20)) return base;
       const sn = snap();
-      base = { day: dayNow(), T: plan(sn, {}, []) };
+      const out = {};
+      base = { day: dayNow(), T: plan(sn, {}, [], out) };
+      base.needs = out.needs || {};
       return base;
     }
     // delta-T in seconds (positive = reaches 130 sooner), cached per goal for t130EveryDays game days.
@@ -1579,7 +1662,7 @@
       const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
       return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'more titanium per zebra trade (t130)', tier: 2, score: (eta + 5) / w };
     }
-    return { rescore, delta, chainDelta, shipCandidate, T0: () => T0().T, reset: () => { base = null; for (const k in cache) delete cache[k]; } };
+    return { rescore, delta, chainDelta, shipCandidate, T0: () => T0().T, needs: () => (T0().needs || {}), reset: () => { base = null; for (const k in cache) delete cache[k]; } };
   })();
 
   function investCandidate(goal) {
@@ -2993,7 +3076,7 @@
       buildPanel();
       restartTimer();
       window.kgAuto = { VERSION, cycle, state, get settings() { return S; }, set settings(v) { S = deepMerge(DEFAULTS, v); }, logLines, catnipModel, forecastMinStock, planHousing,
-        dbg: { T130, bottleneck, secondsFor: (n,a)=>secondsFor(n,a), economyOptions, costWS, valueWS, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, milestoneCandidate, chainSteps, chainStorage, etaFor, bldEffects } };
+        dbg: { T130, bottleneck, secondsFor: (n,a)=>secondsFor(n,a), economyOptions, costWS, valueWS, valueFull, happyDelta, housingPayback, wantedResources, switchConsumers, housingGain, planHousing, ratioWith, buyReligion, religionRoutine, religionCandidate, nextReligionUpgrade, resetReady, anyProducer, missingSource, resolveSource, nextPolicy, policyCandidate, techCandidate, upgradeCandidate, storageFor, candidate, milestoneCandidate, chainSteps, chainStorage, etaFor, bldEffects } };
       log(`Kittens Auto ${VERSION} loaded. Press Start to begin.`);
     } else if (tries > 240) {
       clearInterval(waitForGame);
