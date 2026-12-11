@@ -22,3 +22,16 @@ Automation userscript for Kittens Game (`https://kittensgame.com`), played via T
 
 ## Compact Instructions
 Keep: runner job names/paths, latest benchmark numbers, `VERSION` and branch, user decisions not yet in `DECISIONS.md`, plus `~/.claude/CLAUDE.md` rules.
+
+<!-- claude-kit:start -->
+## Docs workflow (claude-kit)
+- Current state: `docs/HANDOVER.md`. Next step: top section "Next step" of `docs/HANDOVER.md` (written by /finish; /next reads only it). Backlog: `docs/BACKLOG.md`.
+- Never read whole: docs/EXPERIMENTS.md, docs/CHANGELOG.md, docs/GAME_FACTS.md, docs/DECISIONS.md, kittens-auto.js and tools/harness/*.py (grep first). Use grep or the summary at the top.
+- Verification before /finish: `python tools/harness/gate.py` must pass before any release to main (use the kittens-release playbook/skill); benchmarks only through the PC runner.
+- Security review: none.
+- Finish checklist (what /finish updates): EXPERIMENTS (one entry per benchmark), DECISIONS (new user decisions, dated), CHANGELOG (finished items), BACKLOG, HANDOVER 'Now'. Push dev at milestones; main only after the gate.
+- Extra rules: Claude Code runs on the PC now: plain `git push` works. Older text in this file about bundles, push.sh or the device bridge is obsolete: remove it when you migrate the rules.
+
+# Compact instructions
+Keep: runner job names and result paths, the latest benchmark numbers, VERSION and branch (dev/main), user decisions not yet in DECISIONS. Plus the generic list in ~/.claude/CLAUDE.md.
+<!-- claude-kit:end -->
