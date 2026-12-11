@@ -4,7 +4,7 @@ Top = next. Each item: what, why, metric. Finished items → CHANGELOG.md; old d
 docs/archive/BACKLOG-2026-12.md. Questions for the user go under "Open questions".
 
 ## Priority by impact (user decision 2026-12-10) — top = next
-Ordered by expected gain in kittens/techs per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
+Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by expected T(130) gain per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
 numbers in brackets (details in the archive).
 1. [x] **P3 — titanium/gold supply** — done 2026-12-10 (dev, `shipInvest` default off): y400 ships 265, Ti/y 121
    vs 6, y450 mansions 17, kittens 105.3 vs 88; user decides default on (or t130 mode, same level).
@@ -20,6 +20,10 @@ numbers in brackets (details in the archive).
    Rule: once Mechanization is in, save titanium/plates/concrete for exactly 1 factory (only to unlock Fascism,
    not for crafting), ahead of mansions/ships; then adopt Fascism when culture allows (`storageBoosters` helps).
    Proof: factory + Fascism soon after Mechanization, y550/y600 kittens > base, 0 deaths.
+   Status 2026-12-10: built (`firstFactory`, off). Alone: no Fascism (culture cap), T(130) +29 y. With
+   storageBoosters: Fascism y543-570, T(130) 721 vs 742 (-21 y) but s2 +139 y (lost Concrete Huts). EXPERIMENTS "3b".
+   3c. **firstFactory + storageBoosters + save concrete for Concrete Huts.** Proof: T(130) sooner than base on
+   all 3 seeds, 0 deaths. The user decides the defaults.
 4. [x] **Praise while blocked** — done 2026-12-10 (dev), gate PASS.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse.
@@ -44,8 +48,8 @@ Done: P1 step A — t130 probe (2026-12-10); research stall [Now 0] mostly done 
 - Run 2+ goals (after 60 paragon).
 
 ## Open questions for the user
-- P3 `shipInvest`: turn on by default (or rely on t130 mode, same level)? (item 1)
-- 2026-12-04 storage budget: y400 kittens 80 → 77.5 for techs 22 → 24.5 — user to accept the trade-off.
+- (none) — answered 2026-12-10: shipInvest stays off (t130 covers ships); storage trade-offs are judged by T(130),
+  not by kittens at each year milestone (DECISIONS).
 
 ## User requests 2026-12-04 (after 0.9.3)
 - No hard cap on storage buildings; decide by payback (count limit = tunable "max payback time").

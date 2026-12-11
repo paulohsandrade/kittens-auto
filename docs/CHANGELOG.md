@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- 0.10.3 (2026-12-10): 3b `firstFactory` (1 factory for Fascism, OFF; +storageBoosters T(130) -21 y avg, seed 2 +139 y); k130 milestone. Gate PASS.
 - 0.10.2 (2026-12-10): P2b `storageBoosters` (ziggurats + Basilica, OFF; missed targets) + `chainSplitDT` knob; runner window v2. Gate PASS.
 - 0.10.1 (2026-12-10): P2 chain planner code shipped OFF (missed targets: storage-bound); P2b storage plan. Gate PASS.
 - 0.10.0 (2026-12-10): valueMode 't130' default; P3 shipInvest (off); praise while blocked. y400 91.3, y600 119.3.
@@ -8,6 +9,10 @@ Summary (newest first):
 - 0.9.3: compendiums count as science storage; storage budget; Industrialization by y450.
 - 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
 Details below, newest first.
+
+## dev (unreleased) — 2026-12-10 (BACKLOG 3b)
+- `firstFactory` (default off): after Mechanization (with Monarchy) 1 factory saved for at tier 1, ahead of
+  mansions/ships, only as the Fascism key; Fascism then gets the research storage budget. Milestone log adds `k130`.
 
 ## 0.10.1 — 2026-12-10 (P2 chain planner, off)
 - `chainPlanner` (default off), `chainSlackYears`, `milestones`: milestone chains (Fascism via factory, Concrete
