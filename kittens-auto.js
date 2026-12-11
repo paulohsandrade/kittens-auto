@@ -74,6 +74,8 @@
     storageBoosters: false,        // P2b: storage mixes also use ratio buildings (ziggurat: +8% of the culture cap, unlocked
                                    // by crafting 1 megalith/scaffold/blueprint) and Basilica (+125 culture per temple)
     chainSplitDT: true,            // P2: a chain step gets chain dT / steps left; false = the full chain dT (P2b run 2)
+    firstFactory: false,           // BACKLOG 3b: after Mechanization build exactly 1 factory (tier 1, ahead of mansions/ships;
+                                   // only as the key to Fascism, not for crafting); Fascism then gets the research storage budget
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
     milestones: [
@@ -1188,7 +1190,26 @@
     const block = storageBlock(prices);
     const eta = block ? Infinity : etaFor(prices);
     const w = Number(S.policyWeight) || 1;
-    return { kind: 'policy', name: p.name, label: p.label || p.name, prices, eta, block, weight: w, why: 'policy plan', tier: 2, score: (eta + 5) / w };
+    const c = { kind: 'policy', name: p.name, label: p.label || p.name, prices, eta, block, weight: w, why: 'policy plan', tier: 2, score: (eta + 5) / w };
+    if (S.firstFactory && p.name === 'fascism') { c.bigStorage = true; c.why = 'Fascism: log houses -50%, no per-kitten unhappiness'; }
+    return c;
+  }
+
+  // BACKLOG 3b: exactly one factory once Mechanization is in, only to unlock Fascism (factory > 0 is its lock,
+  // science.js evaluateLocks). Tier 1: its titanium/plates/concrete are saved ahead of mansions and ships.
+  function firstFactoryCandidate() {
+    if (!S.firstFactory) return null;
+    const mech = game.science.get('mechanization');
+    const f = game.bld.get('factory');
+    if (!mech || !mech.researched || !f || f.val > 0) return null;
+    const fas = game.science.getPolicy && game.science.getPolicy('fascism');
+    if (!fas || fas.researched || fas.blocked) return null;
+    const pol = (n) => { const q = game.science.getPolicy(n); return !!(q && q.researched); };
+    if (!pol('monarchy') && !pol('authocracy')) return null; // the other half of Fascism's lock
+    if ((fas.blocks || []).some((b) => { const q = game.science.getPolicy(b); return q && q.researched; })) return null;
+    const c = candidate('goal', 'factory', 10, 'first factory: unlocks Fascism (not for crafting)');
+    if (c) { c.tier = 1; c.bigStorage = true; }
+    return c;
   }
 
   function religionAllowed(name) {
@@ -1768,6 +1789,7 @@
       factory: () => game.bld.get('factory').val > 0,
       fascism: () => { const p = game.science.getPolicy && game.science.getPolicy('fascism'); return !!(p && p.researched); },
       concreteHuts: () => game.workshop.get('concreteHuts').researched,
+      k130: () => kittenCount() >= 130, // T(130), the main goal (logging only)
     };
     if (!state.msSeen) { state.msSeen = true; for (const k in done) { try { if (done[k]()) ms[k] = 'pre'; } catch (e) { /* ignore */ } } return; }
     for (const k in done) { if (ms[k] !== undefined) continue; try { if (done[k]()) ms[k] = y; } catch (e) { /* ignore */ } }
@@ -1884,6 +1906,8 @@
       }
     }
 
+    const ffc = firstFactoryCandidate();
+    if (ffc) cands.push(ffc);
     // 2b. Next tech on the research path.
     // 2a. P2: next step of the best milestone chain (its tech/upgrade is then skipped by the path/upgrade slots).
     try { trackMilestones(); } catch (e) { /* logging only */ }
@@ -1931,7 +1955,7 @@
       if (noSource) {
         let pr = resolveSource(noSource, forced);
         if (pr && pr.block) {
-          const st = storageFor(pr.block, (pr.prices.find((x) => x.name === pr.block) || {}).val, 0, c.kind === 'tech' || !!c.chainKey);
+          const st = storageFor(pr.block, (pr.prices.find((x) => x.name === pr.block) || {}).val, 0, c.kind === 'tech' || !!c.chainKey || !!c.bigStorage);
           if (st) st.why = `${pr.label} (for ${noSource}) needs more ${pr.block} storage`;
           pr = st;
         }
@@ -1939,7 +1963,7 @@
         continue;
       }
       if (c.block) {
-        const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val, 0, c.kind === 'tech' || !!c.chainKey);
+        const st = storageFor(c.block, (c.prices.find((x) => x.name === c.block) || {}).val, 0, c.kind === 'tech' || !!c.chainKey || !!c.bigStorage);
         if (st) { st.why = `${c.label} needs more ${c.block} storage`; st.weight = c.weight; st.tier = c.tier; st.score = (st.eta + 5) / st.weight; inheritChain(st, c); final.push(st); }
       } else final.push(c);
     }
