@@ -296,3 +296,7 @@ Verdict: neither p4b (589) nor p4c (587) beats base 584 avg; fullValue stays off
 Fresh y0->y50 (200k ticks, seed 1): real 4.8k ticks/s, 32 kittens; `--sim` N=20 9.5k (~2.0x), 33 kittens, 0 deaths; N=100 12.8k, 34 kittens;
 `--sim --no-script` N=20 14.5k. Profile (~y10): calendar.tick 0.058 ms (onNewDay policy refresh rebuilds effect cache twice), update 0.107, updateCaches 0.276, jump(20) 1.47 ms.
 Verdict: works; ceiling ~3.5x until daily refresh is batched (SIMULATOR_PLAN §8, est. ~4x N=20, ~30x N=200).
+## Fast simulator Phase 1 simdiff (2026-12-11, script 0.10.6, commit 0c0305e)
+`ka.py simdiff --load y100|y300|y600` (1 year, no script, N=20, 10 seeds): every resource/building/kitten mean <1% off on all three; sim 7-8x faster.
+3-seed misses were noise: y100 catnip +1.5% = one seed's winter weather roll (not cold); star events OK at 10 seeds. Meteors (game formula ~0.4/yr):
+y600 50 seeds real 13 vs sim 24 (expected ~20), noise. Verdict: no jump.js fix; ±10% on 3 seeds is impossible for rare events (use 10+ seeds).

@@ -42,7 +42,7 @@ New file `tools/harness/sim/jump.js` (injected like scenarios) defines `window._
 | Phase | Smallest useful slice | Done when | Effort |
 |---|---|---|---|
 | 0 Spike | `jump.js` with fixed N=20, `kg.py --sim`, `--no-script` | runs y0→y50; prints speed | 1 session |
-| 1 Differential test | `ka.py simdiff SAVE`: same save, 1 year, real vs jump(N=20), no script; list every resource >1% off | diff <1% on y100/y300/y600 saves; each miss traced to a rule in §2 and fixed | 1-2 |
+| 1 Differential test | `ka.py simdiff SAVE`: same save, 1 year, real vs jump(N=20), no script; list every resource >1% off | diff <1% on y100/y300/y600 saves; each miss traced to a rule in §2 and fixed | 1-2 (DONE 2026-12-11: <1%, no fix) |
 | 2 Event jumps | variable N (§3 step 2), EMA/meter shim (sim-only flag), script on | fresh y0→y600 runs; deaths 0; speed ≥10x | 2 |
 | 3 Validation + tooling | `ka.py simcheck` (§5), `bench/long --sim` via runner | §5 thresholds pass, report in EXPERIMENTS | 1-2 |
 | 4 Optional speed | target-ETA hint, profile `cycle()` cost in sim | ≥30x on y300→y600 | 1-2 |

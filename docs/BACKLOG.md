@@ -8,7 +8,7 @@ Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by e
 numbers in brackets (details in the archive).
 0. **Fast simulator (screening model)** (user 2026-12-11). Rules model of the WHOLE game (all rules, not only early) that jumps between events
    instead of tick-by-tick. Validate by replaying real runs; if far off, decide fix or drop. Real game stays the judge (gate).
-   Plan: `docs/SIMULATOR_PLAN.md` (approved 2026-12-11: real game + jump integrator, ~10-30x, phases 0-4). Phase 0 done (~2x; fe45bff); §8 day batching done 2026-12-11 (N=20 4.7x, N=100 ~12x; 2c777a4). Next: Phase 1 `ka.py simdiff`.
+   Plan: `docs/SIMULATOR_PLAN.md` (approved 2026-12-11: real game + jump integrator, ~10-30x, phases 0-4). Phase 0 done (~2x; fe45bff); §8 day batching done 2026-12-11 (N=20 4.7x, N=100 ~12x; 2c777a4). Phase 1 `ka.py simdiff` done 2026-12-11 (<1% on y100/y300/y600, no fix; 0c0305e). Next: Phase 2 event jumps (ask user first).
 1. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse. Tried 2026-12-11 (`planJobs`, off): idle 14%->4.5% but
    T(130) +21 y worse (EXPERIMENTS "P5 planJobs"). Parked: needs a different idea before retrying.
