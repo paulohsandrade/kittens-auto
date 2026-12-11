@@ -45,17 +45,39 @@ async ({from, ticks, cycleEvery, useScript, reportEvery}) => {
 
 # --sim: fast simulator (sim/jump.js). Same loop, but each step jumps N ticks; script cycle when a cycle tick is crossed.
 SIM_RUN_JS = """
-async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN}) => {
+async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN, shim}) => {
   const g = window.gamePage;
   const snaps = [];
   const t0 = performance.now();
   let cyc = 0, i = from;
   const obs = () => !!(useScript && window.kgAuto && window.kgAuto.settings.modules.observe);
+  // Phase 2 shim (sim-only, --sim-shim): one cycle now stands for n/cycleEvery real cycles.
+  // Job-weight EMA: alpha 0.2 per cycle -> 1-0.8^(n/cycleEvery); per-cycle meters weighted by n/cycleEvery.
+  const cycle = (n) => {
+    const S = window.kgAuto.state;
+    if (!shim) { window.kgAuto.cycle(); return; }
+    const k = n / cycleEvery;
+    const prevW = Object.assign({}, S.wEma || {});
+    const meters = { cycles: S.cycles || 0, jobKC: S.jobKC || 0, idleKC: S.idleKC || 0 };
+    const capped = Object.assign({}, S.capped || {});
+    window.kgAuto.cycle();
+    if (S.wEma) {
+      const a = 1 - Math.pow(0.8, k);
+      for (const nm of Object.keys(S.wEma)) {
+        const p = prevW[nm];
+        if (p === undefined) continue;
+        const raw = (S.wEma[nm] - 0.8 * p) / 0.2;
+        S.wEma[nm] = p + a * (raw - p);
+      }
+    }
+    for (const m of Object.keys(meters)) if (S[m] !== undefined) S[m] = meters[m] + (S[m] - meters[m]) * k;
+    if (S.capped) for (const r of Object.keys(S.capped)) S.capped[r] = (capped[r] || 0) + (S.capped[r] - (capped[r] || 0)) * k;
+  };
   while (i < ticks) {
-    const n = Math.min(jumpN, ticks - i);
+    const n = window.__kgJumpN(Math.min(jumpN, ticks - i), Math.min(cycleEvery, ticks - i));
     window.__kgJump(n, obs());
     const prev = i; i += n;
-    if (useScript && window.kgAuto && Math.floor(i / cycleEvery) > Math.floor(prev / cycleEvery)) { const c0 = performance.now(); window.kgAuto.cycle(); cyc += performance.now() - c0; }
+    if (useScript && window.kgAuto) { const c0 = performance.now(); cycle(n); cyc += performance.now() - c0; }
     if (reportEvery && Math.floor(i / reportEvery) > Math.floor(prev / reportEvery)) snaps.push(window.__kgSnapshot());
   }
   return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
@@ -172,7 +194,8 @@ def main():
     ap.add_argument('--eval', default='', help='JS expression evaluated at the end (game = gamePage); result printed as JSON')
     ap.add_argument('--eval-file', help='like --eval, read from a file (runner jobs cannot pass long JS)')
     ap.add_argument('--sim', action='store_true', help='fast simulator (screening only): jump N ticks per model update (tools/harness/sim/jump.js)')
-    ap.add_argument('--jump', type=int, default=20, help='--sim: ticks per jump (Phase 0: fixed)')
+    ap.add_argument('--jump', type=int, default=20, help='--sim: max ticks per jump (capped by season/festival/kitten/catnip; script cycles once per jump)')
+    ap.add_argument('--sim-shim', action='store_true', help='--sim: scale script job-weight EMA and per-cycle meters by jump size (sim-only)')
     ap.add_argument('--count-msgs', action='store_true', help='count game messages by type in window.__kgMsg (simdiff)')
     a = ap.parse_args()
     if a.eval_file: a.eval = Path(a.eval_file).read_text(encoding="utf-8").strip()
@@ -204,7 +227,7 @@ def main():
         res = {'ms': 0, 'cycleMs': 0, 'snaps': []}
         for lo in range(0, a.ticks, CHUNK):
             args = {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every}
-            r = page.evaluate(SIM_RUN_JS, dict(args, jumpN=a.jump)) if a.sim else page.evaluate(RUN_JS, args)
+            r = page.evaluate(SIM_RUN_JS, dict(args, jumpN=a.jump, shim=a.sim_shim)) if a.sim else page.evaluate(RUN_JS, args)
             res['ms'] += r['ms']; res['cycleMs'] += r['cycleMs']; res['snaps'] += r['snaps']
             prog.report(min(a.ticks, lo + CHUNK), r['year'])
         prog.end(r['year'] if a.ticks > 0 else None)
