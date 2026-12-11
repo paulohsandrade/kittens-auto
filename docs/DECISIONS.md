@@ -163,3 +163,4 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 ## Fascism route on by default (user decision 2026-12-11)
 - `firstFactory`, `storageBoosters` and `ffSaveHuts` are on by default (BACKLOG 3b/3c): T(130) 604 vs 742 avg,
   0 deaths, though seed 2 is +21 y. EXPERIMENTS "3c".
+- 2026-12-11: `chainPlanner` ON by default (user; T(130) 584 vs 604 avg from y300, 0 deaths, s1 +22 y; EXPERIMENTS "chainPlanner on 0.10.4 defaults").

@@ -17,7 +17,7 @@ numbers in brackets (details in the archive).
    culture route now ~10 y of work, but 2 runs still MISSED (y550 116.3/115.3 vs 119.0; factory never built,
    Mechanization y458-513). New limit: factory titanium/plates vs mansions, and science. EXPERIMENTS "P2b".
    3b/3c done: `firstFactory` + `storageBoosters` + `ffSaveHuts` ON by default since 0.10.4 (T(130) -137 y avg;
-   details EXPERIMENTS "3b"/"3c", CHANGELOG 0.10.4). `chainPlanner` on top of these (2026-12-11): T(130) 584 vs 604 avg (-20 y), s1 +22 y; user decides default.
+   details EXPERIMENTS "3b"/"3c", CHANGELOG 0.10.4). `chainPlanner` on top of these (2026-12-11): T(130) 584 vs 604 avg (-20 y), s1 +22 y; ON by default since 2026-12-11 (user).
 4. [x] **Praise while blocked** — done 2026-12-10 (dev), gate PASS.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse.

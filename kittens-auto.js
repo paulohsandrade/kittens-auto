@@ -69,8 +69,8 @@
     t130MinKittens: 40,            // t130: active from this many kittens (it slows the opening: y50 29 vs 33 kittens)             // t130: recompute delta-T per goal at most every N game days
     // P2 milestone chain planner (ERA_PLAN §8; needs t130): a milestone's whole chain (prerequisite techs, buildings,
     // the goal) is valued by one delta-T, so steps that pay only together (Industrialization > Mechanization >
-    // factory > Fascism) are researched in order. Off until benchmarked.
-    chainPlanner: false,
+    // factory > Fascism) are researched in order. On by default (user 2026-12-11; T(130) -20 y avg on 0.10.4 defaults).
+    chainPlanner: true,
     storageBoosters: true,         // P2b: storage mixes also use ratio buildings (ziggurat: +8% of the culture cap, unlocked
                                    // by crafting 1 megalith/scaffold/blueprint) and Basilica (+125 culture per temple)
     chainSplitDT: true,            // P2: a chain step gets chain dT / steps left; false = the full chain dT (P2b run 2)
