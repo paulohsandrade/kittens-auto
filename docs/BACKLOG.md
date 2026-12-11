@@ -9,7 +9,7 @@ numbers in brackets (details in the archive).
 1. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse. Tried 2026-12-11 (`planJobs`, off): idle 14%->4.5% but
    T(130) +21 y worse (EXPERIMENTS "P5 planJobs"). Needs a different idea before retrying.
-2. **P4 — full value function** (all resources + happiness). Proof: y400 kittens >= 84. Plan: `docs/plans/p4-full-value.md`.
+2. **P4 — full value function** (all resources + happiness). Proof: y400 kittens >= 84. Plan: `docs/plans/p4-full-value.md`. Built as `fullValue` (off), 2026-12-11: 3 variants T(130) 587/589/587 vs 584 base, not better; needs a new idea.
 3. **Opening book (early speed)** [Now 1]. y50 33 kittens; settings sweep is exhausted, needs structural changes
    (e.g. earlier Construction/lumber mills, wood upgrades sooner). Metric: gate `fresh` (y50 kittens), years to
    50 kittens. Happiness ~0.57 at y50 is accepted (DECISIONS).

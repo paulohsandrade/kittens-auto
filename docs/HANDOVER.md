@@ -2,18 +2,15 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 2 — P4 full value function (score all resources + happiness, not only wood/minerals/science/catnip).
+Goal: BACKLOG 3 — Opening book (early speed): y50 33 kittens; settings sweep exhausted, needs structural changes.
 Route: planner (Opus) first to design, then sonnet+quick.
-Read first: `docs/BACKLOG.md` item 2; grep "valueWS\|valueMode" in `kittens-auto.js`; grep "P4" in `docs/EXPERIMENTS.md`.
-Do:
-1. `planner` designs P4 (which resources, how weighted vs T(130)).
-2. Build behind a flag (off); bench `long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000` ON vs job `p5off` (current defaults); log EXPERIMENTS; `gate.py` via runner.
-Done when: T(130) better than 584 avg (current defaults from y300), y400 kittens >= 84, 0 deaths, gate PASS.
-Do NOT: push `main` outside /finish. Bench worktree code: the runner runs ONLY the main checkout — merge to dev first.
+Read first: `docs/BACKLOG.md` item 3; grep "opening\|Opening" in `docs/EXPERIMENTS.md`.
+Done when: T(130) better than 584 avg (y300 bench) or clearly faster early (y50/y100 kittens), 0 deaths, gate PASS.
+Do NOT: push `main` outside /finish. Runner runs ONLY the main checkout — merge to dev first.
 Ask me before: changing defaults.
 
 ## After that
-- Opening book (item 3); P5/culture storage need new ideas (both tried 2026-12-11, worse).
+- P4 `fullValue` (built, off): 3 variants avg 587/589/587 vs 584 — no gain; P5/culture storage also worse. All need new ideas.
 
 ## Now
 - **main = 0.10.5** (gate PASS 2026-12-11; `chainPlanner` ON). `planJobs` (P5) and `cultureGoalDT` (culture storage) built, both OFF: T(130) +21/+24 y worse vs 584 base. Current defaults from y300: T(130) 606/576/570 (584), y400 101.0, idle% 14.4.
