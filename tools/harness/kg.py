@@ -5,6 +5,7 @@ Usage:
   python3 tools/harness/kg.py --scenario fresh --ticks 20000
   python3 tools/harness/kg.py --scenario fresh --ticks 20000 --every 2000 --log 30
   python3 tools/harness/kg.py --scenario fresh --no-script --ticks 1000   # game only
+  python3 tools/harness/kg.py --sim --ticks 200000                        # fast simulator (screening only, sim/jump.js)
 
 Scenarios live in tools/harness/scenarios/<name>.js. Each is evaluated in the page after a
 fresh game boots; it gets `game` in scope and may set resources/buildings/techs.
@@ -40,6 +41,25 @@ async ({from, ticks, cycleEvery, useScript, reportEvery}) => {
   return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
 }
 """
+
+# --sim: fast simulator (sim/jump.js). Same loop, but each step jumps N ticks; script cycle when a cycle tick is crossed.
+SIM_RUN_JS = """
+async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN}) => {
+  const g = window.gamePage;
+  const snaps = [];
+  const t0 = performance.now();
+  let cyc = 0, i = from;
+  while (i < ticks) {
+    const n = Math.min(jumpN, ticks - i);
+    window.__kgJump(n);
+    const prev = i; i += n;
+    if (useScript && window.kgAuto && Math.floor(i / cycleEvery) > Math.floor(prev / cycleEvery)) { const c0 = performance.now(); window.kgAuto.cycle(); cyc += performance.now() - c0; }
+    if (reportEvery && Math.floor(i / reportEvery) > Math.floor(prev / reportEvery)) snaps.push(window.__kgSnapshot());
+  }
+  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
+}
+"""
+SIM_JS = Path(__file__).resolve().parent / 'sim' / 'jump.js'
 
 SNAPSHOT_JS = """
 window.__kgSnapshot = () => {
@@ -147,6 +167,8 @@ def main():
     ap.add_argument('--json', action='store_true', help='print final snapshot as JSON only')
     ap.add_argument('--eval', default='', help='JS expression evaluated at the end (game = gamePage); result printed as JSON')
     ap.add_argument('--eval-file', help='like --eval, read from a file (runner jobs cannot pass long JS)')
+    ap.add_argument('--sim', action='store_true', help='fast simulator (screening only): jump N ticks per model update (tools/harness/sim/jump.js)')
+    ap.add_argument('--jump', type=int, default=20, help='--sim: ticks per jump (Phase 0: fixed)')
     a = ap.parse_args()
     if a.eval_file: a.eval = Path(a.eval_file).read_text(encoding="utf-8").strip()
     global CACHE_EVERY
@@ -167,13 +189,16 @@ def main():
         # Deterministic randomness (mulberry32) so variants can be compared fairly.
         page.add_init_script('(() => { let a = %d >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()' % a.seed)
         boot(page, a.scenario, not a.no_script, json.loads(a.settings))
+        if a.sim:
+            page.evaluate('() => {' + SIM_JS.read_text(encoding='utf-8') + '\n}')
         t_boot = time.time()
         # Ticks run in chunks (tick index i stays global, so cycles/snapshots fall on the same ticks as one call) so
         # the runner can show progress (progress.py). The game's own timers are stopped, so nothing runs in between.
         prog = progress.Writer(a.seed, a.ticks)
         res = {'ms': 0, 'cycleMs': 0, 'snaps': []}
         for lo in range(0, a.ticks, CHUNK):
-            r = page.evaluate(RUN_JS, {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every})
+            args = {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every}
+            r = page.evaluate(SIM_RUN_JS, dict(args, jumpN=a.jump)) if a.sim else page.evaluate(RUN_JS, args)
             res['ms'] += r['ms']; res['cycleMs'] += r['cycleMs']; res['snaps'] += r['snaps']
             prog.report(min(a.ticks, lo + CHUNK), r['year'])
         prog.end(r['year'] if a.ticks > 0 else None)
@@ -185,11 +210,15 @@ def main():
             Path(a.save_out).write_text(page.evaluate('(k) => localStorage.getItem(k)', SAVE_KEY))
         logs = page.evaluate('window.kgAuto ? window.kgAuto.logLines.slice(0, %d) : []' % a.log)
         final['scriptVersion'] = page.evaluate('window.kgAuto ? window.kgAuto.VERSION : null')
+        jstats = page.evaluate('window.__kgJumpStats || null') if a.sim else None
         evald = page.evaluate('() => { const game = window.gamePage; return JSON.stringify(' + a.eval + '); }') if a.eval else None
         browser.close()
 
     final['timing'] = {'launchMs': round((t_launch - t_start) * 1000), 'bootMs': round((t_boot - t_launch) * 1000),
-                       'ticksMs': res['ms'], 'cycleMs': res['cycleMs'], 'totalMs': round((time.time() - t_start) * 1000)}
+                       'ticksMs': res['ms'], 'cycleMs': res['cycleMs'], 'totalMs': round((time.time() - t_start) * 1000),
+                       'ticksPerS': round(a.ticks * 1000 / max(1, res['ms']))}
+    if a.sim:
+        final['timing']['sim'] = {'jump': a.jump, **(jstats or {})}
     if a.json:
         final['errors'] = errors[:5]
         final['log'] = logs
