@@ -24,6 +24,8 @@ numbers in brackets (details in the archive).
    storageBoosters: Fascism y543-570, T(130) 721 vs 742 (-21 y) but s2 +139 y (lost Concrete Huts). EXPERIMENTS "3b".
    3c. **firstFactory + storageBoosters + save concrete for Concrete Huts.** Proof: T(130) sooner than base on
    all 3 seeds, 0 deaths. The user decides the defaults.
+   Status 2026-12-10: built (`ffSaveHuts`, off). T(130) 604 vs base 742 avg (-137 y), 0 deaths; s1 -288, s3 -145,
+   s2 +21 y (607 vs 586). EXPERIMENTS "3c".
 4. [x] **Praise while blocked** — done 2026-12-10 (dev), gate PASS.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse.

@@ -18,6 +18,7 @@ Ask me before: enabling `firstFactory`/`storageBoosters` by default.
 - Opening book (item 7).
 
 ## Now
+- **3c done (dev 937ca8b)**: `ffSaveHuts` flag (off). With `firstFactory`+`storageBoosters`: T(130) 584/607/622 (604) vs base 872/586/767 (742); s2 +21 y. User decides defaults.
 - **3b done (dev, 0.10.3)**: `firstFactory` flag (off). Alone: no Fascism, T(130) +29 y. With `storageBoosters`: Fascism y543-570, T(130) 721 vs 742 avg, seed 2 +139 y.
 - **main = 0.10.2** (gate PASS 2026-12-10): same play as 0.10.0. Off by default: `shipInvest`, `chainPlanner`, `storageBoosters` (P2b: culture route to Fascism ~10 y, but 2 runs missed: factory never built, y550 116.3/115.3 vs 119.0), `chainSplitDT` knob. `praise-while-blocked` on.
 - 0.10.0 fresh, 3 seeds (kittens): y400 91.3, y500 106.3, y600 119.3; 0 deaths.
