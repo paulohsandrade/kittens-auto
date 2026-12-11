@@ -266,3 +266,9 @@ tag _ffhuts, 566 s). Concrete Pillars -> Concrete Huts are tier 1 next to the fa
 - factory 546/522/467, Concrete Huts 576/580/512, Fascism 577/606/617; y600 134/129/125; 0 deaths.
 - T(130) 584/607/622 (604.3) vs base 872/586/767 (741.7, -137 y) and ffsb 741/725/697 (721.0).
   s1 -288, s3 -145, s2 +21 (base s2 got Concrete Huts y582 without the factory). Flags stay off; gate (ffhgate) PASS.
+
+## chainPlanner on 0.10.4 defaults (2026-12-11, job `chainp`)
+`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`, chainPlanner ON vs base `ffhuts`.
+T(130) (k130 year): s1 606/584 (+22), s2 576/607 (-31), s3 570/622 (-52); avg 584 vs 604 (-20 y). 0 deaths.
+Fascism y603/567/557; Mechanization y494/513/459; y550 kittens 111/119/122. Log tools/harness/out/long-1211-090136.txt.
+Verdict: helps on avg (2 of 3 seeds); default change = user decision.
