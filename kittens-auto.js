@@ -76,6 +76,8 @@
     chainSplitDT: true,            // P2: a chain step gets chain dT / steps left; false = the full chain dT (P2b run 2)
     firstFactory: false,           // BACKLOG 3b: after Mechanization build exactly 1 factory (tier 1, ahead of mansions/ships;
                                    // only as the key to Fascism, not for crafting); Fascism then gets the research storage budget
+    ffSaveHuts: false,             // BACKLOG 3c (only with firstFactory): Concrete Pillars -> Concrete Huts also tier 1 (saved
+                                   // next to the factory, research storage budget) so the factory doesn't delay Concrete Huts
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
     milestones: [
@@ -1212,6 +1214,25 @@
     return c;
   }
 
+  // BACKLOG 3c: with firstFactory, the Concrete Huts chain (Concrete Pillars 50 concrete -> Concrete Huts 3000 titanium
+  // + 45 concrete, workshop.js) is tier 1 too, so titanium/concrete go to whichever is sooner instead of factory first.
+  function ffHutsCandidate() {
+    if (!S.firstFactory || !S.ffSaveHuts) return null;
+    const mech = game.science.get('mechanization');
+    if (!mech || !mech.researched) return null;
+    for (const name of ['strenghtenBuild', 'concreteHuts']) {
+      const up = game.workshop.get(name);
+      if (!up || up.researched) continue;
+      if (!up.unlocked) return null;
+      const prices = typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(up) : up.prices;
+      const block = storageBlock(prices);
+      const eta = block ? Infinity : etaFor(prices);
+      return { kind: 'upgrade', name, label: up.label || name, prices, eta, block, weight: 10, tier: 1, bigStorage: true,
+        why: 'Concrete Huts chain (saved next to the first factory)', score: (eta + 5) / 10 };
+    }
+    return null;
+  }
+
   function religionAllowed(name) {
     if (name === 'stainedGlass' && !S.religion.buyStainedGlass) return false;
     if (name === 'basilica' && !S.religion.buyBasilica) return false;
@@ -1916,8 +1937,10 @@
     const tc = techCandidate(mc && mc.kind === 'tech' ? mc.name : null);
     if (tc) cands.push(tc);
     if (mc) cands.push(mc);
+    const hc = ffHutsCandidate();
+    if (hc) cands.push(hc);
     const uc = upgradeCandidate(mc && mc.kind === 'upgrade' ? mc.name : null);
-    if (uc) cands.push(uc);
+    if (uc && !(hc && hc.name === uc.name)) cands.push(uc);
     const pc = policyCandidate();
     if (pc) cands.push(pc);
     const rc = religionCandidate();
