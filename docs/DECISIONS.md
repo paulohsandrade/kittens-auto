@@ -168,3 +168,4 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 ## Fast simulator (user decision 2026-12-11)
 - Build a rules model of the WHOLE game (all rules at once, not only early) that jumps between events; planner plans first, user approves before building.
 - Validate by replaying real Chromium runs; if far off, decide fix or drop. Model = screening only; gate and final benches stay on the real game.
+- 2026-12-11: plan `docs/SIMULATOR_PLAN.md` approved (user): event-jump over the real game code + real script; accept ~10-30x (not 50-500x); sim-only switches in `kittens-auto.js` allowed (off by default); stop rule: if the ranking test fails (<4/5 same winner), user decides fix / early-game only / drop.

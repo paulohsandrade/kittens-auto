@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- docs (2026-12-11): `docs/SIMULATOR_PLAN.md` written (planner) and approved by user: event-jump over real game + script, ~10-30x, 5 phases; no code change.
 - docs (2026-12-11): next step = fast simulator plan (BACKLOG 0, whole game, planner only); no code change.
 - docs (2026-12-11): CLAUDE.md gets the claude-kit "Docs workflow" block (no code change).
 - 0.10.6 (2026-12-11): P4 `fullValue` flag OFF (all resources + happiness + global ratios in invest value); 3 variants T(130) 587/589/587 vs 584, no gain. Defaults unchanged. Gate PASS.

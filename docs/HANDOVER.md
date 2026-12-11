@@ -2,21 +2,20 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 0 — Fast simulator (planning only; user decision 2026-12-11).
-Why: real game in Chromium runs ~4.9k ticks/s with script (6.1k without): the game logic is the cost, so a Node port gains only ~1.5-2x. A rules model that jumps between events (production ~linear between script decisions) could be 50-500x.
-Route: `planner` (Opus) ONLY — produce a plan, no code this task.
-Read first: `docs/BACKLOG.md` item 0; `tools/harness/kg.py` header; `docs/TOOLS.md`.
-Do (planner): list ALL game rules the model must cover, whole game (not only early; user 2026-12-11), triaged by impact on T(130) and which `game.*` API calls `kittens-auto.js` needs; choose event-jump design; define validation: replay existing real runs (fixtures/bench outputs) in the model, compare kittens/year, techs, buildings; set "too far off" thresholds.
-Done when: written plan in `docs/` (full rule inventory, design, build order, validation per game phase, effort) for the user to approve.
-Do NOT: replace the real game as judge: gate and final benches stay on the real game. Model = screening only.
-Ask me before: starting to build it.
+Goal: BACKLOG 0 — Fast simulator, **Phase 0 Spike** (plan approved by user 2026-12-11, see DECISIONS).
+Route: implementation on main Sonnet; runner jobs/commits via `quick`.
+Read first: `docs/SIMULATOR_PLAN.md` (§3 design, §4 Phase 0 row); `tools/harness/kg.py` header; `docs/TOOLS.md`.
+Do: `jump.js` with fixed N=20 ticks per jump, `kg.py --sim` (and `--no-script`), over the real game code + real script.
+Done when: a sim run goes y0→y50 and prints its speed (ticks/s vs ~4.9k real).
+Do NOT: replace the real game as judge (gate and final benches stay real); change real-game behaviour of `kittens-auto.js` (sim-only switches must default off).
+Ask me before: Phase 1+ if Phase 0 speed is below ~2x.
 
 ## After that
-- Then BACKLOG 2 (opening book), planner design first.
+- Simulator Phases 1-4 (`docs/SIMULATOR_PLAN.md` §4), one session each; then BACKLOG 2 (opening book), planner design first.
 - BACKLOG 1 (P5 jobs) parked: needs a new idea. Then night tuner (3), culture storage (4), gold (5).
 
 ## Now
-- 2026-12-11 (docs only): fast simulator chosen as next step (BACKLOG 0; Chromium ~4.9k ticks/s, game logic is the cost). Code unchanged, main = 0.10.6.
+- 2026-12-11 (docs only): simulator plan `docs/SIMULATOR_PLAN.md` approved (event jumps over real game + script, ~10-30x, 6-9 sessions). Code unchanged, main = 0.10.6.
 - **main = 0.10.6** (gate PASS 2026-12-11): P4 `fullValue` built OFF, no gain (T(130) 587/589/587 vs 584).
 - 0.10.5: `chainPlanner` ON. `planJobs` (P5) and `cultureGoalDT` (culture storage) built, both OFF: T(130) +21/+24 y worse vs 584 base. Current defaults from y300: T(130) 606/576/570 (584), y400 101.0, idle% 14.4.
 - 0.10.4: **3c done**: `ffSaveHuts`; user turned `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (2026-12-11). With `firstFactory`+`storageBoosters`: T(130) 584/607/622 (604) vs base 872/586/767 (742); s2 +21 y.
