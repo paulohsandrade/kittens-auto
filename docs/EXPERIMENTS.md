@@ -324,3 +324,8 @@ Sim = `long --load y300 --sim --sim-shim`, seeds 1/2/3, T(130) = k130 year. Pass
 
 ## 2026-12-11 Opening book flags (BACKLOG 1), sim --jump 100, seeds 1-4, y50 kittens
 Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoodFirst 31.00; B constructionEarly 32.25 (tie); C openingFoodCap 30.00; A+B+C 31.50. 0 deaths all. No gain; flags stay OFF (commit d3dd77c). Libraries take 47% of wood by y10 but penalising them did not help.
+
+## 2026-12-11 Gold measured + goldValue flag matrix (BACKLOG 4, plan docs/plans/gold-and-flag-matrix.md)
+- Ledger/probe y300->y400: gold stock 6.98 vs cap 2725, 0.0455/tick, trade cost 15, Geodesy not researched, 6 geologists => gold binds.
+- Sim screen (3 seeds, `--sim --jump 300`, load y300; `--set` needs k=v): base 588.0 (567/589/608); goldValue (commit 9b7693b) 620.0 (+32); fullValue+shipInvest 594.3; fullValue+planJobs 604.3; fullValue+cultureGoalDT 589.3; all four 594.7. Deaths 0. None beats base by >=10 y.
+- Opening flags not retested (user decision). User declined the real runs. Conclusion: all flags stay OFF.

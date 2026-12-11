@@ -2,12 +2,9 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 1 — Opening book (early speed): more kittens at y50 (33 now) with structural changes, not settings.
-Route: planner (opus) designs first (user approves), then sonnet+quick.
-Read first: `docs/BACKLOG.md` item 1; grep `y50|fresh|opening` in `docs/EXPERIMENTS.md`; `docs/GAME_FACTS.md` (grep Construction/lumber).
-Do: 1. planner proposes 2-3 structural changes (earlier Construction/lumber mills, wood upgrades sooner) + how to test. 2. Screen with `--sim --sim-shim --jump 300` ONLY from y0 if sim covers early game (check first; else real runner). 3. Final judge on the real runner / gate `fresh`.
-Done when: plan approved by user; then years to 50 kittens down, T(130) not worse, 0 deaths.
-Do NOT: use the sim as judge; run runner jobs in main chat (hook blocks it: use `quick`); edit `loader.user.js`.
+Goal: BACKLOG 1 - Opening book (early speed): more kittens at y50 (33 now) via structural changes, not settings. Read `docs/BACKLOG.md` item 1 first.
+Do: planner (opus) proposes 2-3 structural changes (earlier Construction/lumber mills, wood upgrades sooner) for user approval; then screen and judge on the real runner (gate `fresh`).
+Done when: years to 50 kittens down, T(130) not worse, 0 deaths. Do NOT use the sim as judge; no runner jobs in main chat (use `quick`).
 Ask me before: building anything (approve the plan first).
 
 ## After that
