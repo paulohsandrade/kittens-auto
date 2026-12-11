@@ -306,3 +306,9 @@ y600 50 seeds real 13 vs sim 24 (expected ~20), noise. Verdict: no jump.js fix; 
 - From y300 save (same as real p5off), J=300, 3 seeds, 0 deaths: y400 kittens 100-103 vs real 101.0; y600 shim 129/133/132, no-shim 127/127/126 vs real ~125-134; T(130) shim ~y590 on 2 of 3 seeds (none by y600 on the third and on all no-shim) vs real avg 584; speed 34-39k ticks/s (~10x vs real y300 3.4k). Shim better than no-shim.
 - simdiff y300 N=100, 10 seeds: wood -1.18%, minerals -1.44%, manpower -1.99% (N=20 gave -0.2..-0.4%, so error grows with N; first-jump priming did not change it; cause unknown); meteor 0.3 vs 0.6 (rare event, noise).
 - Jobs simp2*, simp2y3*.
+
+## Simulator Phase 3 simcheck (2026-12-11, job `simp3`, commit 244720a)
+`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000 --sim --jump 300 --sim-shim` (76 s for 27 segments, 0 deaths) vs real `p5off`; `ka.py simcheck --real p5off.txt --sim simp3.txt` = **PASS**.
+- Kittens per 50-y mark within -2.0..+1.8% (limit 8%); techs within 0.7 (limit 2); mansion within 4% (limit 15%).
+- Milestone avgs sim/real: indu 459/457, mech 495/489, fact 511/507, conc 547/542, fasc 576/576, k130 588/584 (limit 25 y). Per seed spread is wider (k130 567/589/608 vs 606/576/570): same seeds do not match one-to-one, compare means only.
+- NOT done: the §5 ranking test (replay 5 past A/B pairs, same winner in >=4/5). That is the test that matters for screening; Phase 3 is not fully closed until it runs.
