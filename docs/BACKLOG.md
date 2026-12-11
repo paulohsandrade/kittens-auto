@@ -6,6 +6,9 @@ docs/archive/BACKLOG-2026-12.md. Questions for the user go under "Open questions
 ## Priority by impact (user decision 2026-12-10) — top = next
 Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by expected T(130) gain per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
 numbers in brackets (details in the archive).
+0. **Fast simulator (screening model)** (user 2026-12-11). Rules model of the game that jumps between events
+   instead of tick-by-tick; target 50-500x faster than Chromium. Validate by replaying real runs; if far off,
+   decide fix or drop. Real game stays the judge (gate). Next: planner writes the plan (HANDOVER Next step).
 1. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse. Tried 2026-12-11 (`planJobs`, off): idle 14%->4.5% but
    T(130) +21 y worse (EXPERIMENTS "P5 planJobs"). Parked: needs a different idea before retrying.

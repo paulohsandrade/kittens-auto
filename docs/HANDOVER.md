@@ -2,17 +2,17 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 2 — Opening book (early speed): y50 33 kittens; settings sweep exhausted, needs structural changes.
-Route: planner (Opus) first to design, then sonnet+quick.
-Read first: `docs/BACKLOG.md` item 2; grep "opening\|Opening" in `docs/EXPERIMENTS.md`.
-Do:
-1. `planner` designs structural opening changes (earlier Construction/lumber mills, wood upgrades sooner).
-2. Build behind a flag (off); bench gate `fresh` + `long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000` vs base 584; log EXPERIMENTS; gate via runner.
-Done when: T(130) better than 584 avg (y300 bench) or clearly faster early (y50/y100 kittens), 0 deaths, gate PASS.
-Do NOT: push `main` outside /finish. Runner runs ONLY the main checkout — merge to dev first.
-Ask me before: changing defaults.
+Goal: BACKLOG 0 — Fast simulator (planning only; user decision 2026-12-11).
+Why: real game in Chromium runs ~4.9k ticks/s with script (6.1k without): the game logic is the cost, so a Node port gains only ~1.5-2x. A rules model that jumps between events (production ~linear between script decisions) could be 50-500x.
+Route: `planner` (Opus) ONLY — produce a plan, no code this task.
+Read first: `docs/BACKLOG.md` item 0; `tools/harness/kg.py` header; `docs/TOOLS.md`.
+Do (planner): list which game rules the model must cover for the early game (to ~y50) and which `game.*` API calls `kittens-auto.js` needs; choose event-jump design; define validation: replay existing real runs (fixtures/bench outputs) in the model, compare kittens/year, techs, buildings; set "too far off" thresholds.
+Done when: written plan in `docs/` (scope, design, validation, effort) for the user to approve.
+Do NOT: replace the real game as judge: gate and final benches stay on the real game. Model = screening only.
+Ask me before: starting to build it.
 
 ## After that
+- Then BACKLOG 2 (opening book), planner design first.
 - BACKLOG 1 (P5 jobs) parked: needs a new idea. Then night tuner (3), culture storage (4), gold (5).
 
 ## Now
