@@ -2,20 +2,21 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 0 — Fast simulator: **day batching** in `tools/harness/sim/jump.js` (design = `docs/SIMULATOR_PLAN.md` §8).
+Goal: BACKLOG 0 — Fast simulator **Phase 1 differential test**: `ka.py simdiff SAVE` (real vs `--sim` jump N=20, same save, 1 year, no script).
 Route: sonnet+quick (code on main Sonnet; runner via `quick`).
-Read first: `docs/SIMULATOR_PLAN.md` §8 only; `tools/harness/sim/jump.js` (35 lines); grep `onNewDay` in game `js/calendar.js`.
-Do: 1) skip the daily `game.upgrade({policies:["authocracy"]})` refresh inside the jump's `calendar.tick()` loop, redo it once per jump; observe-window handling per §8; stub network timers in sim. 2) `bash tools/runner/run.sh simy50 "python tools/harness/kg.py --sim --ticks 200000 --log 0"` and `--jump 100`; compare to Phase 0 (N=20 9.5k, N=100 12.8k, real 4.8k ticks/s, y50 32-33 kittens).
-Done when: N=20 ≥ ~16k ticks/s (≥3.5x real), y50 kittens within ±2 of real, 0 deaths.
-Do NOT: change `kittens-auto.js` or the real (non-`--sim`) path; replace the real game as judge.
-Ask me before: Phase 2 (script once per jump, SIMULATOR_PLAN §7 Q2) if speed stays below ~4x.
+Read first: `docs/SIMULATOR_PLAN.md` §2 (rules list), §4 Phase 1 row, §8 last lines; grep `--sim|SIM_RUN_JS|def main` in `tools/harness/kg.py`; `tools/harness/sim/jump.js` (57 lines); grep `add_parser` in `tools/harness/ka.py`.
+Do: 1) add `simdiff` to `ka.py`: load SAVE twice (real ticks vs `--sim`), run 1 year, no script; print every resource/building/kitten count >1% off, plus starchart/meteor totals (3-seed means, ±10%). 2) runner: `bash tools/runner/run.sh simdiff100 "python tools/harness/ka.py simdiff <y100 save>"`, then y300 and y600 saves (find them via `docs/TOOLS.md`). 3) trace each miss to a §2 rule; fix in `jump.js` (sim-only).
+Done when: diff <1% on y100/y300/y600 saves (random-event totals within ±10% over 3 seeds), each remaining miss explained.
+Do NOT: change `kittens-auto.js` or the real (non-`--sim`) path; compare tick-by-tick (RNG order differs); use the sim as judge.
+Ask me before: calling the planner if a gap has no clear cause; starting Phase 2.
 
 ## After that
-- Simulator Phases 1-4 (`docs/SIMULATOR_PLAN.md` §4, §8 changes), one session each; then BACKLOG 2 (opening book), planner design first.
+- Simulator Phases 2-4 (`docs/SIMULATOR_PLAN.md` §4), one session each; then BACKLOG 2 (opening book), planner design first.
 - BACKLOG 1 (P5 jobs) parked: needs a new idea. Then night tuner (3), culture storage (4), gold (5).
 
 ## Now
-- 2026-12-11: simulator Phase 0 done (dev, fe45bff): `kg.py --sim [--jump N]`, y0→y50 9.5k ticks/s vs 4.8k real (~2x), y50 33 vs 32 kittens. Bottleneck: daily policy refresh in `onNewDay`; fix designed in SIMULATOR_PLAN §8 (est. ~4x N=20, ~30x N=200). Script unchanged, main = 0.10.6.
+- 2026-12-11: sim day batching done (dev, 2c777a4): y0→y50 N=20 22.5k ticks/s (4.7x real), N=100 57.3k (~12x); y50 33-34 vs 32 real kittens, 0 deaths. Script unchanged.
+- Simulator Phase 0 (fe45bff): `kg.py --sim [--jump N]`; main = 0.10.6.
 - **main = 0.10.6** (gate PASS 2026-12-11): P4 `fullValue` built OFF, no gain (T(130) 587/589/587 vs 584).
 - 0.10.5: `chainPlanner` ON. `planJobs` (P5) and `cultureGoalDT` (culture storage) built, both OFF: T(130) +21/+24 y worse vs 584 base. Current defaults from y300: T(130) 606/576/570 (584), y400 101.0, idle% 14.4.
 - 0.10.4: **3c done**: `ffSaveHuts`; user turned `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (2026-12-11). With `firstFactory`+`storageBoosters`: T(130) 584/607/622 (604) vs base 872/586/767 (742); s2 +21 y.

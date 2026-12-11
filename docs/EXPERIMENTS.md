@@ -13,6 +13,9 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - Runner jobs/saves named below: tooling-speed (read: bash tools/runner/wait.sh tooling-speed), long-s1, long-s2; full output in tools/harness/out/.
 - Entry order is mixed (older sections newest first, later ones appended at the bottom): the newest is "Wall after Industrialization" (2026-12-05), last in file.
 
+## 2026-12-11 Sim day batching (dev 2c777a4, script 0.10.6)
+`kg.py --sim --ticks 200000 --log 0` (simday20) and `--jump 100` (simday100), y0→y50, script on. N=20: 22,507 ticks/s (was 9.5k; real 4.8k = 4.7x), 33 kittens (real 32), 0 deaths, 43 observes. N=100: 57,274 ticks/s (~12x), 34 kittens, 0 deaths. Conclusion: §8 done-when met; next Phase 1 simdiff.
+
 ## Pace reference
 User finished reset 1 within 3–4 real days of casual play ≈ 1.3–1.7M ticks ≈ game year 325–430 for 130 kittens.
 Our pace: ~25 kittens at year 50, ~45 at year 200 → still clearly behind. Happiness low early is expected.

@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-11): sim day batching (SIMULATOR_PLAN §8, 2c777a4): daily authocracy refresh once per jump, observe inside jump, network timers off; N=20 22.5k ticks/s (4.7x real), N=100 57.3k. Script unchanged.
 - harness (2026-12-11): fast simulator Phase 0 spike: `kg.py --sim [--jump N]` + `tools/harness/sim/jump.js` (fixed 20-tick jumps over real game + script); ~2x real. Planner day-batching design = SIMULATOR_PLAN §8. Script unchanged.
 - docs (2026-12-11): `docs/SIMULATOR_PLAN.md` written (planner) and approved by user: event-jump over real game + script, ~10-30x, 5 phases; no code change.
 - docs (2026-12-11): next step = fast simulator plan (BACKLOG 0, whole game, planner only); no code change.
