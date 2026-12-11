@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- 0.10.5 (2026-12-11): `chainPlanner` ON (T(130) 584 vs 604 avg); new flags `planJobs` (P5) + `cultureGoalDT` OFF (both +21/+24 y worse); idle% meter. Gate PASS.
 - 0.10.4 (2026-12-11): 3c `ffSaveHuts` (Concrete Huts saved next to first factory); `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (user). T(130) from y300 604 vs 742 avg, seed 2 +21 y, 0 deaths. Gate PASS.
 - 0.10.3 (2026-12-10): 3b `firstFactory` (1 factory for Fascism, OFF; +storageBoosters T(130) -21 y avg, seed 2 +139 y); k130 milestone. Gate PASS.
 - 0.10.2 (2026-12-10): P2b `storageBoosters` (ziggurats + Basilica, OFF; missed targets) + `chainSplitDT` knob; runner window v2. Gate PASS.
@@ -11,7 +12,7 @@ Summary (newest first):
 - 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
 Details below, newest first.
 
-## dev (unreleased) — 2026-12-11 (BACKLOG 1 P5 + 5 culture storage)
+## 0.10.5 — 2026-12-11 (BACKLOG 1 P5 + 5 culture storage)
 - `planJobs` (off): job weights from the raw-resource mix of the next 3 planned purchases; capped jobs get 0.25x base. Idle-job meter (`idle%` in `long` output).
 - `cultureGoalDT` (off): culture storage steps carry the blocked goal's (Fascism) T(130) gain minus storage cost.
 - Both benched worse on T(130) than current defaults -> stay off. Gate PASS.
