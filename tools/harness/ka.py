@@ -12,6 +12,8 @@
   ka.py run [START] [--ticks N] [--seed S] [--set k=v,...] [--log N]   one game, short summary
   ka.py fixture [y50 y100 y200 y300] [--seeds 1 2]   checkpoint saves, rebuilt only when the code changed
   ka.py profile [START] [--ticks N]                    top functions by self time
+  ka.py long ... --sim [--jump 300] [--sim-shim]   same, with the fast simulator (screening only)
+  ka.py simcheck --real REPORT --sim REPORT   compare real vs sim long reports (SIMULATOR_PLAN section 5)
   ka.py simdiff [START] [--ticks 4000] [--seeds 1 2 3] [--jump 20]   real vs --sim on the same save, no script (lines >1% off)
   ka.py speed                                          ticks/s, boot time, script share + which speed options keep results
   ka.py tune --hours N | --until HH:MM [--mode settings|path|both] [--summary]   night tuner (tune.py): resumable settings search
@@ -213,6 +215,12 @@ EVAL_LONG = ("(()=>{const b=game.bld,sp=window.kgAuto.state; return {kittens:gam
              "cap:Object.fromEntries(Object.entries(sp.capped||{}).map(([k,v])=>[k,Math.round(100*v/Math.max(1,sp.cycles))]))}})()")
 
 
+def sim_args(a):
+    """--sim / --jump / --sim-shim -> kg.py args (screening simulator; sim/jump.js)."""
+    if not getattr(a, 'sim', False): return []
+    return ['--sim', '--jump', str(a.jump)] + (['--sim-shim'] if a.sim_shim else [])
+
+
 def cmd_long(a):
     rep = Report('long')
     first = start_args(a, rep)
@@ -222,7 +230,7 @@ def cmd_long(a):
         prev, out = first, []
         for i in range(1, a.segments + 1):
             year = y0 + i * a.ticks // 4000
-            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))],
+            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a),
                    part=f'seg {i}/{a.segments}')
             if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
             ev = json.loads(r.get('eval') or '{}')
@@ -235,6 +243,55 @@ def cmd_long(a):
     with ThreadPoolExecutor(len(a.seeds)) as ex:
         for lines in ex.map(seed_run, a.seeds):
             for l in lines: rep.say(l)
+    rep.end()
+
+
+def parse_long(path):
+    """long report -> {seed: {year: {kittens,techs,dead,huts..,ms:{name:year|None}}}}"""
+    out = {}
+    for l in Path(path).read_text(encoding='utf-8-sig').splitlines():
+        m = re.match(r's(\d+) y(\d+) kittens (\d+) techs (\d+) dead (\d+) mansion (\d+)', l)
+        if not m: continue
+        sd, y = int(m[1]), int(m[2])
+        ms = {k: (int(v) if v.isdigit() else None) for k, v in re.findall(r'(\w{4}):(\w+)', l.split(' ms ')[1])} if ' ms ' in l else {}
+        out.setdefault(sd, {})[y] = dict(kittens=int(m[3]), techs=int(m[4]), dead=int(m[5]), mansion=int(m[6]), ms=ms)
+    return out
+
+
+def first_year(runs, key):
+    """per seed: first year milestone key got a real year (a 'pre' = reached before the segment, counted as None)."""
+    res = []
+    for sd, ys in runs.items():
+        v = [m for y, r in sorted(ys.items()) for k, m in r['ms'].items() if k == key and m]
+        res.append(min(v) if v else None)
+    return res
+
+
+def cmd_simcheck(a):
+    """Phase 3: compare a real `long` report with a `long --sim` report (docs/SIMULATOR_PLAN.md section 5)."""
+    rep = Report('simcheck')
+    R, S = parse_long(a.real), parse_long(a.sim)
+    avg = lambda xs: sum(xs) / len(xs) if xs else None
+    years = sorted(set.intersection(*[set(v) for v in list(R.values()) + list(S.values())]))
+    fails = []
+    for y in years:
+        rk, sk = avg([R[s][y]['kittens'] for s in R]), avg([S[s][y]['kittens'] for s in S])
+        rt, st = avg([R[s][y]['techs'] for s in R]), avg([S[s][y]['techs'] for s in S])
+        rm, sm = avg([R[s][y]['mansion'] for s in R]), avg([S[s][y]['mansion'] for s in S])
+        dk, dt, dm = 100 * (sk - rk) / rk, st - rt, 100 * (sm - rm) / max(1, rm)
+        bad = [n for n, b in (('kittens>8%', abs(dk) > 8), ('techs>2', abs(dt) > 2), ('mansion>15%', abs(dm) > 15)) if b]
+        deaths = sum(S[s][y]['dead'] for s in S)
+        if deaths and not sum(R[s][y]['dead'] for s in R): bad.append('deaths')
+        if bad: fails.append(f'y{y}: ' + ','.join(bad))
+        rep.say(f'y{y} kittens real {rk:.1f} sim {sk:.1f} ({dk:+.1f}%) | techs {rt:.1f}/{st:.1f} ({dt:+.1f}) | mansion {rm:.1f}/{sm:.1f} ({dm:+.0f}%) | dead sim {deaths}' + (' FAIL ' + ','.join(bad) if bad else ''))
+    for k in ('indu', 'mech', 'fact', 'conc', 'fasc', 'k130'):
+        r, s_ = first_year(R, k), first_year(S, k)
+        ra, sa = avg([x for x in r if x]), avg([x for x in s_ if x])
+        txt = f'{k}: real {r} avg {ra and round(ra)} | sim {s_} avg {sa and round(sa)}'
+        if ra and sa and abs(sa - ra) > max(25, 0.05 * ra): fails.append(k + ' years'); txt += ' FAIL (>25y)'
+        elif ra and not sa: fails.append(k + ' missing in sim'); txt += ' FAIL (sim never reached)'
+        rep.say(txt)
+    rep.say(f'simcheck: {"PASS" if not fails else "FAIL " + "; ".join(fails)}')
     rep.end()
 
 
@@ -412,6 +469,8 @@ def main():
     l = sp.add_parser('long'); add_start(l); l.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     l.add_argument('--segments', type=int, default=4); l.add_argument('--ticks', type=int, default=400000)
     l.add_argument('--start-year', type=int); l.add_argument('--set', default='', help='k=v,k=v settings'); l.add_argument('--tag', default='', help='suffix for the save folder (long-s<seed><tag>), keeps variants apart')
+    l.add_argument('--sim', action='store_true'); l.add_argument('--jump', type=int, default=300); l.add_argument('--sim-shim', action='store_true')
+    sc = sp.add_parser('simcheck'); sc.add_argument('--real', required=True, help='long report (real game)'); sc.add_argument('--sim', required=True, help='long --sim report')
     p = sp.add_parser('probe'); p.add_argument('name'); add_start(p); p.add_argument('--ticks', type=int, default=4000)
     p.add_argument('--seed', type=int, default=1); p.add_argument('--lines', type=int, default=8); p.add_argument('--width', type=int, default=160)
     d = sp.add_parser('ledger'); add_start(d); d.add_argument('--ticks', type=int, default=40000); d.add_argument('--res', default='wood')
