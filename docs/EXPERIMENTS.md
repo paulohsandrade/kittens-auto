@@ -280,3 +280,11 @@ planJobs ON: T(130) 640/613/563 (avg 605, +21 y), y400 101.3, idle% 4.5, 0 death
 cultureGoalDT ON: T(130) 611/599/615 (avg 608, +24 y); Fascism y607/582/611; 0 deaths (long-1211-094436). Gate PASS.
 Verdict: both rejected as defaults. planJobs cuts idle kittens 14%->4.5% but slows T(130): less idle != faster.
 Fascism earlier doesn't help T(130) (s2 Fascism y582 still slower). Probe: storage step scored ~0 vs mansions.
+
+## P4 fullValue (2026-12-11, jobs `p4on`/`p4b`/`p4c`)
+Same long: `long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`. Base p5off: T(130) 606/576/570 avg 584, y400 101.0, idle 14.4%.
+p4on (fullValue=true): T(130) 573/589/598 avg 587, y400 101.3, idle 20.5%, 0 deaths, Fascism y566/569/579 (long-1211-103832).
+p4b (+fullValueT130Needs=false): T(130) 606/574/586 avg 589, y400 98.7, idle 14.9%, 0 deaths, Fascism y599/568/567 (long-1211-105255).
+p4c (fullValueFloor=0.02): T(130) 580/593/589 avg 587, y400 102.3, idle 16.3%, 0 deaths, Fascism y567/570/587 (long-1211-105600).
+Gate (job p4gate, gate.py): PASS, version 0.10.5, 0 deaths. Baselines not touched.
+Verdict: neither p4b (589) nor p4c (587) beats base 584 avg; fullValue stays off.
