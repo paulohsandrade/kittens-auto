@@ -6,7 +6,7 @@ docs/archive/BACKLOG-2026-12.md. Questions for the user go under "Open questions
 ## Priority by impact (user decision 2026-12-10) — top = next
 Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by expected T(130) gain per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
 numbers in brackets (details in the archive).
-0. **Simulator Phase 3 (simcheck + long run)** (user 2026-12-11; ask user before starting). `ka.py simcheck` per
+0. **Simulator Phase 3 remainder: §5 ranking test (5 past A/B pairs; simcheck + long --sim DONE 244720a, PASS)** (user 2026-12-11; ask user before starting). `ka.py simcheck` per
    `docs/SIMULATOR_PLAN.md` §5 thresholds, then `bench/long --sim --sim-shim --jump 300` via runner, vs real y300 saves
    (y400 101.0, T(130) 584). Log in EXPERIMENTS. Sim = screening only; gate stays real.
 1. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.

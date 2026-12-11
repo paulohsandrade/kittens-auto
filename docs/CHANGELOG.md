@@ -252,3 +252,6 @@ Benchmark (fresh, 40k ticks): v0.3.0 stalled at 0 kittens; now 12–13 kittens, 
 
 ## 2026-12-11 harness: sim Phase 2 (251874e)
 Variable jump N=min(max, season end, festival end, kitten, catnip); one script cycle per jump; `kg.py --sim-shim` (job-weight EMA alpha=1-0.8^(N/20), per-cycle meters scaled by N/20); first-jump priming (no measurable effect). Sim-only; script/real path unchanged.
+
+## 2026-12-11 harness: sim Phase 3 (244720a)
+`ka.py simcheck` (real vs sim long reports, SIMULATOR_PLAN §5 thresholds) and `long --sim [--jump --sim-shim]`. y300 sim vs real p5off: PASS (kittens <=2%, k130 588 vs 584, 0 deaths). Ranking test still open. Dev-only; script unchanged.
