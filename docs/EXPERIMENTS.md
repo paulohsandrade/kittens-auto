@@ -300,3 +300,9 @@ Verdict: works; ceiling ~3.5x until daily refresh is batched (SIMULATOR_PLAN §8
 `ka.py simdiff --load y100|y300|y600` (1 year, no script, N=20, 10 seeds): every resource/building/kitten mean <1% off on all three; sim 7-8x faster.
 3-seed misses were noise: y100 catnip +1.5% = one seed's winter weather roll (not cold); star events OK at 10 seeds. Meteors (game formula ~0.4/yr):
 y600 50 seeds real 13 vs sim 24 (expected ~20), noise. Verdict: no jump.js fix; ±10% on 3 seeds is impossible for rare events (use 10+ seeds).
+
+## Simulator Phase 2 (2026-12-11)
+- Fresh y0->y600 `--sim --jump J`, script on, 3 seeds, 0 deaths in all runs: J=100 no shim 22.3k ticks/s (~6x real avg 3.8k), y600 kittens 118/126/125; J=100 shim 22-25k, y600 115.7 avg; J=200 shim 31k (~8x), y400 94, y600 123.7; J=300 shim 39k (~10x), y400 102.3, y600 122.7. Script cycle ~3.4 ms is ~75% of sim time.
+- From y300 save (same as real p5off), J=300, 3 seeds, 0 deaths: y400 kittens 100-103 vs real 101.0; y600 shim 129/133/132, no-shim 127/127/126 vs real ~125-134; T(130) shim ~y590 on 2 of 3 seeds (none by y600 on the third and on all no-shim) vs real avg 584; speed 34-39k ticks/s (~10x vs real y300 3.4k). Shim better than no-shim.
+- simdiff y300 N=100, 10 seeds: wood -1.18%, minerals -1.44%, manpower -1.99% (N=20 gave -0.2..-0.4%, so error grows with N; first-jump priming did not change it; cause unknown); meteor 0.3 vs 0.6 (rare event, noise).
+- Jobs simp2*, simp2y3*.

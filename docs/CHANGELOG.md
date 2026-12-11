@@ -249,3 +249,6 @@ Details below, newest first.
 
 Benchmark (fresh, 200k ticks ≈ 11 h real, 2 seeds): 26 kittens, 12 log houses, 14 techs, 0 deaths.
 Benchmark (fresh, 40k ticks): v0.3.0 stalled at 0 kittens; now 12–13 kittens, 6 huts, first log house, no deaths.
+
+## 2026-12-11 harness: sim Phase 2 (251874e)
+Variable jump N=min(max, season end, festival end, kitten, catnip); one script cycle per jump; `kg.py --sim-shim` (job-weight EMA alpha=1-0.8^(N/20), per-cycle meters scaled by N/20); first-jump priming (no measurable effect). Sim-only; script/real path unchanged.

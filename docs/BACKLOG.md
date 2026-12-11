@@ -6,9 +6,9 @@ docs/archive/BACKLOG-2026-12.md. Questions for the user go under "Open questions
 ## Priority by impact (user decision 2026-12-10) — top = next
 Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by expected T(130) gain per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
 numbers in brackets (details in the archive).
-0. **Fast simulator (screening model)** (user 2026-12-11). Rules model of the WHOLE game (all rules, not only early) that jumps between events
-   instead of tick-by-tick. Validate by replaying real runs; if far off, decide fix or drop. Real game stays the judge (gate).
-   Plan: `docs/SIMULATOR_PLAN.md` (approved 2026-12-11: real game + jump integrator, ~10-30x, phases 0-4). Phase 0 done (~2x; fe45bff); §8 day batching done 2026-12-11 (N=20 4.7x, N=100 ~12x; 2c777a4). Phase 1 `ka.py simdiff` done 2026-12-11 (<1% on y100/y300/y600, no fix; 0c0305e). Next: Phase 2 event jumps (ask user first).
+0. **Simulator Phase 3 (simcheck + long run)** (user 2026-12-11; ask user before starting). `ka.py simcheck` per
+   `docs/SIMULATOR_PLAN.md` §5 thresholds, then `bench/long --sim --sim-shim --jump 300` via runner, vs real y300 saves
+   (y400 101.0, T(130) 584). Log in EXPERIMENTS. Sim = screening only; gate stays real.
 1. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse. Tried 2026-12-11 (`planJobs`, off): idle 14%->4.5% but
    T(130) +21 y worse (EXPERIMENTS "P5 planJobs"). Parked: needs a different idea before retrying.
@@ -25,7 +25,7 @@ numbers in brackets (details in the archive).
    wells/calciners never built (valueWS counts only wood/minerals/science/catnip). Metric: Geodesy reached,
    zebra trades/year.
 
-Done (details in CHANGELOG/EXPERIMENTS): P3 ti/gold (`shipInvest` off), P1 A+B (t130 mode on), praise while
+Done (details in CHANGELOG/EXPERIMENTS): simulator Phases 0-2 (251874e: `--sim --sim-shim --jump 300` ~10x real, 0 deaths, y400/y600/T(130) within ~5% of real; simdiff N=100 1-2% off on wood/minerals/catpower accepted). P3 ti/gold (`shipInvest` off), P1 A+B (t130 mode on), praise while
 blocked, tooling speed, P2/P2b/3b/3c (`chainPlanner`, `storageBoosters`, `firstFactory`, `ffSaveHuts` all ON;
 T(130) 584 avg), research stall, P4 `fullValue` (off; 3 variants 587/589/587 vs 584, no gain).
 
