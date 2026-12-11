@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- dev (2026-12-11): `leaderTrait` default 'wise' (sim T(130) -20 y, 0 deaths; real runner waived by user); unreleased on dev, gate still needed before main.
 - docs (2026-12-11): BACKLOG 0/1/3 (P5 `planJobs`, opening book flags, `cultureGoalDT`) closed as tried, no gain, flags OFF; night tuner is now the top item; simulator Phase 4 skipped (user). No code change.
 - harness (2026-12-11): simulator Phase 1 `ka.py simdiff` (real vs `--sim` N=20, same save, 1 year, no script, seed means) + `kg.py --count-msgs`; report names unique (pid). y100/y300/y600: all resources/buildings/kittens <1%; no jump.js fix needed (0c0305e). Script unchanged.
 - harness (2026-12-11): sim day batching (SIMULATOR_PLAN §8, 2c777a4): daily authocracy refresh once per jump, observe inside jump, network timers off; N=20 22.5k ticks/s (4.7x real), N=100 57.3k. Script unchanged.
@@ -262,3 +263,12 @@ Variable jump N=min(max, season end, festival end, kitten, catnip); one script c
 
 ## 2026-12-11 gold measured + goldValue flag matrix (0.10.7)
 `goldValue` flag added (default off, 0.10.7): gold measured and binds at y300-400, but sim +32 y worse. Flag matrix (fullValue/shipInvest/planJobs/cultureGoalDT): no gain; all flags stay off.
+
+## 2026-12-11 strategic review before first reset (docs only)
+Planner review: 0.10.7 safe (0 deaths), not yet optimal. BACKLOG now holds 7 ordered steps (from-zero baseline, `leaderTrait`, tuner on T(130)+sim, plateau diagnosis, chainPlanner 6-seed retest, doc fixes, pre-reset checklist). No code change.
+
+## 2026-12-11 B1 from-zero baseline + B5 chainPlanner retest (no code change)
+Sim from zero (0.10.7, 6 seeds): T(130) 630.2 avg, 0 deaths, kittens y100 47 / y200 68 / y300 79; y300 saves via `--fixture y300:1|2`. `chainPlanner` 6 seeds from y300: ON 590.5 vs OFF 632+; stays ON. BACKLOG renumbered (next = `leaderTrait`).
+
+## 2026-12-11 release 0.10.8 (leaderTrait default wise)
+VERSION 0.10.8: leaderTrait default `wise` (sim -20 y, user decision 2026-12-11); gate run for release to main.

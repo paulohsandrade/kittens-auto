@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.10.7';
+  const VERSION = '0.10.8';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -89,6 +89,8 @@
                                    // only as the key to Fascism, not for crafting); Fascism then gets the research storage budget
     ffSaveHuts: true,              // BACKLOG 3c (only with firstFactory): Concrete Pillars -> Concrete Huts also tier 1 (saved
                                    // next to the factory, research storage budget) so the factory doesn't delay Concrete Huts
+    leaderTrait: 'wise',           // BACKLOG 1 (ON 'wise' by user 2026-12-11; sim -20 y avg): '' = off | scientist | merchant | metallurgist | wise | engineer | chemist | manager:
+                                   // after Civil Service make the best kitten with that trait the leader (Monarchy: bonus x1.95)
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     cultureGoalDT: false,          // BACKLOG 10 (t130): culture storage taken for a goal (Fascism) carries that goal's delta-T
                                    // minus the storage mix's village time; else it is scored as a plain building (dT ~0)
@@ -2822,6 +2824,26 @@
   // Main cycle
   // ===========================================================================
   let lastPlanAt = 0;
+  // BACKLOG 1: keep a kitten with the wanted trait as leader (off when S.leaderTrait is empty).
+  function leaderRoutine() {
+    const want = S.leaderTrait;
+    if (!want || !game.village.makeLeader) return false;
+    if (!game.science.get('civil') || !game.science.get('civil').researched) return false;
+    const th = game.science.getPolicy && game.science.getPolicy('theocracy');
+    if (th && th.researched) return false; // leaders must then be priests: not handled
+    const cur = game.village.leader;
+    if (cur && cur.trait && cur.trait.name === want) return false;
+    let best = null;
+    for (const k of game.village.sim.kittens) {
+      if (!k.trait || k.trait.name !== want) continue;
+      if (!best || (k.rank || 0) > (best.rank || 0) || ((k.rank || 0) === (best.rank || 0) && (k.exp || 0) > (best.exp || 0))) best = k;
+    }
+    if (!best) return false;
+    game.village.makeLeader(best);
+    if (game.village.leader === best) { log(`Leader: ${best.name} ${best.surname} (${want}, rank ${best.rank || 0})`); return true; }
+    return false;
+  }
+
   function step(name, fn) {
     if (!S.modules[name]) return false;
     try { return fn() === true; } catch (e) { console.error('[KG Auto]', name, e); log(`Error in ${name}: ${e.message}`); return false; }
@@ -2903,6 +2925,7 @@
     changed = step('surplus', surplus) || changed;
     step('hunt', hunt);
     step('praise', praise);
+    step('hunt', leaderRoutine);
 
     if (changed) { lastPlanAt = 0; if (typeof game.render === 'function') game.render(); }
     renderPlan(m);
