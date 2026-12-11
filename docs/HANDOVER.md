@@ -2,19 +2,20 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 0 — Simulator Phase 3 remainder: the §5 **ranking test** (5 past A/B pairs, sim must pick the same winner in >=4/5, no gap >20 y).
-Route: sonnet+quick (runs via `quick`). User OK needed before starting.
-Read first: `docs/SIMULATOR_PLAN.md` §5; `docs/EXPERIMENTS.md` tail (Phase 3 entry) and the entries for the 5 pairs (grep `chainPlanner|planJobs|cultureGoalDT|fullValue|firstFactory`).
-Do: run each pair with `long --load y300 --sim --jump 300 --sim-shim --seeds 1 2 3 --set ...` via runner, compare winners with the logged real results; log in EXPERIMENTS.
-Done when: ranking result logged (pass/fail per pair); then user decides (fix / restrict / drop) only if it fails.
-Do NOT: change `kittens-auto.js`; use the sim as judge (gate stays real).
-Ask me before: starting.
+Goal: BACKLOG 1 — Opening book (early speed): more kittens at y50 (33 now) with structural changes, not settings.
+Route: planner (opus) designs first (user approves), then sonnet+quick.
+Read first: `docs/BACKLOG.md` item 1; grep `y50|fresh|opening` in `docs/EXPERIMENTS.md`; `docs/GAME_FACTS.md` (grep Construction/lumber).
+Do: 1. planner proposes 2-3 structural changes (earlier Construction/lumber mills, wood upgrades sooner) + how to test. 2. Screen with `--sim --sim-shim --jump 300` ONLY from y0 if sim covers early game (check first; else real runner). 3. Final judge on the real runner / gate `fresh`.
+Done when: plan approved by user; then years to 50 kittens down, T(130) not worse, 0 deaths.
+Do NOT: use the sim as judge; run runner jobs in main chat (hook blocks it: use `quick`); edit `loader.user.js`.
+Ask me before: building anything (approve the plan first).
 
 ## After that
-- Simulator Phase 4 (speed, optional, `docs/SIMULATOR_PLAN.md` §4), one session; then BACKLOG 2 (opening book), planner design first.
-- BACKLOG 1 (P5 jobs) parked: needs a new idea. Then night tuner (3), culture storage (4), gold (5).
+- Simulator Phase 4 (speed, optional, `docs/SIMULATOR_PLAN.md` §4).
+- BACKLOG 0 (P5 jobs) parked: needs a new idea. Then night tuner (2), culture storage (3), gold (4).
 
 ## Now
+- 2026-12-11: Sim ranking test done, accepted as PASS by user (4/5 winners incl. censored bundle; planJobs pair 41 y off). Sim = screening; close calls (<=20 y) go to real runner. Hook `.claude/hooks/block_runner.py` blocks run.sh/wait.sh in main chat (only `quick` may run them).
 - 2026-12-11: Sim Phase 3 simcheck PASS (dev, 244720a): `ka.py simcheck` + `long --sim`; y300 sim vs real p5off kittens within 2%, k130 588 vs 584, 0 deaths, 76 s. Ranking test still open.
 - 2026-12-11: Sim Phase 2 done (dev, 251874e): `--sim --sim-shim --jump 300` ~10x real, 0 deaths, y400 100-103 vs 101, T(130) ~y590 vs 584; simdiff N=100 1-2% off wood/minerals/catpower accepted. Use `--sim-shim --jump 300` for screening.
 - **main = 0.10.6** (gate PASS 2026-12-11): P4 `fullValue` built OFF, no gain (T(130) 587/589/587 vs 584). Simulator work is dev-only (harness, script unchanged).

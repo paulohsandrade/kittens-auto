@@ -255,3 +255,6 @@ Variable jump N=min(max, season end, festival end, kitten, catnip); one script c
 
 ## 2026-12-11 harness: sim Phase 3 (244720a)
 `ka.py simcheck` (real vs sim long reports, SIMULATOR_PLAN §5 thresholds) and `long --sim [--jump --sim-shim]`. y300 sim vs real p5off: PASS (kittens <=2%, k130 588 vs 584, 0 deaths). Ranking test still open. Dev-only; script unchanged.
+
+## 2026-12-11 sim Phase 3 ranking test
+5 past A/B pairs replayed in sim (jobs simrk_*, 3 seeds, 0 deaths): 3 pass, planJobs wrong winner (41 y off), bundle censored (ff0 128/126/124 kittens at y750); accepted as PASS by user. Added project hook `.claude/settings.json` + `.claude/hooks/block_runner.py` (runner commands only via `quick`). Details: EXPERIMENTS "Sim ranking test".
