@@ -259,3 +259,10 @@ extensions y750-y950 (ffb1x, ffb3x, ffo1x, ffo2x). T(130) = year kittens first r
   T(130) 741/725/697 (721.0, -21 y; s1 -131, s3 -70, s2 +139: base s2 got Concrete Huts y582); 0 deaths.
 Conclusion: Fascism needs storageBoosters; that pair wins 2/3 seeds but loses s2 (concrete/Concrete Huts). Next: 3c
 (also save concrete for Concrete Huts). Flags off; gate (ffgate) PASS.
+
+## 3c firstFactory + storageBoosters + ffSaveHuts (2026-12-10, dev 937ca8b, BACKLOG 3c) — big avg win, s2 +21 y
+Job ffhuts (`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000 --set firstFactory,storageBoosters,ffSaveHuts`,
+tag _ffhuts, 566 s). Concrete Pillars -> Concrete Huts are tier 1 next to the factory.
+- factory 546/522/467, Concrete Huts 576/580/512, Fascism 577/606/617; y600 134/129/125; 0 deaths.
+- T(130) 584/607/622 (604.3) vs base 872/586/767 (741.7, -137 y) and ffsb 741/725/697 (721.0).
+  s1 -288, s3 -145, s2 +21 (base s2 got Concrete Huts y582 without the factory). Flags stay off; gate (ffhgate) PASS.

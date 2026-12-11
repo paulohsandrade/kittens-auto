@@ -159,3 +159,7 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - The goal is the shortest total time to 130 kittens, T(130). Kittens at year milestones (y400, y500...) are only
   progress signals, not targets: a change that costs kittens at y400 but reaches 130 sooner is a win. Judge every
   experiment, trade-off and "Done when" by T(130) (and 0 deaths). Answers the 2026-12-04 storage trade-off question.
+
+## Fascism route on by default (user decision 2026-12-11)
+- `firstFactory`, `storageBoosters` and `ffSaveHuts` are on by default (BACKLOG 3b/3c): T(130) 604 vs 742 avg,
+  0 deaths, though seed 2 is +21 y. EXPERIMENTS "3c".
