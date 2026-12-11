@@ -137,7 +137,9 @@
     shipTiHorizon: 10000,          // P3: titanium still needed is at least this much (next ~15 mansions)
     shipRecheckSec: 800,           // P3: re-check ship batches once per game year (game seconds)
     geoShare: 0.1,                 // P3: share of kittens assumed to become geologists after Geodesy
-    consumerBudget: 0.5,           // switchable buildings may burn at most this share of wood/minerals income while goals need them
+    goldValue: false,              // gold: value calciner/smelter/oil output + boost geologists when gold starved (off = old behaviour)
+    goldGeoBoost: 4,               // goldValue: geologist weight multiplier while gold < 20% of cap after Geodesy
+    consumerBudget: 0.5,          // switchable buildings may burn at most this share of wood/minerals income while goals need them
     upgradeWeight: 3,
     valueHousingUpgrades: true,    // value hut/log house/mansion price cuts by plan savings (Ironwood, Concrete Huts…)
     skipUpgrades: [],
@@ -785,7 +787,7 @@
     }
     // P3: resources no job makes (smelter/calciner iron, calciner titanium, smelter gold, coal, oil), priced like
     // costWS prices them: income-seconds x nonJobFactor. Skipped while there is no income (no price to compare).
-    if (S.shipInvest && !S.fullValue) {
+    if ((S.shipInvest || S.goldValue) && !S.fullValue) {
       for (const name of ['iron', 'titanium', 'gold', 'coal', 'oil']) {
         const r = ratePerSec(name);
         if (!(r > 0)) continue;
@@ -2295,6 +2297,11 @@
         continue;
       }
       weights[name] = (Number(S.baseJobWeights[name]) || 0) + (focus.has(name) ? S.demandBoost : 0) + (side.has(name) ? S.sideBoost : 0);
+    }
+    // goldValue: after Geodesy, a starved gold stock (zebra/naga/lizard trades) boosts geologists.
+    if (S.goldValue && weights.geologist !== undefined) {
+      const gd = res('gold'), geo = game.workshop.get('geodesy');
+      if (geo && geo.researched && gd.maxValue > 0 && gd.value < gd.maxValue * 0.2) weights.geologist *= Number(S.goldGeoBoost) || 4;
     }
     // Research gets a fixed share of the non-farmer workers while a research-path tech is waiting
     // (otherwise slow research never becomes the target and never gets scholars).
