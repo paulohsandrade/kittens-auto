@@ -2,19 +2,21 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG item 1 - from-scratch baseline of the current version (0.10.7) in the sim. Then items 2 (`leaderTrait`), 3 (tuner on T(130)+sim), 4-7 in order.
-Read first: `docs/BACKLOG.md` (Priority list, items 1-7), `docs/TOOLS.md` (grep "long")
-Do: 1. User starts the runner (`tools\runner\start_runner.bat`); run `ka.py long --sim --sim-shim --jump 300 --seeds 1 2 3 4 5 6 --segments 15 --ticks 200000` as a runner job. 2. Log the result in EXPERIMENTS; keep a y300 save of the current version.
-Done when: from-zero mean T(130), deaths (=0) and kittens at y100/y200/y300 are in EXPERIMENTS and the y300 save is stored.
-Do NOT: change defaults or start a long run without approval; use the sim as judge for close calls (<=20 y).
-Ask me before: starting a long run, changing defaults.
+Goal: BACKLOG 1 - flag `leaderTrait` (default OFF; scientist / merchant / metallurgist / wise): name a leader after Civil Service (Monarchy is bought for "leader x1.95" but no leader is ever set).
+Route: sonnet+quick
+Read first: `docs/BACKLOG.md` item 1; grep kittens-auto.js for "leader", "Monarchy", "village"; game source `../nuclear-unicorn/kittensgame/js/village.js` (getEffectLeader ~234-288, 975-1003)
+Do: 1. Add the flag + executor (~30 lines), default off. 2. `quick` runs sim, 6 seeds, one job per trait, from `--fixture y300:1` (also y300:2). 3. Best trait vs off; confirm on the real runner (3 seeds) if gain >=10 y.
+Done when: best trait gains >=10 y mean in sim with 0 deaths, real-runner confirmed (3 seeds), gate PASS; user decides default.
+Do NOT: change defaults without approval; use sim as judge for close calls (<=20 y); touch kittens-auto.js flags other than this one.
+Ask me before: changing defaults, starting a long run.
 
 ## After that
-- BACKLOG 2 `leaderTrait` -> 3 tuner on T(130)+sim -> 4 plateau diagnosis -> 5 chainPlanner retest -> 6 doc fixes -> 7 pre-reset checklist. Festivals much later.
+- BACKLOG 2 tuner on T(130)+sim -> 3 plateau diagnosis -> 4 doc fixes -> 5 pre-reset checklist (user). Festivals much later.
 - Simulator Phase 4 skipped (user 2026-12-11); sim stays as is (Phases 0-3).
 - Parked, revisit only with a new idea: P5 jobs, opening book (flags off), culture storage (off), goldValue (off).
 
 ## Now
+- 2026-12-11: B1 from-zero baseline (sim): T(130) 630.2 avg (645/633/642/616/632/613), 0 deaths, kittens y100 47 / y200 68 / y300 79. Real from-zero is ~630, not 584 (584 = old y300 save). B5: `chainPlanner` ON 590.5 vs OFF 632+ (6 seeds, y300): stays ON. y300 saves of 0.10.7: `--fixture y300:1|2` (tools/harness/saves/local/fix/). Uncommitted until /finish.
 - 2026-12-11: strategic review before first reset: 0.10.7 safe, not optimal; T(130)=584 starts from an old y300 save (from-zero est. 620-680). BACKLOG 1-7 set; festivals parked (user). Docs-only, main still 0.10.7.
 - 2026-12-11: BACKLOG 0/1/3 closed as tried, no gain (all flags OFF, defaults unchanged); gold + flag matrix no gain (goldValue sim 620 vs 588). Docs-only change since main 0.10.7.
 - 2026-12-11: Sim ranking test done, accepted as PASS by user (4/5 winners incl. censored bundle; planJobs pair 41 y off). Sim = screening; close calls (<=20 y) go to real runner. Hook `.claude/hooks/block_runner.py` blocks run.sh/wait.sh in main chat (only `quick` may run them).

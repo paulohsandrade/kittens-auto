@@ -306,3 +306,12 @@ Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoo
 - Ledger/probe y300->y400: gold stock 6.98 vs cap 2725, 0.0455/tick, trade cost 15, Geodesy not researched, 6 geologists => gold binds.
 - Sim screen (3 seeds, `--sim --jump 300`, load y300; `--set` needs k=v): base 588.0 (567/589/608); goldValue (commit 9b7693b) 620.0 (+32); fullValue+shipInvest 594.3; fullValue+planJobs 604.3; fullValue+cultureGoalDT 589.3; all four 594.7. Deaths 0. None beats base by >=10 y.
 - Opening flags not retested (user decision). User declined the real runs. Conclusion: all flags stay OFF.
+
+## B5 chainPlanner 6-seed retest (2026-12-11, jobs `b5_on`/`b5_off`, sim)
+`long --load y300 --sim --sim-shim --jump 300 --seeds 1 2 3 4 5 6` ON (default) vs `--set chainPlanner=false`. T(130) per seed s1..s6: ON 586/598/606/586/591/576 avg 590.5; OFF 660/>700(s2 124 kittens at y700, censored)/632/630/633/613. Delta >=55 y (ON better, lower bound; s2 OFF not measured). Deaths 0 both. Logs tools/harness/out/long-1211-163405-32816.txt (ON), long-1211-163701-36084.txt (OFF). No decision made here.
+
+## B1 from-scratch baseline v0.10.7 (2026-12-11, job `b1_baseline`, sim)
+- `long --sim --sim-shim --jump 300 --seeds 1..6 --segments 15 --ticks 200000` (from scratch, not y300 load). Result: `tools/runner/results/b1_baseline.txt`; full output `tools/harness/out/long-1211-163356-28884.txt`.
+- T(130) (year kittens hit 130) per seed s1..s6: 645/633/642/616/632/613, mean 630.2. Deaths 0 all seeds.
+- Kittens mean at y100 47.0 (46/48/48/46/48/46), y200 67.7, y300 78.8 (73/82/82/84/75/77).
+- Not comparable to B5 ON (590.5, loaded from y300 save). No y300 save of v0.10.7 exists in saves/local (dir absent); make one with `ka.py fixture y300` via runner.

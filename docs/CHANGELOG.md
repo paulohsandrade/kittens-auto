@@ -265,3 +265,6 @@ Variable jump N=min(max, season end, festival end, kitten, catnip); one script c
 
 ## 2026-12-11 strategic review before first reset (docs only)
 Planner review: 0.10.7 safe (0 deaths), not yet optimal. BACKLOG now holds 7 ordered steps (from-zero baseline, `leaderTrait`, tuner on T(130)+sim, plateau diagnosis, chainPlanner 6-seed retest, doc fixes, pre-reset checklist). No code change.
+
+## 2026-12-11 B1 from-zero baseline + B5 chainPlanner retest (no code change)
+Sim from zero (0.10.7, 6 seeds): T(130) 630.2 avg, 0 deaths, kittens y100 47 / y200 68 / y300 79; y300 saves via `--fixture y300:1|2`. `chainPlanner` 6 seeds from y300: ON 590.5 vs OFF 632+; stays ON. BACKLOG renumbered (next = `leaderTrait`).
