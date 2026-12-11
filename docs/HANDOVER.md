@@ -2,18 +2,22 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 3 — Opening book (early speed): y50 33 kittens; settings sweep exhausted, needs structural changes.
+Goal: BACKLOG 2 — Opening book (early speed): y50 33 kittens; settings sweep exhausted, needs structural changes.
 Route: planner (Opus) first to design, then sonnet+quick.
-Read first: `docs/BACKLOG.md` item 3; grep "opening\|Opening" in `docs/EXPERIMENTS.md`.
+Read first: `docs/BACKLOG.md` item 2; grep "opening\|Opening" in `docs/EXPERIMENTS.md`.
+Do:
+1. `planner` designs structural opening changes (earlier Construction/lumber mills, wood upgrades sooner).
+2. Build behind a flag (off); bench gate `fresh` + `long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000` vs base 584; log EXPERIMENTS; gate via runner.
 Done when: T(130) better than 584 avg (y300 bench) or clearly faster early (y50/y100 kittens), 0 deaths, gate PASS.
 Do NOT: push `main` outside /finish. Runner runs ONLY the main checkout — merge to dev first.
 Ask me before: changing defaults.
 
 ## After that
-- P4 `fullValue` (built, off): 3 variants avg 587/589/587 vs 584 — no gain; P5/culture storage also worse. All need new ideas.
+- BACKLOG 1 (P5 jobs) parked: needs a new idea. Then night tuner (3), culture storage (4), gold (5).
 
 ## Now
-- **main = 0.10.5** (gate PASS 2026-12-11; `chainPlanner` ON). `planJobs` (P5) and `cultureGoalDT` (culture storage) built, both OFF: T(130) +21/+24 y worse vs 584 base. Current defaults from y300: T(130) 606/576/570 (584), y400 101.0, idle% 14.4.
+- **main = 0.10.6** (gate PASS 2026-12-11): P4 `fullValue` built OFF, no gain (T(130) 587/589/587 vs 584).
+- 0.10.5: `chainPlanner` ON. `planJobs` (P5) and `cultureGoalDT` (culture storage) built, both OFF: T(130) +21/+24 y worse vs 584 base. Current defaults from y300: T(130) 606/576/570 (584), y400 101.0, idle% 14.4.
 - 0.10.4: **3c done**: `ffSaveHuts`; user turned `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (2026-12-11). With `firstFactory`+`storageBoosters`: T(130) 584/607/622 (604) vs base 872/586/767 (742); s2 +21 y.
 - **3b done (dev, 0.10.3)**: `firstFactory` flag (off). Alone: no Fascism, T(130) +29 y. With `storageBoosters`: Fascism y543-570, T(130) 721 vs 742 avg, seed 2 +139 y.
 - 0.10.2: Off by default: `shipInvest`, `chainPlanner` (P2b storageBoosters: culture route to Fascism ~10 y, but 2 runs missed: factory never built, y550 116.3/115.3 vs 119.0), `chainSplitDT` knob. `praise-while-blocked` on.

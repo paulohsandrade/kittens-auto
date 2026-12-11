@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- 0.10.6 (2026-12-11): P4 `fullValue` flag OFF (all resources + happiness + global ratios in invest value); 3 variants T(130) 587/589/587 vs 584, no gain. Defaults unchanged. Gate PASS.
 - 0.10.5 (2026-12-11): `chainPlanner` ON (T(130) 584 vs 604 avg); new flags `planJobs` (P5) + `cultureGoalDT` OFF (both +21/+24 y worse); idle% meter. Gate PASS.
 - 0.10.4 (2026-12-11): 3c `ffSaveHuts` (Concrete Huts saved next to first factory); `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (user). T(130) from y300 604 vs 742 avg, seed 2 +21 y, 0 deaths. Gate PASS.
 - 0.10.3 (2026-12-10): 3b `firstFactory` (1 factory for Fascism, OFF; +storageBoosters T(130) -21 y avg, seed 2 +139 y); k130 milestone. Gate PASS.

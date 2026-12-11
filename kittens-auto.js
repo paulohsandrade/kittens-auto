@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.10.5';
+  const VERSION = '0.10.6';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
