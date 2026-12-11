@@ -207,7 +207,9 @@ EVAL_LONG = ("(()=>{const b=game.bld,sp=window.kgAuto.state; return {kittens:gam
              "rel=game.getEffect('zebraRelationModifier')*((tp&&tp.tradeRatio)||0), "
              "tpt=(1+st)*(1.5+0.03*s)*(1+rel)*d.getTradeVolume()*Math.min(1,0.15+0.0035*s), "
              "g=Math.max(0,game.getResourcePerTick('gold',true))*4000/d.getGoldCost(); return Math.round(g*tpt);})(), "
-             "shipLast:sp.shipLast, ms:sp.msYears||{}, chains:(sp.milestones||[]).join('; ')}})()")
+             "shipLast:sp.shipLast, ms:sp.msYears||{}, chains:(sp.milestones||[]).join('; '), "
+             "idle:sp.jobKC?Math.round(1000*(sp.idleKC||0)/sp.jobKC)/10:null, "
+             "cap:Object.fromEntries(Object.entries(sp.capped||{}).map(([k,v])=>[k,Math.round(100*v/Math.max(1,sp.cycles))]))}})()")
 
 
 def cmd_long(a):
@@ -223,7 +225,7 @@ def cmd_long(a):
                    part=f'seg {i}/{a.segments}')
             if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
             ev = json.loads(r.get('eval') or '{}')
-            out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} mansion {ev.get('mansion')} ship {ev.get('ship')} tiy {ev.get('tiy')} target {ev.get('target')}"
+            out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} mansion {ev.get('mansion')} ship {ev.get('ship')} tiy {ev.get('tiy')} target {ev.get('target')} idle% {ev.get('idle')}"
                        + (' ms ' + ','.join(f'{k[:4]}:{v}' for k, v in (ev.get('ms') or {}).items()) if ev.get('ms') else ''))
             rep.full(f's{seed} y{year} ' + json.dumps(ev))
             prev = ['--load', str(d / f'y{year}.txt')]

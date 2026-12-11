@@ -266,3 +266,17 @@ tag _ffhuts, 566 s). Concrete Pillars -> Concrete Huts are tier 1 next to the fa
 - factory 546/522/467, Concrete Huts 576/580/512, Fascism 577/606/617; y600 134/129/125; 0 deaths.
 - T(130) 584/607/622 (604.3) vs base 872/586/767 (741.7, -137 y) and ffsb 741/725/697 (721.0).
   s1 -288, s3 -145, s2 +21 (base s2 got Concrete Huts y582 without the factory). Flags stay off; gate (ffhgate) PASS.
+
+## chainPlanner on 0.10.4 defaults (2026-12-11, job `chainp`)
+`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`, chainPlanner ON vs base `ffhuts`.
+T(130) (k130 year): s1 606/584 (+22), s2 576/607 (-31), s3 570/622 (-52); avg 584 vs 604 (-20 y). 0 deaths.
+Fascism y603/567/557; Mechanization y494/513/459; y550 kittens 111/119/122. Log tools/harness/out/long-1211-090136.txt.
+Verdict: helps on avg (2 of 3 seeds); default change = user decision.
+
+## P5 planJobs + cultureGoalDT on current dev defaults (2026-12-11, jobs `p5off`/`p5on`/`cgdt`)
+`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`; base = `p5off` (current defaults, chainPlanner ON).
+Base T(130) 606/576/570 (avg 584), y400 kittens 101.0, idle% 14.4, 0 deaths (long-1211-094509).
+planJobs ON: T(130) 640/613/563 (avg 605, +21 y), y400 101.3, idle% 4.5, 0 deaths (long-1211-095927).
+cultureGoalDT ON: T(130) 611/599/615 (avg 608, +24 y); Fascism y607/582/611; 0 deaths (long-1211-094436). Gate PASS.
+Verdict: both rejected as defaults. planJobs cuts idle kittens 14%->4.5% but slows T(130): less idle != faster.
+Fascism earlier doesn't help T(130) (s2 Fascism y582 still slower). Probe: storage step scored ~0 vs mansions.
