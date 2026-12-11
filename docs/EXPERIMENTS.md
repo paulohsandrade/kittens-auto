@@ -248,3 +248,14 @@ Run 2 (job p2s2, same + chainSplitDT=false, full chain dT per step, tag _p2s2): 
 Conclusion: culture storage is now cheap (1 ziggurat built in run 1 by y500) but never the limit: the factory (2000
 titanium + 2500 plate + concrete) and science for Mechanization are. Targets missed, kittens worse; fresh run skipped
 (needs y550 >= 119). Stopped after 2 runs. Flags off; gate (job p2sgate) PASS late 61.0 (base 61.5).
+
+## 3b first factory for Fascism (2026-12-10, dev 3f89141, `firstFactory`, BACKLOG 3b) — mixed, stays off
+Jobs ffbase/ffon/ffsb (`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`, tags _ffbase/_ffon/_ffsb) +
+extensions y750-y950 (ffb1x, ffb3x, ffo1x, ffo2x). T(130) = year kittens first reach 130 (new `k130` in ms log).
+- base (flag off; = _p2base5 to y550): y500/550/600 114.0/119.0/124.7; T(130) 586/872/767 (741.7); no factory/Fascism; 0 deaths.
+- firstFactory: factory y502/499/511 (~10 y after Mechanization); Fascism never (culture cap < 15k);
+  y500/550/600 113.7/117.7/121.0; T(130) 779/794/738 (770.3, +29 y); 0 deaths.
+- firstFactory + storageBoosters: factory 534/543/469, Fascism 552/570/543; y500/550/600 112.7/116.7/122.0;
+  T(130) 741/725/697 (721.0, -21 y; s1 -131, s3 -70, s2 +139: base s2 got Concrete Huts y582); 0 deaths.
+Conclusion: Fascism needs storageBoosters; that pair wins 2/3 seeds but loses s2 (concrete/Concrete Huts). Next: 3c
+(also save concrete for Concrete Huts). Flags off; gate (ffgate) PASS.

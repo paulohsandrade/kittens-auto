@@ -9,6 +9,10 @@ Summary (newest first):
 - 0.9.1-0.9.2: valuation fixes, housingWeight 8 (y50 27.5 -> 33.0).
 Details below, newest first.
 
+## dev (unreleased) — 2026-12-10 (BACKLOG 3b)
+- `firstFactory` (default off): after Mechanization (with Monarchy) 1 factory saved for at tier 1, ahead of
+  mansions/ships, only as the Fascism key; Fascism then gets the research storage budget. Milestone log adds `k130`.
+
 ## 0.10.1 — 2026-12-10 (P2 chain planner, off)
 - `chainPlanner` (default off), `chainSlackYears`, `milestones`: milestone chains (Fascism via factory, Concrete
   Huts) valued by one chain delta-T incl. storage work; techPath/upgrade slots skip the planner's step; policies can

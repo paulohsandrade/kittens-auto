@@ -56,6 +56,8 @@ winter" were wrong.)
 
 ## Policies (source: science.js policies)
 - Fascism: log house price −50%, per-kitten unhappiness 0. Republic blocks Fascism.
+- Fascism costs 15000 culture; lock = (Monarchy or Autocracy) AND factory >= 1 (science.js:1044). Factory price
+  2000 titanium + 2500 plate + 15 concrete, ratio 1.15, uses 2 energy, unlocked by Mechanization (buildings.js:1538).
 - Culture has no income until amphitheatres/temples/chapels exist; amphitheatre needs parchment → furs → hunters.
 
 ## Religion (wiki: apocrypha page; source: religion.js)

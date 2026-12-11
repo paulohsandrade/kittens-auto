@@ -20,6 +20,10 @@ numbers in brackets (details in the archive).
    Rule: once Mechanization is in, save titanium/plates/concrete for exactly 1 factory (only to unlock Fascism,
    not for crafting), ahead of mansions/ships; then adopt Fascism when culture allows (`storageBoosters` helps).
    Proof: factory + Fascism soon after Mechanization, y550/y600 kittens > base, 0 deaths.
+   Status 2026-12-10: built (`firstFactory`, off). Alone: no Fascism (culture cap), T(130) +29 y. With
+   storageBoosters: Fascism y543-570, T(130) 721 vs 742 (-21 y) but s2 +139 y (lost Concrete Huts). EXPERIMENTS "3b".
+   3c. **firstFactory + storageBoosters + save concrete for Concrete Huts.** Proof: T(130) sooner than base on
+   all 3 seeds, 0 deaths. The user decides the defaults.
 4. [x] **Praise while blocked** — done 2026-12-10 (dev), gate PASS.
 5. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse.
