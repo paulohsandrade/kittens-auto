@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- docs (2026-12-11): BACKLOG 0/1/3 (P5 `planJobs`, opening book flags, `cultureGoalDT`) closed as tried, no gain, flags OFF; night tuner is now the top item; simulator Phase 4 skipped (user). No code change.
 - harness (2026-12-11): simulator Phase 1 `ka.py simdiff` (real vs `--sim` N=20, same save, 1 year, no script, seed means) + `kg.py --count-msgs`; report names unique (pid). y100/y300/y600: all resources/buildings/kittens <1%; no jump.js fix needed (0c0305e). Script unchanged.
 - harness (2026-12-11): sim day batching (SIMULATOR_PLAN §8, 2c777a4): daily authocracy refresh once per jump, observe inside jump, network timers off; N=20 22.5k ticks/s (4.7x real), N=100 57.3k. Script unchanged.
 - harness (2026-12-11): fast simulator Phase 0 spike: `kg.py --sim [--jump N]` + `tools/harness/sim/jump.js` (fixed 20-tick jumps over real game + script); ~2x real. Planner day-batching design = SIMULATOR_PLAN §8. Script unchanged.
