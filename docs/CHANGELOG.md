@@ -258,3 +258,6 @@ Variable jump N=min(max, season end, festival end, kitten, catnip); one script c
 
 ## 2026-12-11 sim Phase 3 ranking test
 5 past A/B pairs replayed in sim (jobs simrk_*, 3 seeds, 0 deaths): 3 pass, planJobs wrong winner (41 y off), bundle censored (ff0 128/126/124 kittens at y750); accepted as PASS by user. Added project hook `.claude/settings.json` + `.claude/hooks/block_runner.py` (runner commands only via `quick`). Details: EXPERIMENTS "Sim ranking test".
+
+## 2026-12-11 gold measured + goldValue flag matrix (0.10.7)
+`goldValue` flag added (default off, 0.10.7): gold measured and binds at y300-400, but sim +32 y worse. Flag matrix (fullValue/shipInvest/planJobs/cultureGoalDT): no gain; all flags stay off.

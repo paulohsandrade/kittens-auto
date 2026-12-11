@@ -15,7 +15,7 @@ numbers in brackets (details in the archive).
 2. **Night tuner runs** [Now 0b]. Tune settings after the structural changes above land (tuning first would be
    wasted). Tuner built: `ka.py tune --hours N | --until HH:MM` (rules in DECISIONS; design in the archive).
    Mode 3 (opening book) not built.
-3. **Culture storage** [Now 4] — ziggurats + Basilica exist as `storageBoosters` (ON since 0.10.4); remaining:
+3. **Culture storage** [Now 3] — ziggurats + Basilica exist as `storageBoosters` (ON since 0.10.4); remaining:
    culture cap ~5.5k vs Fascism 15k. Metric: Fascism year earlier, T(130) not worse.
    Tried 2026-12-11 (`cultureGoalDT`, off): T(130) +24 y worse; earlier Fascism alone doesn't pay.
 Done (details in CHANGELOG/EXPERIMENTS): gold + flag matrix 2026-12-11 (goldValue sim 620 vs base 588; all combos no gain; flags stay off; gold binds at y300-400); simulator Phase 3 ranking test 2026-12-11 (sim picks right winner 4/5 incl. censored bundle; planJobs pair wrong way, 41 y off: user accepts as PASS, sim = screening only, close calls go to real runner); simulator Phases 0-2 (251874e: `--sim --sim-shim --jump 300` ~10x real, 0 deaths, y400/y600/T(130) within ~5% of real; simdiff N=100 1-2% off on wood/minerals/catpower accepted). P3 ti/gold (`shipInvest` off), P1 A+B (t130 mode on), praise while

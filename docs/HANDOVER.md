@@ -9,7 +9,7 @@ Ask me before: building anything (approve the plan first).
 
 ## After that
 - Simulator Phase 4 (speed, optional, `docs/SIMULATOR_PLAN.md` §4).
-- BACKLOG 0 (P5 jobs) parked: needs a new idea. Then night tuner (2), culture storage (3), gold (4).
+- BACKLOG 0 (P5 jobs) parked: needs a new idea. Then night tuner (2), culture storage (3).
 
 ## Now
 - 2026-12-11: Sim ranking test done, accepted as PASS by user (4/5 winners incl. censored bundle; planJobs pair 41 y off). Sim = screening; close calls (<=20 y) go to real runner. Hook `.claude/hooks/block_runner.py` blocks run.sh/wait.sh in main chat (only `quick` may run them).
@@ -24,6 +24,7 @@ Ask me before: building anything (approve the plan first).
 - Script log keeps only 80 lines: use spending ledger (`kgAuto.state.spent`) or probes instead.
 - Fallback cloud workspace (PC off): shallow single-branch clone; fetch other branches with explicit refspec.
 - `wait.sh` gives up after 170 s by default: use `--max 590` for long runs.
+- `ka.py --set` needs k=v (bare name silently does nothing).
 - Packaged `kittens-*` skills may describe the old method: `docs/PLAYBOOKS.md` is current.
 
 ## Open questions
