@@ -321,3 +321,6 @@ Sim = `long --load y300 --sim --sim-shim`, seeds 1/2/3, T(130) = k130 year. Pass
 - 4 fullValue: fv 605/589/589 avg 594.3 vs base 588.0; delta +6.3 (real +3); winner base=real (tie-ish). PASS
 - 5 ff0 vs chain0: ff0 did NOT reach 130 by y750 (128/126/124 kittens), censored; chain0 avg 607.0; winner chain0=real; delta >=143 (real +137), exact not measurable. INDETERMINATE
 - Deaths 0 in all jobs. Verdict: 3 PASS, 1 FAIL, 1 indeterminate -> 4/5 NOT confirmed (needs ff0 run to y800+).
+
+## 2026-12-11 Opening book flags (BACKLOG 1), sim --jump 100, seeds 1-4, y50 kittens
+Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoodFirst 31.00; B constructionEarly 32.25 (tie); C openingFoodCap 30.00; A+B+C 31.50. 0 deaths all. No gain; flags stay OFF (commit d3dd77c). Libraries take 47% of wood by y10 but penalising them did not help.
