@@ -1,4 +1,4 @@
-# Fast simulator plan (BACKLOG 0) — planner 2026-12-11, awaiting user approval
+# Fast simulator plan (BACKLOG 0) — planner 2026-12-11, approved by user 2026-12-11
 
 Model = **screening only**. Gate and final benches stay on the real game (DECISIONS).
 
@@ -17,50 +17,15 @@ but NOT `applyRedshift` as-is, because it has gaps that matter for us (verified 
   only `perTickCached`, not converter consumption (`getResourcePerTickConvertion`: smelters eat wood/minerals).
 - `calendar.fastForward` only moves whole years; days/seasons/festivals/daily events are not advanced.
 
-### Options considered
-| Option | Work | Drift risk | Speed |
-|---|---|---|---|
-| A. Fake `game` object (rules rewritten) | months: script uses UI controllers, `getEffect`, prices, unlocks of the whole game | high | best |
-| B. Policy port (script rewritten in Python) | every script change ported twice | very high | best (could reach 500x) |
-| **C. Real game + jump integrator (chosen)** | one new page script + harness flag | low: all static rules are the game's own | 10-30x (see §5) |
+**Options:** C chosen = real game + jump integrator (10-30x). C has zero copies of game data or script logic and runs in the existing Chromium harness (same saves, seeds, fixtures, runner). Rejected A (fake `game` object: high drift) and B (policy port in Python: very high drift; only route to ~500x). Option table: archived.
 
-C wins: zero copies of game data or script logic, runs inside the existing Chromium harness, same saves,
-seeds, fixtures and runner. Cost: the script cycle (~0.8 ms, measured as 4.9k vs 6.1k ticks/s) becomes the
-floor, so 500x is not reachable without B. We accept that.
-
-## 2. Rule inventory (whole game) and triage
-**Reused unchanged (game code does it, nothing to model):** all prices and price ratios, effects and caches
-(`updateCaches`, `getEffect`), unlocks of techs/upgrades/buildings/jobs, buying through UI controllers,
-crafting and craft ratios, trade/explore/hunt/praise outcomes, policies, religion upgrades/ziggurat/RU,
-space/time/void buildings, challenges, prestige/reset, storage caps, happiness formula, leader effects.
-
-**Per-tick dynamics the jump must reproduce** (impact on T(130) to ~y600):
-| Impact | Rule | Source | How the jump handles it |
-|---|---|---|---|
-| High | Resource production + converters + caps | `resPool.update`, `calcResourcePerTick`, `getResourcePerTickConvertion`, `resConsHackForResTable` | `rate(withConversion) × N`, clamp to [0, max(value,cap)]; step ends when a cap is hit or an input runs dry |
-| High | Seasons/weather change catnip rate | `calendar.tick`, `onNewSeason`, `getWeatherMod` | step never crosses a season; calendar advanced exactly |
-| High | Starvation / deaths | `village.update` L430-456 | step ends when catnip reaches 0; then real `village.update()` for 1 tick |
-| High | Kitten arrivals, max kittens, job limits | `sim.update(kpt, times)`, `calculateSimMaxKittens`, `getJobLimit` | step ends at next arrival; bulk `sim.update(kpt, N)` |
-| High | Kitten skills/exp (production bonus) | `sim.update` L3270+ | bulk via `times=N` (game's own fast-forward path) |
-| High | Effect caches after purchases | `updateCaches` | call after every script cycle |
-| Med | Happiness, luxury upkeep (furs/ivory/spice) | `updateHappines`, luxury consumption | step ends when a luxury stock hits 0 |
-| Med | Festivals (days left), daily events: astro events (starcharts, 300-tick observe window), meteors, unicorns | `calendar.onNewDay` | run real `calendar.tick()` N times (cheap; most return early) |
-| Med | Ambassadors culture/spice | `actionAmbassadors(times)` | call with `times=N` |
-| Med | Building automation (steamworks), pollution | `bld.fastforward(days)` | call it |
-| Med | Workshop automation | `workshop.fastforward(days)` | call it |
-| Low | Space, chronoforge/heat, void, paradox, necrocorns, crypto, antimatter, millennium paragon, map/fauna, accelerated time, challenges | `space/religion/time.fastforward`, calendar | call existing fast-forwards; validate only if a run reaches them |
-
-**Script needs (grep of `game.*` in `kittens-auto.js`):** `bld.get/getPrices/buildingsData/getEffect`,
-`workshop.getCraft/craft/get/getPrices/upgrades`, `science.get/getPolicy/techs/getPrices`,
-`diplomacy.*` (trade volume/costs/standing), `village.happiness/jobs/sim/assignJob/unassignJob/getKittens/maxKittens/huntAll`,
-`calendar.season/day/year/ticksPerDay/getWeatherMod`, `getResourcePerTick`, `getEffect`, `getResCraftRatio`,
-`resPool.get/resources/energyProd/energyCons`, `religion.praise/faith/getRU`, `ticks`, `ticksPerSecond`,
-`ui.*Controller`, `updateCaches`, `getLimitedDR`. With option C all exist for free; the jump must keep
-`game.ticks` (script clock `gameNow()`), the calendar and `perTickCached` (`updateResources()`) current.
-
-**Script parts that count cycles, not time** (shim needed, sim-only, default off): job-weight EMA
-`prev*0.8 + new*0.2` (L2287) → scale to `alpha = 1-0.8^(N/20)`; waste/idle meters (`state.cycles`, `capped`,
-`idleKC`) → weight by N. Everything else already uses `gameNow()`.
+## 2. Rule inventory (summary; full per-tick table and `game.*` grep archived)
+- **Reused unchanged (game does it):** prices, effects/caches, unlocks, UI-controller buying, crafting, trade/explore/hunt/praise, policies, religion, space/time/void, challenges, prestige, storage caps, happiness, leader effects.
+- **High impact, jump must reproduce:** resource production + converters + caps; seasons (step never crosses a season); starvation (step ends when catnip hits 0); kitten arrivals and skills (`sim.update`, bulk); `updateCaches` after each script cycle.
+- **Medium:** happiness and luxury upkeep; festivals and daily events (`calendar.tick()` ×N); ambassadors; building, workshop and pollution fast-forwards.
+- **Low:** space, chronoforge, void, necrocorns, crypto, antimatter, etc.: call the existing fast-forwards; validate only if a run reaches them.
+- **Script needs:** the jump keeps `game.ticks` (script clock `gameNow()`), the calendar and `perTickCached` (`updateResources()`) current.
+- **Sim-only shim (default off):** job-weight EMA `prev*0.8 + new*0.2` (L2287) becomes `alpha = 1-0.8^(N/20)`; waste/idle meters weighted by N.
 
 ## 3. Design of one jump
 New file `tools/harness/sim/jump.js` (injected like scenarios) defines `window.__kgJump(maxN)`:
@@ -100,10 +65,39 @@ saves; compare per 50-year mark. Real-run noise today: T(130) 570-606 (±~20 y).
 Fail after Phase 3 fixes → user decides: fix, restrict the model to early game, or drop it.
 
 ## 6. Speed expectation
-Real: ~41 ms per 200 ticks. Jump: ~0.8 ms script + ~0.5 ms jump per step. Average step 200 ticks → ~30x;
-20 ticks (Phase 0/1) → ~3x; late game with long waits (step 1000) → ~100x. 500x needs option B.
+Real: ~41 ms per 200 ticks. Jump: ~0.8 ms script + ~0.5 ms per step. Step 200 → ~30x; step 20 → ~3x; step 1000 (late game) → ~100x. 500x needs option B.
 
 ## 7. Open questions for the user
-1. Accept ~10-30x (not 50-500x) in exchange for no rule/script copies?
-2. OK to add small sim-only switches to `kittens-auto.js` (EMA time scaling, wake hint), default off so the real game is unchanged?
-3. Accept the kill rule in §5 (ranking test fails → decide fix/restrict/drop)?
+1. Accept ~10-30x (not 50-500x) in exchange for no rule/script copies? **Answered** (plan approved by user 2026-12-11).
+2. OK to add small sim-only switches to `kittens-auto.js` (EMA time scaling, wake hint), default off so the real game is unchanged? **Open.**
+3. Accept the kill rule in §5 (ranking test fails → decide fix/restrict/drop)? **Answered** (plan approved by user 2026-12-11).
+
+## 8. Day batching (Phase 0 follow-up, planner 2026-12-11)
+Finding (`js/calendar.js`): `onNewDay` ends with `game.upgrade({policies:["authocracy"]})`, which (`game.js:6096`)
+runs `updateCaches()` **twice** → ~0.55 ms/day = the whole 0.058 ms/tick. The rest of `onNewDay` is a few
+`getEffect`+`rand` calls (µs). So keep every daily draw exact; drop only those two rebuilds per day. `calendar.fastForward` is NOT reused: it uses `Math.round(days×chance)`,
+so short spans (20-200 ticks) always give 0 starcharts/meteors (biased), and it also moves years.
+
+| Item (y0-y600, no prestige) | Treatment |
+|---|---|
+| festivalDays countdown, festival end | exact (real `onNewDay`); jump still capped at festival end (§3) |
+| astro event → starchart + science | exact draw; window opened inside a jump → sim calls `observeHandler()` at once if script `observe` is on (the script clicks every 20 ticks anyway); with `--no-script` let `observeRemainingTime` run out → `observeTimeout()` (game's own auto chance) |
+| meteors (minerals/science/iron), rifts, ivory meteors, alicorns | exact draw per day (cheap) |
+| weather + pasture effect (`onNewSeason`), `onNewYear` | exact, real code (rare; their `game.upgrade` stays) |
+| relic/void/necrocorn/pacts/blackPyramid/elders/sharkScribes/crypto/IW/pacifism/unicornTears | run as-is; all 0/no-op in our range |
+| authocracy `rankLeaderBonusConversion` | recomputed once per jump, before `g.update()` (resources only change at jump granularity in the sim) |
+
+Design steps (all in `sim/jump.js`, sim-only):
+1. During the `calendar.tick()` ×N loop, temporarily replace `game.upgrade` with a filter: if the list is
+   exactly `{policies:["authocracy"]}` do nothing; otherwise call the original (season/year calls stay real).
+2. Once per jump, before `g.update()`: `p = science.getPolicy("authocracy"); p.calculateEffects(p, g)`.
+3. In the tick loop, after each tick: if `observeRemainingTime > 0` and script observe on → `observeHandler()`.
+4. Keep `calendar.tick()` ×N (~1 µs off-boundary; no calendar code copied). Cheap win: no-op the network timer
+   handlers (`server.refresh`, heartbeat, bcoin, `checkForUpdates`); keep the per-jump `updateCaches` handler.
+
+Expected speed (y0→y50, script on): jump(20) 1.47 → ~0.4 ms. N=20 ≈ 20k ticks/s (~4x real; was 2x);
+N=100 ≈ 80-90k (~17x); N=200 ≈ 150k (~30x). No-script N=20 ≈ 50k. Beyond N=20 the gain needs Phase 2
+(script runs once per jump, not every 20 ticks).
+Risks: stale effects inside a jump (none change without a build); RNG order differs from real, so compare seed
+means, never tick-by-tick; a game update adding work to `onNewDay` (re-grep it). Phase 1: simdiff adds starchart/
+meteor totals (3-seed means, ±10%). Phase 2: drop "observe → N=1"; festival/season caps stay; ≥10x reachable at N≈100.

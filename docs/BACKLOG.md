@@ -8,7 +8,7 @@ Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by e
 numbers in brackets (details in the archive).
 0. **Fast simulator (screening model)** (user 2026-12-11). Rules model of the WHOLE game (all rules, not only early) that jumps between events
    instead of tick-by-tick. Validate by replaying real runs; if far off, decide fix or drop. Real game stays the judge (gate).
-   Plan: `docs/SIMULATOR_PLAN.md` (approved 2026-12-11: real game + jump integrator, ~10-30x, phases 0-4). Next: Phase 0 spike.
+   Plan: `docs/SIMULATOR_PLAN.md` (approved 2026-12-11: real game + jump integrator, ~10-30x, phases 0-4). Phase 0 done 2026-12-11 (~2x; fe45bff). Next: §8 day batching in `jump.js`, then Phase 1.
 1. **P5 — plan-driven jobs.** Probe: fixed jobs make T(130) ~6x worse than free jobs, so job choice matters.
    Proof: fewer cap/limit stalls, y400 kittens not worse. Tried 2026-12-11 (`planJobs`, off): idle 14%->4.5% but
    T(130) +21 y worse (EXPERIMENTS "P5 planJobs"). Parked: needs a different idea before retrying.

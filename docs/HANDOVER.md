@@ -2,20 +2,20 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 0 — Fast simulator, **Phase 0 Spike** (plan approved by user 2026-12-11, see DECISIONS).
-Route: implementation on main Sonnet; runner jobs/commits via `quick`.
-Read first: `docs/SIMULATOR_PLAN.md` (§3 design, §4 Phase 0 row); `tools/harness/kg.py` header; `docs/TOOLS.md`.
-Do: `jump.js` with fixed N=20 ticks per jump, `kg.py --sim` (and `--no-script`), over the real game code + real script.
-Done when: a sim run goes y0→y50 and prints its speed (ticks/s vs ~4.9k real).
-Do NOT: replace the real game as judge (gate and final benches stay real); change real-game behaviour of `kittens-auto.js` (sim-only switches must default off).
-Ask me before: Phase 1+ if Phase 0 speed is below ~2x.
+Goal: BACKLOG 0 — Fast simulator: **day batching** in `tools/harness/sim/jump.js` (design = `docs/SIMULATOR_PLAN.md` §8).
+Route: sonnet+quick (code on main Sonnet; runner via `quick`).
+Read first: `docs/SIMULATOR_PLAN.md` §8 only; `tools/harness/sim/jump.js` (35 lines); grep `onNewDay` in game `js/calendar.js`.
+Do: 1) skip the daily `game.upgrade({policies:["authocracy"]})` refresh inside the jump's `calendar.tick()` loop, redo it once per jump; observe-window handling per §8; stub network timers in sim. 2) `bash tools/runner/run.sh simy50 "python tools/harness/kg.py --sim --ticks 200000 --log 0"` and `--jump 100`; compare to Phase 0 (N=20 9.5k, N=100 12.8k, real 4.8k ticks/s, y50 32-33 kittens).
+Done when: N=20 ≥ ~16k ticks/s (≥3.5x real), y50 kittens within ±2 of real, 0 deaths.
+Do NOT: change `kittens-auto.js` or the real (non-`--sim`) path; replace the real game as judge.
+Ask me before: Phase 2 (script once per jump, SIMULATOR_PLAN §7 Q2) if speed stays below ~4x.
 
 ## After that
-- Simulator Phases 1-4 (`docs/SIMULATOR_PLAN.md` §4), one session each; then BACKLOG 2 (opening book), planner design first.
+- Simulator Phases 1-4 (`docs/SIMULATOR_PLAN.md` §4, §8 changes), one session each; then BACKLOG 2 (opening book), planner design first.
 - BACKLOG 1 (P5 jobs) parked: needs a new idea. Then night tuner (3), culture storage (4), gold (5).
 
 ## Now
-- 2026-12-11 (docs only): simulator plan `docs/SIMULATOR_PLAN.md` approved (event jumps over real game + script, ~10-30x, 6-9 sessions). Code unchanged, main = 0.10.6.
+- 2026-12-11: simulator Phase 0 done (dev, fe45bff): `kg.py --sim [--jump N]`, y0→y50 9.5k ticks/s vs 4.8k real (~2x), y50 33 vs 32 kittens. Bottleneck: daily policy refresh in `onNewDay`; fix designed in SIMULATOR_PLAN §8 (est. ~4x N=20, ~30x N=200). Script unchanged, main = 0.10.6.
 - **main = 0.10.6** (gate PASS 2026-12-11): P4 `fullValue` built OFF, no gain (T(130) 587/589/587 vs 584).
 - 0.10.5: `chainPlanner` ON. `planJobs` (P5) and `cultureGoalDT` (culture storage) built, both OFF: T(130) +21/+24 y worse vs 584 base. Current defaults from y300: T(130) 606/576/570 (584), y400 101.0, idle% 14.4.
 - 0.10.4: **3c done**: `ffSaveHuts`; user turned `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (2026-12-11). With `firstFactory`+`storageBoosters`: T(130) 584/607/622 (604) vs base 872/586/767 (742); s2 +21 y.
