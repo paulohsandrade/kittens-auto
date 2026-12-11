@@ -2,11 +2,11 @@
 Updated: 2026-12-11
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 1 - re-point the night tuner to T(130) + sim, run 1 night (leaderTrait is done: default wise, 2026-12-11).
+Goal: BACKLOG 1 - run the night tuner `ka.py tune --t130 --until 07:00` (tool built + smoke OK 2026-12-11), then confirm the winner on the real runner.
 Route: sonnet+quick
-Read first: `docs/BACKLOG.md` item 1; grep `tools/harness/tune.py` for score/sim/keys; grep `kittens-auto.js` for "leaderTrait" (do not edit it).
-Do: 1. Add `--sim --sim-shim --jump 300` and score = mean year of 130 kittens (not reached by y750 = 750; any death disqualifies), start from `--fixture y300:1`. 2. `quick` runs ~10 keys on 6 seeds (1-6) via the PC runner; top 3 re-run on seeds 11-14. 3. Real-runner confirmation of the winner.
-Done when: winner gains >=15 y on new seeds AND on the real runner, 0 deaths, gate PASS. Gate must still PASS before any release to main (leaderTrait `wise` not yet released).
+Read first: `docs/BACKLOG.md` item 1; `python tools/harness/ka.py tune --t130 --summary`.
+Do: 1. Ask the user to start the runner and approve the ~8 h night. 2. `quick` submits runner job `tnight` (command `python tools/harness/ka.py tune --t130 --until 07:00`, see docs/TOOLS.md); morning: read `--summary` (gain = years saved). 3. Top 3 re-run on seeds 11-14 is inside the tuner; then real-runner confirmation of the winner.
+Done when: winner gains >=15 y on new seeds AND on the real runner, 0 deaths, gate PASS. Gate must PASS before any release to main (main = 0.10.8, incl. leaderTrait wise).
 Do NOT: change defaults without approval; judge close calls (<=20 y) by sim alone.
 Ask me before: changing defaults, starting a long run (~8 h PC).
 
@@ -16,6 +16,7 @@ Ask me before: changing defaults, starting a long run (~8 h PC).
 - Parked, revisit only with a new idea: P5 jobs, opening book (flags off), culture storage (off), goldValue (off).
 
 ## Now
+- 2026-12-11: night tuner `--t130` built (73d9d1e, 27aadd3, dev): sim from y300:1, score = year of 130, seeds 1-6 / unseen 11-14, 10 keys. 0.5 h smoke: 26 variants, 0 deaths, base T(130) 631.7 (s1-3), best +12 y (noise). Night run NOT started.
 - 2026-12-11: `leaderTrait` default 'wise' (sim T(130) y300:1 641.7->616.2, y300:2 640.5->625.8; 0 deaths; real runner waived by user). Unreleased on dev; gate needed before main. BACKLOG 1 now = tuner.
 - 2026-12-11: B1 from-zero baseline (sim): T(130) 630.2 avg (645/633/642/616/632/613), 0 deaths, kittens y100 47 / y200 68 / y300 79. Real from-zero is ~630, not 584 (584 = old y300 save). B5: `chainPlanner` ON 590.5 vs OFF 632+ (6 seeds, y300): stays ON. y300 saves of 0.10.7: `--fixture y300:1|2` (tools/harness/saves/local/fix/). Uncommitted until /finish.
 - 2026-12-11: strategic review before first reset: 0.10.7 safe, not optimal; T(130)=584 starts from an old y300 save (from-zero est. 620-680). BACKLOG 1-7 set; festivals parked (user). Docs-only, main still 0.10.7.

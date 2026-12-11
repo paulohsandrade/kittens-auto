@@ -7,7 +7,7 @@ docs/archive/BACKLOG-2026-12.md. Questions for the user go under "Open questions
 Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by expected T(130) gain per effort, using the t130 probe (EXPERIMENTS "t130 probe"). Old "Now"
 numbers in brackets (details in the archive).
 Source: strategic review 2026-12-11 (before the first reset; main 0.10.7 is safe: 0 deaths, gate PASS). Do in this order.
-1. **Re-point the night tuner to T(130) + sim, run 1 night.** `tune.py` scores kittens+techs at y50/200/400 on the slow real game (~45 variants/h, no `--sim`): wrong metric.
+1. **Re-point the night tuner to T(130) + sim, run 1 night.** [Tool DONE 2026-12-11: `ka.py tune --t130`, smoke OK; remaining = the ~8 h night + real-runner confirmation.] `tune.py` scores kittens+techs at y50/200/400 on the slow real game (~45 variants/h, no `--sim`): wrong metric.
    Change: add `--sim --sim-shim --jump 300`; score = mean year of 130 kittens (not reached by y750 counts 750; any death disqualifies); start from the current-version y300 save (`--fixture y300:1`).
    Search ~10 keys: t130K, t130ScaleYears, t130MinKittens, chainSlackYears, storageMaxSec, storageOtherShare, housingWeight, paybackMaxSec, luxuryHunterMaxShare,
    nonJobShare (leaderTrait done: default wise); drop legacy maxShips. 6 seeds (1-6); top 3 re-run on unused seeds 11-14, then confirmed on the real runner.

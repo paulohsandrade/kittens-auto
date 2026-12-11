@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-11): night tuner `ka.py tune --t130` (73d9d1e, 27aadd3): sim `--sim-shim --jump 300` from `--fixture y300:1`, score = year of 130 kittens (-year stored, so gain = years saved), seeds 1-6, unseen 11-14, 10 keys. 0.5 h smoke: 26 variants, 0 deaths/crash, 58 s/game, base T(130) 631.7 (s1-3). Script unchanged.
 - dev (2026-12-11): `leaderTrait` default 'wise' (sim T(130) -20 y, 0 deaths; real runner waived by user); unreleased on dev, gate still needed before main.
 - docs (2026-12-11): BACKLOG 0/1/3 (P5 `planJobs`, opening book flags, `cultureGoalDT`) closed as tried, no gain, flags OFF; night tuner is now the top item; simulator Phase 4 skipped (user). No code change.
 - harness (2026-12-11): simulator Phase 1 `ka.py simdiff` (real vs `--sim` N=20, same save, 1 year, no script, seed means) + `kg.py --count-msgs`; report names unique (pid). y100/y300/y600: all resources/buildings/kittens <1%; no jump.js fix needed (0c0305e). Script unchanged.
