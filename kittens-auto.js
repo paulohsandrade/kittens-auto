@@ -72,7 +72,12 @@
     t130K: 4,                      // t130: score x 2^(-t130K * rel), rel = dT / t130ScaleYears, clipped to [-1, 1]
     t130ScaleYears: 10,
     t130EveryDays: 20,
-    t130MinKittens: 40,            // t130: active from this many kittens (it slows the opening: y50 29 vs 33 kittens)             // t130: recompute delta-T per goal at most every N game days
+    openingWoodFirst: false,       // BACKLOG 1 (A): in the opening, library/academy payback x openingSciPenalty
+    openingSciPenalty: 3,
+    constructionEarly: false,      // BACKLOG 1 (B): construction before animal; lumberMill/workshop payback x openingWoodBonus
+    openingWoodBonus: 0.5,
+    openingFoodCap: false,         // BACKLOG 1 (C): in the opening, field/aqueduct/pasture payback x4 once food covers kittens+2
+    t130MinKittens: 40,           // t130: active from this many kittens (it slows the opening: y50 29 vs 33 kittens)             // t130: recompute delta-T per goal at most every N game days
     // P2 milestone chain planner (ERA_PLAN §8; needs t130): a milestone's whole chain (prerequisite techs, buildings,
     // the goal) is valued by one delta-T, so steps that pay only together (Industrialization > Mechanization >
     // factory > Fascism) are researched in order. On by default (user 2026-12-11; T(130) -20 y avg on 0.10.4 defaults).
@@ -916,13 +921,27 @@
       const payback = h.payback * (1 + extra / (h.perKitten * HOUSING[name]));
       opts.push({ kind: 'housing', name, payback, why: `+${HOUSING[name]} kittens, ${Math.round(h.perKitten + extra / HOUSING[name])} worker-s per kitten${extra ? ' incl. storage' : ''}` });
     }
+    // Opening book (BACKLOG 1, flags default OFF): below t130MinKittens, tilt invest payback toward wood/housing.
+    const opening = kittenCount() < (Number(S.t130MinKittens) || 0);
+    let foodCovered = false;
+    if (opening && S.openingFoodCap && state.m && state.m.demand > 0) {
+      const m = state.m, kits = Math.max(m.kittens, maxKittens());
+      let p = 0;
+      for (let k = 0; k < 4; k++) p += prodAt(m, k);
+      foodCovered = p / 4 >= (kits + 2) * m.demand;
+    }
     for (const b of game.bld.buildingsData) {
       if (!b.unlocked || HOUSING[b.name] || upkeepTooHigh(b)) continue;
       const v = S.fullValue ? valueFull(b, wanted) : valueWS(b, wanted);
       if (!(v > 0)) continue;
       const bp = game.bld.getPrices(b.name);
       const cost = costWS(bp) + storageCost(bp);
-      const pb = cost / v;
+      let pb = cost / v;
+      if (opening) {
+        if (S.openingWoodFirst && (b.name === 'library' || b.name === 'academy')) pb *= Number(S.openingSciPenalty) || 3;
+        if (S.constructionEarly && (b.name === 'lumberMill' || b.name === 'workshop')) pb *= Number(S.openingWoodBonus) || 0.5;
+        if (foodCovered && (b.name === 'field' || b.name === 'aqueduct' || b.name === 'pasture')) pb *= 4;
+      }
       if (isFinite(pb) && pb <= S.paybackMaxSec) opts.push({ kind: 'invest', name: b.name, payback: pb, why: `pays back in ${fmtTime(pb)}` });
     }
     opts.sort((a, b) => a.payback - b.payback);
@@ -1951,7 +1970,12 @@
   }
 
   function techCandidate(skip) {
-    for (const name of S.techPath) {
+    let path = S.techPath;
+    if (S.constructionEarly && path.includes('construction') && path.indexOf('construction') > path.indexOf('animal')) {
+      path = path.filter((x) => x !== 'construction');
+      path.splice(path.indexOf('animal'), 0, 'construction');
+    }
+    for (const name of path) {
       const t = game.science.get(name);
       if (!t || t.researched || name === skip) continue;
       if (!t.unlocked) continue; // later techs in the path wait for their prerequisites
