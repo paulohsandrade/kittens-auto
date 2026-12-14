@@ -68,6 +68,15 @@
     planJobsCount: 3,
     planJobsBoost: 7,              // total boost shared by the plan's jobs (old: demandBoost 6 + sideBoost 1)
     planCapCut: 0.25,
+    // Learned priority weights (docs/plans/ml-pivot.md): score (and economy payback) x 2^-sum. 0 = neutral; +1 = twice
+    // as preferred. By candidate kind, by building, and by feature (eta, milestone chain, costs science / crafted).
+    pw: {
+      kind_housing: 0, kind_invest: 0, kind_tech: 0, kind_upgrade: 0, kind_policy: 0, kind_religion: 0, kind_craft: 0, kind_storage: 0,
+      hut: 0, logHouse: 0, mansion: 0, field: 0, pasture: 0, aqueduct: 0, library: 0,
+      academy: 0, observatory: 0, mine: 0, lumberMill: 0, workshop: 0, smelter: 0, calciner: 0,
+      factory: 0, temple: 0, tradepost: 0, amphitheatre: 0, barn: 0, warehouse: 0, harbor: 0,
+      feat_eta: 0, feat_chain: 0, feat_science: 0, feat_crafted: 0,
+    },
     valueMode: 't130',            // 'eta' (score = time to afford / weight) | 't130' (score scaled by delta time-to-130, ERA_PLAN P1)
     t130K: 4,                      // t130: score x 2^(-t130K * rel), rel = dT / t130ScaleYears, clipped to [-1, 1]
     t130ScaleYears: 10,
@@ -907,6 +916,20 @@
     }
     return { name, prices, payback: perKitten / gain, perKitten };
   }
+  // Priority weights (S.pw): multiplier of a candidate's score / payback. Exactly 1 when all weights are 0.
+  function pwMult(c) {
+    const w = (k) => Number(S.pw && S.pw[k]) || 0;
+    let s = w('kind_' + (c.why && c.why.includes('storage') ? 'storage' : c.kind)) + w(c.name);
+    if (c.prices) {
+      const eta = isFinite(c.eta) ? Math.max(-1, Math.min(1, Math.log2((c.eta + 5) / 600) / 4)) : 1;
+      s += w('feat_eta') * eta;
+      if (c.chainKey) s += w('feat_chain');
+      if (c.prices.some((p) => p.name === 'science')) s += w('feat_science');
+      if (c.prices.some((p) => CRAFTED.has(p.name))) s += w('feat_crafted');
+    }
+    return Math.pow(2, -s);
+  }
+
   function economyOptions() {
     const wanted = wantedResources();
     const opts = [];
@@ -948,7 +971,7 @@
       }
       if (isFinite(pb) && pb <= S.paybackMaxSec) opts.push({ kind: 'invest', name: b.name, payback: pb, why: `pays back in ${fmtTime(pb)}` });
     }
-    opts.sort((a, b) => a.payback - b.payback);
+    opts.sort((a, b) => a.payback * pwMult(a) - b.payback * pwMult(b));
     state.economy = opts.slice(0, 6);
     return opts;
   }
@@ -2133,6 +2156,7 @@
     for (const c of cands) if (c.tier <= 2) for (const p of c.prices) allNeeds[p.name] = Math.max(allNeeds[p.name] || 0, p.val);
     state.goalNeedsAll = allNeeds;
     if (t130On()) { try { T130.rescore(final); } catch (e) { log('t130 rescore failed: ' + e.message); } }
+    for (const c of final) if (c.tier === 2) c.score *= pwMult(c); // tier 1 (food, factory) is never re-ordered by weights
     final.sort((a, b) => (a.tier - b.tier) || (a.score - b.score));
     let best = final[0] || null;
     // If the chosen goal is far away, investing in its bottleneck may be faster overall.

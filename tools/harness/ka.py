@@ -410,6 +410,9 @@ def cmd_speed(a):
 
 
 def cmd_tune(a):
+    if a.t130:
+        import cmaes
+        return cmaes.main(a)
     import tune
     tune.main(a)
 
@@ -487,7 +490,8 @@ def main():
     t.add_argument('--mode', choices=['settings', 'path', 'both'], default='settings')
     t.add_argument('--seeds', type=int, nargs='+', default=None); t.add_argument('--unseen', type=int, nargs='+', default=None)
     t.add_argument('--stages', type=int, nargs='+', default=None); t.add_argument('--par', type=int, default=0)
-    t.add_argument('--t130', action='store_true', help='score = year of 130 kittens on the simulator from --fixture (seeds 1-6, unseen 11-14)')
+    t.add_argument('--t130', action='store_true', help='CMA-ES on the S.pw priority weights (cmaes.py): score = year of 130 on the simulator from --fixture (seeds 1-6, unseen 11-14)')
+    t.add_argument('--pop', type=int, default=0, help='--t130: CMA-ES variants per generation (default 12)')
     t.add_argument('--fixture', default='y300:1', help='--t130 start save')
     t.add_argument('--opening-share', type=float, default=0.25, help='max share of the run for the opening phase')
     t.add_argument('--noise', type=float, default=0, help='an opening pass must gain at least this at y50 (kittens+techs); 0 = measured seed noise, min 0.5')
