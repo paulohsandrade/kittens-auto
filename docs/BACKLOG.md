@@ -8,6 +8,7 @@ Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by e
 numbers in brackets (details in the archive).
 Source: strategic review 2026-12-11 (before the first reset; main 0.10.7 is safe: 0 deaths, gate PASS). Do in this order.
 1. **ML Phase 0: learned priority weights + CMA-ES** (`docs/plans/ml-pivot.md`, user 2026-12-14). ~30 weights in the planner, CMA-ES replaces random search in `ka.py tune --t130`, night runs only.
+   Built in 0.10.9 (weights + CMA-ES, smoke OK); remaining: night run(s), real-runner check, go/no-go.
    Done when: gain vs baseline noise is known (unseen seeds + real runner, 0 deaths) and the user decides go/no-go for Phase 1.
 On hold (the former queue, numbers 2-5):
 2. **Re-point the night tuner to T(130) + sim, run 1 night.** [Tool DONE 2026-12-11: `ka.py tune --t130`, smoke OK; remaining = the ~8 h night + real-runner confirmation.] `tune.py` scores kittens+techs at y50/200/400 on the slow real game (~45 variants/h, no `--sim`): wrong metric.
