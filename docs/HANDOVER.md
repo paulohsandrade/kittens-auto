@@ -2,12 +2,12 @@
 Updated: 2026-12-14
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 1 = Phase 0 of `docs/plans/ml-pivot.md` - ~30 learned priority weights in the planner + CMA-ES in the night tuner. Replaces the whole previous queue (user 2026-12-14).
+Goal: BACKLOG 1 - read the CMA-ES night run (`pw` weights) and decide go/no-go for ML Phase 1.
 Route: sonnet+quick
-Read first: `docs/plans/ml-pivot.md`; `tune` code in `tools/harness/`; grep the planner's goal choice in `kittens-auto.js`.
-Do: 1. Add the weights (neutral = same behaviour as today, prove it). 2. `pip install cma` (approved); tuner uses CMA-ES, saves every generation, resumes next night. 3. Measure baseline noise on unseen seeds. 4. Smoke run, then the night run (`--until 07:00`, night only, user needs the PC by day). 5. Morning: report gain vs noise; confirm winner on the real runner.
-Done when: user has gain vs noise (unseen seeds + real runner, 0 deaths) and decided go/no-go for Phase 1. Gate must PASS before any release to main.
-Do NOT: add neural RL; change defaults without approval; judge close calls (<=20 y) by sim alone.
+Read first: `tools/harness/out/tune-summary.txt`; `docs/plans/ml-pivot.md`; `tools/harness/cmaes.py` only if something failed.
+Do: 1. If there is no night result yet: the user starts it with a double-click on `tools\runner\night_t130.bat` (stops 07:00, reopening resumes; do not wait on it). 2. Report gain on unseen seeds vs noise. 3. If the gain beats noise: confirm the weights (`best.json`) on the real runner, 0 deaths.
+Done when: user has gain vs noise (unseen seeds + real runner, 0 deaths) and decided go/no-go.
+Do NOT: change `kittens-auto.js` or `kg.py` between nights (new fingerprint restarts the training); change default weights without approval; judge close calls (<=20 y) by sim alone.
 Ask me before: changing defaults, each night run.
 
 ## After that
@@ -16,6 +16,7 @@ Ask me before: changing defaults, each night run.
 - Parked, revisit only with a new idea: P5 jobs, opening book (flags off), culture storage (off), goldValue (off).
 
 ## Now
+- 2026-12-14: **main = 0.10.9** (gate PASS 33.25 / 62.0, 0 deaths). ML Phase 0 built: 33 `pw` weights (all 0 = old behaviour) + CMA-ES `tune --t130`; smoke only (+28.5 y on 2 unseen seeds, not conclusive). Night run NOT started (user starts it with `night_t130.bat`).
 - 2026-12-14: ML pivot planned (`docs/plans/ml-pivot.md`), nothing implemented. Docs-only; main is 0.10.8 with leaderTrait wise.
 - 2026-12-11: night tuner `--t130` built (73d9d1e, 27aadd3, dev): sim from y300:1, score = year of 130, seeds 1-6 / unseen 11-14, 10 keys. 0.5 h smoke: 26 variants, 0 deaths, base T(130) 631.7 (s1-3), best +12 y (noise). Night run NOT started.
 - 2026-12-11: `leaderTrait` default 'wise' (sim T(130) y300:1 641.7->616.2, y300:2 640.5->625.8; 0 deaths; real runner waived by user). Released in 0.10.8.
@@ -25,7 +26,7 @@ Ask me before: changing defaults, each night run.
 - 2026-12-11: Sim ranking test done, accepted as PASS by user (4/5 winners incl. censored bundle; planJobs pair 41 y off). Sim = screening; close calls (<=20 y) go to real runner. Hook `.claude/hooks/block_runner.py` blocks run.sh/wait.sh in main chat (only `quick` may run them).
 - 2026-12-11: Sim Phase 3 simcheck PASS (dev, 244720a): `ka.py simcheck` + `long --sim`; y300 sim vs real p5off kittens within 2%, k130 588 vs 584, 0 deaths, 76 s. Ranking test still open.
 - 2026-12-11: Sim Phase 2 done (dev, 251874e): `--sim --sim-shim --jump 300` ~10x real, 0 deaths, y400 100-103 vs 101, T(130) ~y590 vs 584; simdiff N=100 1-2% off wood/minerals/catpower accepted. Use `--sim-shim --jump 300` for screening.
-- **main = 0.10.8** (gate PASS 2026-12-11): `goldValue` OFF (0.10.7), P4 `fullValue` OFF (0.10.6, T(130) 587/589/587 vs 584). Simulator work is dev-only (harness, script unchanged).
+- 0.10.8: (gate PASS 2026-12-11): `goldValue` OFF (0.10.7), P4 `fullValue` OFF (0.10.6, T(130) 587/589/587 vs 584). Simulator work is dev-only (harness, script unchanged).
 - 0.10.5: `chainPlanner` ON. `planJobs` (P5) and `cultureGoalDT` built OFF (T(130) +21/+24 y worse). Current defaults from y300: T(130) 584 avg, y400 101.0, idle% 14.4.
 - 0.10.4: `firstFactory`+`storageBoosters`+`ffSaveHuts` ON by default (user 2026-12-11).
 - Setup: `python tools/harness/ka.py status`; simulations via `bash tools/runner/run.sh NAME "..."` (user starts `tools\runner\start_runner.bat`); game source `D:\claude-projects\nuclear-unicorn\kittensgame`. Tools: `docs/TOOLS.md`.

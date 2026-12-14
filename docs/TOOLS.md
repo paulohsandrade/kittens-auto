@@ -13,4 +13,5 @@
 - **PC Runner:** `bash tools/runner/run.sh NAME "python tools/harness/ka.py ..." [max_s] [lines]` (waits ≤170 s; `max_s 0` = queue only). Use `bash tools/runner/wait.sh N1 N2 ... [--max S]` to wait on queued jobs. Max 2 concurrent jobs; `"RUNNER CLOSED"` = ask user to start `tools\runner\start_runner.bat`.
 - **Runner Window Options:** Always pass `--desc "plain words"` and `--base EARLIERJOB` (when comparing). Before queueing 2+ jobs, run `bash tools/runner/batch.sh "what and why" N1 N2 ...`.
 - **Night Tuner:** `ka.py tune --hours N | --until HH:MM [--mode settings|path|both] [--summary]`. Resumable in `saves/local/tune/<fingerprint>/` (`summary.txt`, `best.json`). Stops cleanly at end time or when runner closes (~45 variants/h).
+- **T(130) tuner:** `ka.py tune --t130` = CMA-ES on the `pw` weights, state in `saves/local/tune/cma-<fp>-p<pop>s<seeds>/`, result in `out/tune-summary.txt`. User starts it by double-click: `tools/runner/night_t130.bat` (no runner, until 07:00).
 - **Typical Runtimes:** `gate` ≈ 87 s; 2 seeds × 400k ticks from save ≈ 110 s; `long` (4×100 y) ≈ 450 s.

@@ -13,6 +13,9 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - Runner jobs/saves named below: tooling-speed (read: bash tools/runner/wait.sh tooling-speed), long-s1, long-s2; full output in tools/harness/out/.
 - Entry order is mixed (older sections newest first, later ones appended at the bottom): the newest is "Wall after Industrialization" (2026-12-05), last in file.
 
+## 2026-12-14 CMA-ES smoke (0.10.8 + pw)
+`tune --t130 --pop 4 --seeds 1 2 3 --unseen 11 12`: 10 gens, 129 games, 0 deaths; base 631.7 (sd 11.2); unseen +28.5 y (+-11.5, 2 seeds): not conclusive.
+
 ## 2026-12-11 Sim day batching (dev 2c777a4, script 0.10.6)
 `kg.py --sim --ticks 200000 --log 0` (simday20) and `--jump 100` (simday100), y0→y50, script on. N=20: 22,507 ticks/s (was 9.5k; real 4.8k = 4.7x), 33 kittens (real 32), 0 deaths, 43 observes. N=100: 57,274 ticks/s (~12x), 34 kittens, 0 deaths. Conclusion: §8 done-when met; next Phase 1 simdiff.
 
@@ -23,37 +26,6 @@ Community tier list (user upload): hut upgrades S, Geodesy S, Coal Furnace/Deep 
 upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the list is late game.)
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
-
-## 2026-12-03 Mid-game research stall (from long-s1 y300 save, 100 years, seeds 1/2)
-Diagnosis at y300: science 73k/73k (full), culture full, 42 scholars; Archeology waited on compendiums (58/65).
-1) Job boost counted a crafted price in full (65 compendiums → 585k science "missing") → scholars, not furs/culture.
-2) techPath ended at Archeology → no research target after it. 3) Physics reserved its own 50k science, so spare
-science never became its compendiums. Results (y400 kittens/techs; before 78–79/20):
-fix 1 only 78/20 (Archeology at ~y310) · +path 81/21, 80/22 · +craft toward tech goals 80/22, 81/22.
-Early-game guard (fresh y50, 4–8 seeds): craft-toward for building goals cost ~2 kittens (half of full wood → beams)
-→ tech goals only; missing-units fix for beams/slabs cost 0.5 → research items only. Gate PASS 33.0 / 62.
-Now blocked by Electricity (75k science > 72.6k cap); storage resolver picks temples (libraries blocked by the wood
-cap: 95k > 90k; academies cost 71k science).
-
- (PC, seeds 1/2, 4×100 years)
-y100 54/50 (0.9.0: 48/47), y200 70/69 (68/69), y300 74/74 (68/73), y400 78/79 (73/77). Faster start carries to y100,
-then the same wall: from y200 log houses stay at 43, huts 15, techs only 19→20, policies 6→7, mansions 5–6 by y400.
-Targets at the wall: observatory "X needs more science storage" (Titanium Barns, Geology, Geodesy), Archeology,
-mansions (19–29k worker-s per kitten). Ships: seed1 3, seed2 13. Happiness 1.2–1.4 (fine).
-Trade check: trade() already trades Lizards (minerals → wood) with spendable gold whenever wood is wanted.
-
- (0.9.1, PC, fresh, 200k ticks, 4 seeds)
-Base 29.5. Only housingWeight mattered: 2 → 28.5, 8 → 33.0, 12 → 33.2, 20 → 31.8; 8 + foodShareMax 0.4 → 32.5.
-Flat/worse (28.2–30.0, noise ±1): bootstrapFieldPayback 60/240, paybackMaxSec 7200/28800, usefulFloor 0.2/0.7,
-foodShareMax 0.4/0.6, investAfterSec 300/2400, researchShare 0.2. Chose 8 (plateau 8–12). Gate PASS 33.0, late 62 (=).
-
- (fresh)
-Cause 1: housing payback charged every new kitten a full farmer, even with catnip at its cap → libraries/academies
-beat huts. Fix `feedFromSurplus`: year-average catnip surplus feeds new kittens for free.
-Cause 2: no miners until y22 → log houses (250 minerals) had infinite cost and were never chosen; hut #7 (1220 wood)
-was. Fix `potentialSources`: price log houses as if miners worked, plus the first mine; executor then builds the mine.
-Cloud seed 1, y50: old 27, surplus only 28, both 30. Kittens y15: 14 → 16.
-PC gate: PASS — fresh y50 avg 29.5 (baseline 27.5) [30,29,31,28]; late +50y 62.0 (=); 0 deaths.
 
 ## 2026-12-04 Tooling (speed): what was tried, harness only (kittens-auto.js unchanged)
 - PC runner was closed during the whole task → no PC numbers yet. `ka.py speed` is queued as job `tooling-speed`
@@ -105,18 +77,6 @@ PC gate: PASS — fresh y50 avg 29.5 (baseline 27.5) [30,29,31,28]; late +50y 62
   Chosen default 40k + 0.06 (Industrialization on both seeds by y450; Electricity both by y400).
 - Long check y300 +1M ticks (y550): 40k+0.06 90.5 kittens / 26.5 techs, Ind [1,1]; old-like (2400, no share, no craft
   storage) 86 / 24, no Ind. Gate (40k+0.06): PASS, fresh 33.0, late 61.0 [61,61] (base 62, tol 1.5), 0 deaths.
-
-## Night tuner short tests (2026-12-04, dev 0.9.4 code, `ka.py tune --hours 0.2`, seeds 1 2 3, 11 games at once)
-- Run 1 (sweep in SPACE order): 43 games / 0.18 h; current y50 34.0 kittens 15 techs, y200 69.0 / 19.3. housingWeight
-  16 passed y50 (48.0 vs 49.0) but was cut at y200 (86.7 vs 88.3); policyWeight 1.5 y50 +1.0 (seeds +2 0 +1); x0.5/x2
-  of techWeight, upgradeWeight, demandBoost, sideBoost: -1.3..-4.3 at y50 (cut). Seconds per game: y50 ~100, y200 ~390.
-- Run 2 (opening first + 25% opening time cap, after the user's input): 40 games / 0.19 h, opening ended by the time
-  cap after 6 variants; bootstrapFieldPayback 240 cut at y200 (-1.7), paybackMaxSec 28800 -3.7 at y50.
-  Seed noise of a y50 difference (3 seeds) measured ~1.3 (kittens+techs) on these few pairs. y50 95 s, y200 367 s.
-- Expected night (22:45 -> 08:00 = ~9 h): ~26 s of pool time per y50 variant, ~100 s per y200 stage, ~165 s per
-  y400 stage (est.); with ~30% passing y50 -> ~45 variants/h -> ~400 per night (~120 reach y200, ~50 y400).
-  Opening phase: ~60-80 variants/h (one full pass over 21 opening settings = ~40 variants ~ 35-40 min).
-  Logic also checked offline with a fake game (passes, center carry-over, cap, rechecks, resume).- 2026-12-05 night tuner run 1 (397 variants, PC restart ~05:18): no clear winner; top minStaySec=100. Check y300->y400 5 seeds: base 77.6 k / 24.6 t, Ind 3/5; minStaySec=100 77.4 k / 25.0 t, Ind 5/5, 0 deaths -> new default on dev (gate PASS 2026-12-05: fresh 33.5, late 61.0).
 
 ## Wall after Industrialization: non-job resources priced too cheap (2026-12-05, long-s1 y300 -> y550, seeds 1 2 3)
 - Found (probes goals/techpath/scistore/upg/ti on long-s2 y450/y500): next tech Mechanization needs 115k science vs
