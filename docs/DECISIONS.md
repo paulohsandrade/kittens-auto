@@ -174,3 +174,6 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-11 Simulator Phase 4 (speed) skipped by user; sim stays Phases 0-3, used for screening only.
 - 2026-12-11 (user): Festivals are too costly for the first reset: parked under BACKLOG "Later", revisit much later. Strategic-review steps 1-7 are the BACKLOG priority list.
 - 2026-12-11 (user): `leaderTrait` default 'wise' (names a leader after Civil Service). Real-runner confirmation waived (user's own leadership expertise). Gate must still PASS before any release to main.
+
+## ML pivot (user decision 2026-12-14)
+- 2026-12-14 (user): Phase 0 of `docs/plans/ml-pivot.md` replaces the whole backlog queue. `cma` library approved; PC may run 1-3 nights (user needs it by day). The 30 y success bar is NOT fixed: measure noise first, user judges gain vs noise.
