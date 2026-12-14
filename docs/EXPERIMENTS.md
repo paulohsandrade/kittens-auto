@@ -319,3 +319,6 @@ Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoo
 ## leaderTrait 6-seed sim (2026-12-11, sim only, dev after 5fc7a14)
 - T(130) from y300 saves: y300:1 off 641.7 / wise 616.2 / merchant 621.2 / metallurgist 623.3 / scientist 662.3. y300:2 off 640.5 / wise 625.8 / merchant 631.5.
 - Deaths 0 in all variants. Leader election not directly verified; indirect evidence only (results differ from off; scientist seeds 2,4,6 identical to off = no such kitten). Real runner skipped by user; default set to wise (DECISIONS 2026-12-11).
+
+## 2026-12-11 tuner --t130 smoke (0.5 h, seeds 1-3, par 3)
+26 variants, 0 deaths, 0 crash, 58 s/game. Base T(130) 631.7 (629/622/644); unseen 11-14 base 662/650/623/652. Best so far t130K=6.4, t130MinKittens=50, t130ScaleYears=12.5: +12 y on s1-3 (noise, below the 15 y bar). Only a smoke test; the 8 h night is not run.
