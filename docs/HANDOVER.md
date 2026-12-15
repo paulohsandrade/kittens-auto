@@ -1,14 +1,14 @@
 # Handover — Kittens Auto (read after CLAUDE.md)
-Updated: 2026-12-14
+Updated: 2026-12-15
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 1 - read the CMA-ES night run (`pw` weights) and decide go/no-go for ML Phase 1.
+Goal: BACKLOG 1 - confirm the night-1 weights (0.10.10) on the real runner and decide go/no-go for ML Phase 1.
 Route: sonnet+quick
-Read first: `tools/harness/out/tune-summary.txt`; `docs/plans/ml-pivot.md`; `tools/harness/cmaes.py` only if something failed.
-Do: 1. If there is no night result yet: the user starts it with a double-click on `tools\runner\night_t130.bat` (stops 07:00, reopening resumes; do not wait on it). 2. Report gain on unseen seeds vs noise. 3. If the gain beats noise: confirm the weights (`best.json`) on the real runner, 0 deaths.
-Done when: user has gain vs noise (unseen seeds + real runner, 0 deaths) and decided go/no-go.
-Do NOT: change `kittens-auto.js` or `kg.py` between nights (new fingerprint restarts the training); change default weights without approval; judge close calls (<=20 y) by sim alone.
-Ask me before: changing defaults, each night run.
+Read first: `tools/harness/out/tune-summary.txt`; `docs/plans/ml-pivot.md`; `ka.py long` usage (grep TOOLS.md).
+Do: 1. Via `quick`: real-runner `long` T(130) for 0.10.10 vs 0.10.9 (all `pw` = 0), same seeds, 0 deaths. 2. Compare with sim -32.8 y (+-10.7). 3. If it holds: user decides Phase 1 (richer features) and/or night 2 (double-click `tools\runner\night_t130.bat`; the changed script fingerprint restarts training from the new defaults).
+Done when: real-runner gain vs 0.10.9 known, 0 deaths, user decided go/no-go.
+Do NOT: judge by sim alone (close calls <=20 y); edit `kittens-auto.js`/`kg.py` while a night run is going.
+Ask me before: each night run, changing defaults.
 
 ## After that
 - Gain: Phase 1 (richer features). No gain: plateau diagnosis y100-300. Old BACKLOG queue is on hold.
@@ -16,6 +16,7 @@ Ask me before: changing defaults, each night run.
 - Parked, revisit only with a new idea: P5 jobs, opening book (flags off), culture storage (off), goldValue (off).
 
 ## Now
+- 2026-12-15: **0.10.10** (dev -> main via /finish PR): default `pw` = CMA-ES night 1 (88 gens, 3182 games): unseen T(130) 646.8 -> -32.8 y (+-10.7), 0 deaths, still rising. Gate PASS 32.5 / 62.5 (baselines.json updated by hand). Real-runner T(130) not yet checked.
 - 2026-12-14: **main = 0.10.9** (gate PASS 33.25 / 62.0, 0 deaths). ML Phase 0 built: 33 `pw` weights (all 0 = old behaviour) + CMA-ES `tune --t130`; smoke only (+28.5 y on 2 unseen seeds, not conclusive). Night run NOT started (user starts it with `night_t130.bat`).
 - 2026-12-14: ML pivot planned (`docs/plans/ml-pivot.md`), nothing implemented. Docs-only; main is 0.10.8 with leaderTrait wise.
 - 2026-12-11: night tuner `--t130` built (73d9d1e, 27aadd3, dev): sim from y300:1, score = year of 130, seeds 1-6 / unseen 11-14, 10 keys. 0.5 h smoke: 26 variants, 0 deaths, base T(130) 631.7 (s1-3), best +12 y (noise). Night run NOT started.

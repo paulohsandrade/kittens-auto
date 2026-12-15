@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- 0.10.10 (2026-12-15): default `pw` weights = CMA-ES night result (88 gens, 3182 games): unseen T(130) -32.8 y (+-10.7), 0 deaths. Gate PASS (fresh 32.5, late 62.5, 0 deaths). Real-runner T(130) check still open.
 - 0.10.9 (2026-12-14): ML Phase 0 built: `pw` priority weights (all 0 = same behaviour, sim identical to 0.10.8) + CMA-ES in `ka.py tune --t130` (`tools/harness/cmaes.py`, `tools/runner/night_t130.bat`). Night run not done. Gate PASS.
 - docs (2026-12-14): ML review; plan `docs/plans/ml-pivot.md` (CMA-ES learned priority weights) is the new top item, old queue on hold. No code change.
 - harness (2026-12-11): night tuner `ka.py tune --t130` (73d9d1e, 27aadd3): sim `--sim-shim --jump 300` from `--fixture y300:1`, score = year of 130 kittens (-year stored, so gain = years saved), seeds 1-6, unseen 11-14, 10 keys. 0.5 h smoke: 26 variants, 0 deaths/crash, 58 s/game, base T(130) 631.7 (s1-3). Script unchanged.

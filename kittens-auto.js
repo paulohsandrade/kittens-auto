@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.10.9';
+  const VERSION = '0.10.10';
   if (window.__kgAutoLoaded) { console.warn('[KG Auto] already loaded, skipping'); return; }
   window.__kgAutoLoaded = VERSION;
 
@@ -71,11 +71,11 @@
     // Learned priority weights (docs/plans/ml-pivot.md): score (and economy payback) x 2^-sum. 0 = neutral; +1 = twice
     // as preferred. By candidate kind, by building, and by feature (eta, milestone chain, costs science / crafted).
     pw: {
-      kind_housing: 0, kind_invest: 0, kind_tech: 0, kind_upgrade: 0, kind_policy: 0, kind_religion: 0, kind_craft: 0, kind_storage: 0,
-      hut: 0, logHouse: 0, mansion: 0, field: 0, pasture: 0, aqueduct: 0, library: 0,
-      academy: 0, observatory: 0, mine: 0, lumberMill: 0, workshop: 0, smelter: 0, calciner: 0,
-      factory: 0, temple: 0, tradepost: 0, amphitheatre: 0, barn: 0, warehouse: 0, harbor: 0,
-      feat_eta: 0, feat_chain: 0, feat_science: 0, feat_crafted: 0,
+      kind_housing: -0.154, kind_invest: -0.66, kind_tech: 2.3, kind_upgrade: -0.399, kind_policy: 1.471, kind_religion: 0.105, kind_craft: -1.091, kind_storage: 1.481,
+      hut: 0.397, logHouse: 2.729, mansion: -1.257, field: -0.696, pasture: 2.686, aqueduct: 1.213, library: 1.201, academy: 0.184,
+      observatory: -2.35, mine: 2.534, lumberMill: 2.311, workshop: 0.24, smelter: -2.289, calciner: 0.667, factory: -1.946, temple: -2.846,
+      tradepost: -1.622, amphitheatre: 1.955, barn: -1.228, warehouse: 2.501, harbor: -1.582, feat_eta: -2.025, feat_chain: -0.688, feat_science: -0.159,
+      feat_crafted: 0.735,
     },
     valueMode: 't130',            // 'eta' (score = time to afford / weight) | 't130' (score scaled by delta time-to-130, ERA_PLAN P1)
     t130K: 4,                      // t130: score x 2^(-t130K * rel), rel = dT / t130ScaleYears, clipped to [-1, 1]
