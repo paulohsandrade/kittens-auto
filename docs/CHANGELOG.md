@@ -277,3 +277,6 @@ Sim from zero (0.10.7, 6 seeds): T(130) 630.2 avg, 0 deaths, kittens y100 47 / y
 
 ## 2026-12-11 release 0.10.8 (leaderTrait default wise)
 VERSION 0.10.8: leaderTrait default `wise` (sim -20 y, user decision 2026-12-11); gate run for release to main.
+
+## 2026-12-17 docs
+- Native simulator plan written (`docs/plans/native-sim.md`, P0-P8 + Rust/WASM stage); BACKLOG 2 active first. Docs only, main still 0.10.10.

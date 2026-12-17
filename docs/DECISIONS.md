@@ -178,3 +178,6 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 ## ML pivot (user decision 2026-12-14)
 - 2026-12-14 (user): Phase 0 of `docs/plans/ml-pivot.md` replaces the whole backlog queue. `cma` library approved; PC may run 1-3 nights (user needs it by day). The 30 y success bar is NOT fixed: measure noise first, user judges gain vs noise.
 - 2026-12-17: ML Phase 1 (richer features) NOT started: real-runner gain of weights tuning is only -14.6 y (2.5%), night 2 gave none. Keep 0.10.10 weights; next = plateau diagnosis y100-300 (structural ideas).
+
+## 2026-12-17 native simulator
+- User: build a fast native simulator (>=100x, no loss vs gate) and use it for decision search. Route: standalone Node engine running the real script unchanged; Rust/WASM stage later (`docs/plans/native-sim.md` §8, after P7; ask before installing Rust). '100x' = runs per hour on all cores; sim-only 'wake' switch in the script allowed (off by default); night runs may use all 12 threads. Still open: ~12-14 chats budget + kill rules (§6) not yet explicitly accepted.

@@ -9,8 +9,9 @@ numbers in brackets (details in the archive).
 Source: strategic review 2026-12-11 (before the first reset; main 0.10.7 is safe: 0 deaths, gate PASS). Do in this order.
 1. **Plateau diagnosis y100-300** (measurement, no flag; replaces the closed ML item, user 2026-12-17). `probe t130` on from-zero saves of the current version (fixtures y150/y250 or long-run saves) at y150 and y250: which actions have the largest delta-T.
    Done when: a ranked list of the biggest slack in y100-300 is in EXPERIMENTS. Only then decide on new ideas (structural, not weights).
+2. **ACTIVE FIRST (user 2026-12-17): Native fast simulator + decision search** (Node engine, Rust/WASM later §8; wake switch + all-core runs approved; next = P0): plan `docs/plans/native-sim.md` (5 owner questions in §7).
 On hold (the former queue; numbers are historic):
-2. **Re-point the night tuner to T(130) + sim, run 1 night.** [Tool DONE 2026-12-11: `ka.py tune --t130`, smoke OK; remaining = the ~8 h night + real-runner confirmation.] `tune.py` scores kittens+techs at y50/200/400 on the slow real game (~45 variants/h, no `--sim`): wrong metric.
+2b. **Re-point the night tuner to T(130) + sim, run 1 night.** [Tool DONE 2026-12-11: `ka.py tune --t130`, smoke OK; remaining = the ~8 h night + real-runner confirmation.] `tune.py` scores kittens+techs at y50/200/400 on the slow real game (~45 variants/h, no `--sim`): wrong metric.
    Change: add `--sim --sim-shim --jump 300`; score = mean year of 130 kittens (not reached by y750 counts 750; any death disqualifies); start from the current-version y300 save (`--fixture y300:1`).
    Search ~10 keys: t130K, t130ScaleYears, t130MinKittens, chainSlackYears, storageMaxSec, storageOtherShare, housingWeight, paybackMaxSec, luxuryHunterMaxShare,
    nonJobShare (leaderTrait done: default wise); drop legacy maxShips. 6 seeds (1-6); top 3 re-run on unused seeds 11-14, then confirmed on the real runner.
