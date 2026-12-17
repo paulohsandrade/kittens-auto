@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-17): `ka.py --set pw.x=v` now nests dotted keys (before, the script ignored them on the real runner). ML Phase 0 closed: real-runner T(130) 0.10.9 585.3 -> 0.10.10 570.7 (-14.6 y, 0 deaths); night-2 weights 571.3 (no gain, not applied). Script unchanged (main 0.10.10).
 - 0.10.10 (2026-12-15): default `pw` weights = CMA-ES night result (88 gens, 3182 games): unseen T(130) -32.8 y (+-10.7), 0 deaths. Gate PASS (fresh 32.5, late 62.5, 0 deaths). Real-runner T(130) check still open.
 - 0.10.9 (2026-12-14): ML Phase 0 built: `pw` priority weights (all 0 = same behaviour, sim identical to 0.10.8) + CMA-ES in `ka.py tune --t130` (`tools/harness/cmaes.py`, `tools/runner/night_t130.bat`). Night run not done. Gate PASS.
 - docs (2026-12-14): ML review; plan `docs/plans/ml-pivot.md` (CMA-ES learned priority weights) is the new top item, old queue on hold. No code change.
@@ -276,3 +277,6 @@ Sim from zero (0.10.7, 6 seeds): T(130) 630.2 avg, 0 deaths, kittens y100 47 / y
 
 ## 2026-12-11 release 0.10.8 (leaderTrait default wise)
 VERSION 0.10.8: leaderTrait default `wise` (sim -20 y, user decision 2026-12-11); gate run for release to main.
+
+## 2026-12-17 docs
+- Native simulator plan written (`docs/plans/native-sim.md`, P0-P8 + Rust/WASM stage); BACKLOG 2 active first. Docs only, main still 0.10.10.

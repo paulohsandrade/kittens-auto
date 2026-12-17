@@ -46,7 +46,7 @@ New file `tools/harness/sim/jump.js` (injected like scenarios) defines `window._
 | 2 Event jumps | variable N (§3 step 2), EMA/meter shim (sim-only flag), script on | fresh y0→y600 runs; deaths 0; speed ≥10x | 2 |
 | 3 Validation + tooling | `ka.py simcheck` (§5), `bench/long --sim` via runner | §5 thresholds pass, report in EXPERIMENTS | 1-2 |
 | 4 Optional speed | target-ETA hint, profile `cycle()` cost in sim | ≥30x on y300→y600 | 1-2 |
-Total 6-9 sessions (Sonnet; planner only if Phase 1 shows a gap nobody understands).
+
 
 ## 5. Validation (per game phase)
 References already on disk: `tools/harness/out/long-*.txt` (per-50y lines: kittens, techs, huts, logH,
