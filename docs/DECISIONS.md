@@ -177,3 +177,4 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 
 ## ML pivot (user decision 2026-12-14)
 - 2026-12-14 (user): Phase 0 of `docs/plans/ml-pivot.md` replaces the whole backlog queue. `cma` library approved; PC may run 1-3 nights (user needs it by day). The 30 y success bar is NOT fixed: measure noise first, user judges gain vs noise.
+- 2026-12-17: ML Phase 1 (richer features) NOT started: real-runner gain of weights tuning is only -14.6 y (2.5%), night 2 gave none. Keep 0.10.10 weights; next = plateau diagnosis y100-300 (structural ideas).

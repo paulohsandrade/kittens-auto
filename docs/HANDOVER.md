@@ -1,21 +1,22 @@
 # Handover — Kittens Auto (read after CLAUDE.md)
-Updated: 2026-12-15
+Updated: 2026-12-17
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 1 - confirm the night-1 weights (0.10.10) on the real runner and decide go/no-go for ML Phase 1.
+Goal: BACKLOG 1 - plateau diagnosis y100-300: find the biggest slack (structural, not weights).
 Route: sonnet+quick
-Read first: `tools/harness/out/tune-summary.txt`; `docs/plans/ml-pivot.md`; `ka.py long` usage (grep TOOLS.md).
-Do: 1. Via `quick`: real-runner `long` T(130) for 0.10.10 vs 0.10.9 (all `pw` = 0), same seeds, 0 deaths. 2. Compare with sim -32.8 y (+-10.7). 3. If it holds: user decides Phase 1 (richer features) and/or night 2 (double-click `tools\runner\night_t130.bat`; the changed script fingerprint restarts training from the new defaults).
-Done when: real-runner gain vs 0.10.9 known, 0 deaths, user decided go/no-go.
-Do NOT: judge by sim alone (close calls <=20 y); edit `kittens-auto.js`/`kg.py` while a night run is going.
-Ask me before: each night run, changing defaults.
+Read first: grep `probe` and `t130` in `docs/TOOLS.md` and EXPERIMENTS ("t130 probe"); `docs/plans/ml-pivot.md` only for context.
+Do: 1. Via `quick` on the runner: `ka.py probe t130 --fixture y150:1` and `y250:1` (build fixtures with `ka.py fixture 150 250` if missing). 2. Rank actions by delta-T. 3. Write the ranked list in EXPERIMENTS and propose 1-2 structural ideas.
+Done when: ranked slack list is in EXPERIMENTS; user picks an idea.
+Do NOT: judge by sim alone (it overstates ~2x; close calls <=20 y go to the real runner); edit `kittens-auto.js` during a runner job.
+Ask me before: changing defaults, any release to main.
 
 ## After that
-- Gain: Phase 1 (richer features). No gain: plateau diagnosis y100-300. Old BACKLOG queue is on hold.
+- Phase 1 ML stopped (user 2026-12-17). Revisit only with a structural idea from the diagnosis.
 - Simulator Phase 4 skipped (user 2026-12-11); sim stays as is (Phases 0-3).
 - Parked, revisit only with a new idea: P5 jobs, opening book (flags off), culture storage (off), goldValue (off).
 
 ## Now
+- 2026-12-17: ML Phase 0 closed. Real-runner T(130) (y300:1, seeds 1-3, 0 deaths): 0.10.9 585.3, 0.10.10 570.7 (-14.6 y), night-2 weights 571.3 (not applied). `ka.py --set pw.x` fixed (dev, uncommitted code = harness only). Main = 0.10.10.
 - 2026-12-15: **0.10.10** (dev -> main via /finish PR): default `pw` = CMA-ES night 1 (88 gens, 3182 games): unseen T(130) 646.8 -> -32.8 y (+-10.7), 0 deaths, still rising. Gate PASS 32.5 / 62.5 (baselines.json updated by hand). Real-runner T(130) not yet checked.
 - 2026-12-14: **main = 0.10.9** (gate PASS 33.25 / 62.0, 0 deaths). ML Phase 0 built: 33 `pw` weights (all 0 = old behaviour) + CMA-ES `tune --t130`; smoke only (+28.5 y on 2 unseen seeds, not conclusive). Night run NOT started (user starts it with `night_t130.bat`).
 - 2026-12-14: ML pivot planned (`docs/plans/ml-pivot.md`), nothing implemented. Docs-only; main is 0.10.8 with leaderTrait wise.
@@ -36,7 +37,7 @@ Ask me before: each night run, changing defaults.
 - Script log keeps only 80 lines: use spending ledger (`kgAuto.state.spent`) or probes instead.
 - Fallback cloud workspace (PC off): shallow single-branch clone; fetch other branches with explicit refspec.
 - `wait.sh` gives up after 170 s by default: use `--max 590` for long runs.
-- `ka.py --set` needs k=v (bare name silently does nothing).
+- `ka.py --set` needs k=v (bare name silently does nothing); dotted keys (`pw.x=1`) are nested since 2026-12-17.
 - Packaged `kittens-*` skills may describe the old method: `docs/PLAYBOOKS.md` is current.
 
 ## Open questions

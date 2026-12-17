@@ -3,6 +3,9 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-17 ML Phase 0 real-runner check (0.10.10)
+`long --fixture y300:1 --seeds 1 2 3 --segments 6 --set pw.*` (runner, 0 deaths): 0.10.9 (pw=0) k130 583/592/581 = 585.3; 0.10.10 defaults 557/574/581 = 570.7 (-14.6 y; sim said -32.8); night-2 weights (CMA-ES 106 gens, sim unseen +17.2 y) 571/564/579 = 571.3 (no gain). First attempt invalid: dotted `--set` keys were ignored (fixed). Conclusion: weights tuning gives ~2.5%; sim overstates ~2x; Phase 1 stopped.
+
 ## Summary
 - Released 0.9.5 (ac7d452). Gate baselines (tools/harness/baselines.json): fresh y50 33.25, late +50y 61.5 (from 42), 0 deaths.
 - Latest long run (long-s1 y300, 3 seeds, nonJobShare 0.2 no furs), kittens/techs: y400 81.0/25.0, y450 88.0/25.3, y550 98.3/28.7 (base y550 89.7/27.3).

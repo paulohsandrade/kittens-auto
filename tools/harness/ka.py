@@ -78,7 +78,15 @@ def parse_variant(text):
 
 
 def parse_set(text):
-    return parse_variant('x:' + text)[1] if text else {}
+    flat = parse_variant('x:' + text)[1] if text else {}
+    out = {}
+    for k, v in flat.items():  # 'pw.factory=2' -> {'pw': {'factory': 2}} (the script ignores dotted keys)
+        d = out
+        *head, last = k.split('.')
+        for p in head:
+            d = d.setdefault(p, {})
+        d[last] = v
+    return out
 
 
 # ---------- fixtures (checkpoint saves with a fingerprint) ----------
