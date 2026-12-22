@@ -50,6 +50,12 @@ Rule: a layer must pass before the next one starts. Old jump sim stays until L6 
 | P8 | Speed: sim-only "wake" switch (script runs only when something it watches changes) | measured speed table in EXPERIMENTS |
 Total ~12-14 chats before first search result.
 
+**P2 result (2026-12-22): L1 PASS without hand ports.** Node runs the real game core (`tools/core/loadgame.js`), so prices,
+effects, caps, perTick and converters are the game's own code; this replaces §1 "logic hand-ported" and the Proxy facade
+(`facade.js`, unused). `ka.py coretest L1`. P3 builds the event-driven integrator on top of the real core; port a function
+only if profiling shows it is a wall (then L1 covers it). Trap: after `load()`/`resetState()` on a used game, clear every
+`BuildingMeta._metaCache` or staged buildings show base price.
+
 ## 4. Speed, honestly (reference = 71k ticks/s; a y0-y600 run = 2.4M ticks, today ~34 s)
 - P3 core alone: 50-300x (no script). P6 with script every 20 ticks: ~1-3x (script-bound, 120k cycles/run).
 - P7 script once per event (like today's jump 300): ~5-15x per process. P8 wake switch: ~20-50x per process.
@@ -77,12 +83,8 @@ with a confidence interval, ties inside noise treated as equal.
 5. Game update changes rules -> rerun `coregen` + L0-L1 (pinned commit; minutes, not chats).
 6. Effort overrun: >18 chats before P7 passes -> owner decides continue/stop.
 
-## 7. Questions for the owner (ALL 5 answered YES 2026-12-22, see DECISIONS)
-1. OK that "native" = standalone Node engine (no browser), not C? C only if P0 shows the game core is the bottleneck.
-2. Count "100x" as runs per hour on your PC (all cores, nights) rather than one run alone?
-3. OK to add a sim-only "wake" switch in `kittens-auto.js`, off by default (open since 2026-12-11)?
-4. Accept ~12-14 chats before the first search result, and the kill rules in §6?
-5. May night runs use all 12 threads (PC unusable meanwhile)?
+## 7. Owner questions (answered)
+All YES on 2026-12-22 (DECISIONS): Node engine, 100x = overnight throughput, wake switch off by default, 12-thread nights, ~12-14 chats + kill rules §6. Text: `docs/archive/native-sim-questions.md`.
 
 ## 8. Long-term: Rust / WASM stage (owner asked 2026-12-17; start only after P7 passes)
 Why later: the live script must stay JS in Tampermonkey; a Rust copy of its logic drifts unless it IS the source. The Node engine's L0-L6 tests become the oracle for a Rust core.

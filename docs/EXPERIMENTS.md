@@ -288,3 +288,6 @@ Jobs t130_y150, t130_y250 (outs `tools/harness/out/probe-t130-1222-160452-24740.
 - y150: baseline T(130) 6074 y (65 kittens, bind wood, mansion locked). Biggest delta-T (y saved if done now): architecture tech 4690 (acoustics 4677, drama 4670 follow via architecture), concreteHuts chain 3458, fascism chain 1792, titaniumSaw 712, titaniumAxe 685, steelSaw 506, lumberMill 106, mine 35.
 - y250: baseline 424.7 y (80 kittens, 101 ships, bind minerals). Biggest: fascism chain 54.5, concreteHuts 47.4, ships +150 46.1, zebraRelationsAppeasement 26.4, ships +10 10.3, quarry 7.2, titaniumSaw 3.9. Ships +50 is -662.6 (harmful).
 - Read: slack is huge at y150 (research/hut chain not taken), small at y250. Structural idea candidates: earlier architecture + concreteHuts + fascism chain; ship count tuning (+50 hurts, +150 helps: non-monotone).
+
+## 2026-12-22 native-sim P2: L1 differential test
+`ka.py coretest L1` (Chromium vs Node, fresh + y50..y600, seeds 1-3 = 24 states): PASS 116883/116883 values within 1e-9 (prices bld/tech/upg/policy/craft/space/religion/time, every effect key, caps, perTick, converters, meta effects/effectsCalculated incl. stages, job modifiers, togglable, shortTitle, terraformingMaxKittensRatio). Fixed on the way: Node stub lacked $.extend (tech prices empty); stale BuildingMeta._metaCache after load() (base prices for staged buildings).

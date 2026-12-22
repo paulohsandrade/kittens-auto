@@ -13,7 +13,17 @@ global.LCstorage = {};
 global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 global.document = stub; global.navigator = { userAgent: 'node', language: 'en' };
 global.React = stub; global.ReactDOM = stub;
-global.$ = stub; global.jQuery = stub;
+// jQuery stub, except $.extend: game price code copies arrays with it (science.getPrices etc.)
+const extend = (...a) => {
+  const deep = a[0] === true; if (typeof a[0] === 'boolean') a.shift();
+  const out = a.shift();
+  for (const src of a) for (const k in src) {
+    const v = src[k];
+    out[k] = deep && v && typeof v === 'object' ? extend(true, Array.isArray(v) ? [] : {}, v) : v;
+  }
+  return out;
+};
+global.$ = global.jQuery = new Proxy(function () {}, { get: (t, k) => (k === 'extend' ? extend : stub[k]), apply: () => stub, construct: () => stub });
 global.newrelic = stub;
 global.location = { href: 'http://localhost/', search: '', hash: '', host: 'localhost', hostname: 'localhost', protocol: 'http:' };
 const createNamespace = require(path.join(KG, 'test/declare.js'));
