@@ -160,12 +160,40 @@ function createIntegrator(game, opts) {
   let needProd = false;      // a skill bucket was crossed: refresh production+rates at the next handler
   const RES = resPool.resources, catnip = resPool.get('catnip'), kittensRes = resPool.get('kittens');
   const karma = resPool.get('karma'), sorrow = resPool.get('sorrow');
+  // converters the kernel handles: their action() only takes stock and sets effects that stay put while stocks last
+  const FLAT = new Set(['smelter', 'calciner', 'mint', 'magneto', 'reactor']);
+  // one action() pass that records the consumption instead of taking it; null = it would switch something off
+  function trace(add) {
+    const use = [], guard = [], take = resPool.getAmtDependsOnStock;
+    resPool.getAmtDependsOnStock = (from, amt) => {
+      for (const f of from) if (f.amt * amt > 0) use.push([add(resPool.get(f.res)), f.amt * amt]);
+      return amt ? 1 : 0;
+    };
+    try {
+      for (const b of bld.buildingsData) {
+        if (!b.action || !(b.on > 0) || !FLAT.has(b.name)) continue;
+        const low = b.name === 'magneto' ? ['oil', 'oilPerTick'] : b.name === 'reactor' ? ['uranium', 'uraniumPerTick'] : null;
+        if (low) {
+          const r = resPool.get(low[0]), min = -b.effects[low[1]];
+          if (!(r.value > 2 * min)) return null;
+          guard.push([add(r), min]);
+        }
+        const amt = b.action(b, game);
+        if (amt !== undefined) b.lackResConvert = false;
+      }
+    } finally { resPool.getAmtDependsOnStock = take; }
+    return { use, guard };
+  }
+  function unlockYear() { // diplomacy.update does nothing before this year while no race is known
+    const perk = n => game.prestige.getPerk(n).researched;
+    return perk('navigationDiplomacy') && resPool.get('ship').value > 0 ? 0 : perk('diplomacy') ? 1 : game.karmaKittens > 0 ? 5 : 20;
+  }
   function simple() {
-    for (const b of bld.buildingsData) if (b.action && b.on > 0 && b.name !== 'smelter' && b.name !== 'amphitheatre' && b.name !== 'biolab') return 'bld ' + b.name;
+    for (const b of bld.buildingsData) if (b.action && b.on > 0 && !FLAT.has(b.name) && b.name !== 'amphitheatre' && b.name !== 'biolab') return 'bld ' + b.name;
     for (const p of game.space.planets) for (const b of p.buildings) if (b.action && b.val > 0) return 'space';
     if (game.workshop.crafts.some(c => c.value > 0)) return 'crafts';
-    if (cal.day < 0 || game.time.isAccelerated || game.challenges.challenges.some(c => c.active)) return 'mode';
-    if (cal.observeRemainingTime > 0 || !game.diplomacy.hasUnlockedRaces() && cal.year >= 0) return 'dipl';
+    if (cal.day < 0 || game.time.isAccelerated || game.challenges.challenges.some(c => c.active && c.name !== 'ironWill')) return 'mode';
+    if (cal.observeRemainingTime > 0 || !game.diplomacy.hasUnlockedRaces() && cal.year >= unlockYear()) return 'dipl';
     return '';
   }
   function xpRate() { // same as sim.update's skillXP for one tick
@@ -187,33 +215,38 @@ function createIntegrator(game, opts) {
       if (r.name === 'karma' || r.name === 'void') return { bad: true };
       add(r);
     }
-    const conv = [];
-    const sm = bld.get('smelter');
-    if (sm.on > 0) conv.push([add(resPool.get('wood')), -sm.effectsCalculated.woodPerTickCon * sm.on], [add(resPool.get('minerals')), -sm.effectsCalculated.mineralsPerTickCon * sm.on]);
-    if (sm.on > 0 && (sm.lackResConvert)) return { bad: true };
+    const tr = trace(add);
+    if (!tr) return { bad: true };
     const hack = [];
     for (const r of RES) if (r.maxValue) { const c = game.getResourcePerTickConvertion(r.name); if (c < 0 && r.perTickCached + c > 0) hack.push([add(r), c]); }
     const n = act.length, v = new Float64Array(n), p = new Float64Array(n), cap = new Float64Array(n);
     act.forEach((r, i) => { p[i] = r.calculatePerTick ? r.perTickCached || 0 : 0; cap[i] = r.maxValue || Number.MAX_VALUE; });
-    return { act, n, v, p, cap, conv, hack, cat: idx.get(catnip), catCon: catnip.perTickCached + game.getResourcePerTickConvertion('catnip'),
+    const cons = new Float64Array(n);
+    for (const [i, c] of tr.use) cons[i] += c;
+    return { act, n, v, p, cap, cons, use: tr.use, guard: tr.guard, hack, cat: idx.get(catnip), catCon: catnip.perTickCached + game.getResourcePerTickConvertion('catnip'),
       kpt: village.calculateKittensPerTick(), skill: nextSkill(), xp0: 0, dep: bld.pollutionEffects.catnipPollutionRatio, hap: bld.pollutionEffects.pollutionHappines };
   }
   // up to n production ticks (resources + converters + cap hack); returns ticks done, stops BEFORE a tick needing the game's own path
   function fast(k, n) {
-    const { v, p, cap, conv, hack, act } = k, N = k.n, nc = conv.length, nh = hack.length;
+    const { v, p, cap, cons, use, guard, hack, act } = k, N = k.n, nc = use.length, nh = hack.length;
     for (let i = 0; i < N; i++) v[i] = act[i].value;
     // how many ticks are safe from zero crossings
     let safe = n;
     for (let i = 0; i < N; i++) {
-      let d = p[i]; for (let j = 0; j < nc; j++) if (conv[j][0] === i) d -= conv[j][1];
+      const d = p[i] - cons[i];
+      if (v[i] < 2 * cons[i]) return 0;
       if (v[i] === 0) { if (d !== 0) return 0; continue; }
       if (d < 0) safe = Math.min(safe, Math.floor(v[i] / -d) - 2);
     }
-    for (let j = 0; j < nc; j++) if (v[conv[j][0]] < 2 * conv[j][1]) return 0;
+    for (const [i, min] of guard) {
+      const d = p[i] - cons[i];
+      if (!(v[i] > 2 * min)) return 0;
+      if (d < 0) safe = Math.min(safe, Math.floor((v[i] - min) / -d) - 2);
+    }
     if (safe <= 0) return 0;
     for (let t = 0; t < safe; t++) {
       for (let i = 0; i < N; i++) { const a = v[i], b = a + p[i], c = cap[i]; v[i] = b <= c ? b : (a > c ? (b < a ? b : a) : c); }
-      for (let j = 0; j < nc; j++) v[conv[j][0]] -= conv[j][1];
+      for (let j = 0; j < nc; j++) v[use[j][0]] -= use[j][1];
       for (let j = 0; j < nh; j++) { const i = hack[j][0]; if (cap[i] + hack[j][1] <= v[i]) v[i] -= hack[j][1]; }
     }
     for (let i = 0; i < N; i++) act[i].value = v[i];
@@ -270,8 +303,9 @@ function createIntegrator(game, opts) {
   // cache refresh without recomputing effects: they only change through slow() paths (signature)
   function light(prod) {
     if (dirty) {
-      settle(); if (prod) origProduction(); origRefresh(); lastSig = signature(); lastRefresh = game.ticks;
-      if (prod) dirty = false; K = null; return;
+      if (!prod) return;              // the next production handler refreshes everything once
+      settle(); origProduction(); origRefresh(); lastSig = signature(); lastRefresh = game.ticks;
+      dirty = false; K = null; return;
     }
     bld.calculatePollutionEffects();
     const pe = bld.pollutionEffects;

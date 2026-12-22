@@ -24,7 +24,21 @@ const CASES = {
   lowinput(game) { game.resPool.get('wood').value = 1; game.resPool.get('coal').value = 0.5; game.resPool.get('oil').value = 0.01; },
   wintercatnip(game) { game.calendar.season = 3; game.calendar.weather = 'cold'; game.resPool.get('catnip').value = 100;
     game.village.updateResourceProduction(); game.updateCaches(); },
+  calciner(game) { converters(game, ['calciner']); },
+  mint(game) { converters(game, ['mint']); },
+  magneto(game) { converters(game, ['magneto']); },
+  reactor(game) { converters(game, ['reactor']); },
+  allconv(game) { converters(game, ['calciner', 'mint', 'magneto', 'reactor']); },
+  steel(game) { game.workshop.get('steelPlants').researched = true; converters(game, ['calciner']); },
 };
+
+function converters(game, names) {
+  for (const name of names) { const b = game.bld.get(name); b.val = b.on = 5; b.unlocked = true; }
+  for (const name of ['minerals', 'oil', 'coal', 'iron', 'gold', 'manpower', 'uranium', 'thorium']) {
+    const r = game.resPool.get(name); r.unlocked = true; r.value = Math.max(r.value, r.maxValue ? r.maxValue / 2 : 10000);
+  }
+  game.calculateAllEffects(); game.village.updateResourceProduction(); game.updateCaches();
+}
 
 function child(side, save, prev, kase) {
   const { game, LCstorage } = require('./loadgame');
@@ -60,7 +74,7 @@ function child(side, save, prev, kase) {
     const from = process.hrtime.bigint(), before = Object.assign({}, integ.stats);
     run(40000);
     const tps = 40000 / (Number(process.hrtime.bigint() - from) / 1e9);
-    return log(JSON.stringify({ tps, refreshes: integ.stats.refreshes - before.refreshes, realTicks: integ.stats.realTicks - before.realTicks }));
+    return log(JSON.stringify({ tps, why: integ.stats.why, slow: integ.stats.slow - before.slow, light: integ.stats.light - before.light, refreshes: integ.stats.refreshes - before.refreshes, realTicks: integ.stats.realTicks - before.realTicks }));
   }
   const snaps = {}; const t0 = process.hrtime.bigint();
   let done = 0;
