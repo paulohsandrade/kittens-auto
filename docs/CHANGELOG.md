@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-22): native-sim P7a done (e9ab542): full game on the Node core with the real script (`ka.py bench/run --core`); kittens equal the real game at y50 (32.9) and y250 (62.0), 0 new deaths, 0 errors; L2, L4, L5 PASS. Script untouched.
 - harness (2026-12-22): native-sim P6 done (8dc1e4f): L5 2000/2000 identical (100%, was 98.70%); recorder now saves the script's caches and kitten "moved" stamps, replayer recomputes resource caps. Script untouched.
 - harness (2026-12-22): native-sim P6 (1/2) (e8152d5): L5 recorder + replayer (`ka.py coretest L5`), first report 1974/2000 identical (98.70%, goal 99.5%). Script untouched.
 - harness (2026-12-22): native-sim P5b done (c72925f), L4 complete: `tools/core/l4.js` calendar + player actions PASS 300/300 (means off 0/94 and 0/194); the integrator now refreshes caches after actions between runs. L3 13/13, L2 24/24 + 11/11, median ~327k. Script untouched.
