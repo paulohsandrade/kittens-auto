@@ -334,7 +334,11 @@ function createIntegrator(game, opts) {
   // cache refresh without recomputing effects: they only change through slow() paths (signature)
   function light(prod) {
     if (dirty) {
-      if (!prod) return;              // the next production handler refreshes everything once
+      if (!prod) {                    // the next production handler refreshes everything once
+        if (acted) { acted = false; settle(); origRefresh(); lastRefresh = game.ticks; K = null; }
+        return;
+      }
+      acted = false;
       settle(); origProduction();
       if (dirty === SEASON) game.updateResources(); else origRefresh();   // the season change already refreshed
       lastSig = signature(); lastRefresh = game.ticks;
@@ -362,13 +366,27 @@ function createIntegrator(game, opts) {
     K = null;
   }
 
+  // Player actions (craft, trade, hunt, praise, explore...) between run() calls move stocks: the game refreshes
+  // every cache within 5 ticks, so do the same.
+  const left0 = new Float64Array(RES.length);
+  let faith0 = NaN, acted = false;
+  function remember() { for (let i = 0; i < RES.length; i++) left0[i] = RES[i].value; faith0 = game.religion.faith; }
+  function detectActions() {
+    if (Number.isNaN(faith0)) return;
+    let moved = game.religion.faith !== faith0;
+    for (let i = 0; !moved && i < RES.length; i++) moved = RES[i].value !== left0[i];
+    if (moved) { acted = true; dirty = FULL; lastSig = null; K = null; }
+  }
+
   return {
     stats,
     run(n) {
+      detectActions();
       runFast(n); if (xpTicks > 0) K = null;
       if (xpTicks > 0) { sim.update(0, xpTicks); xpTicks = 0; }
       village.updateHappines();   // village.update does it every tick; callers read it between runs
       flushRare();
+      remember();
     },
     dispose() {
       game.updateCaches = origCaches; resPool.getAmtDependsOnStock = origAmt; resPool.addResEvent = origEvent; game.upgrade = origUpgrade;

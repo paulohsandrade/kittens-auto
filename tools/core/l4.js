@@ -1,12 +1,14 @@
 // L4 calendar part (native-sim plan §2): events on, seeded Math.random, 300 seeds x 1 year. Reference = one
 // game.tick() per tick; the integrator must give the same event dates (exact) and the same means of every
 // final value and event count (within 2 SE and +-3%).
-// Usage: node tools/core/l4.js [SEEDS]        (fresh process per seed and side, parallel)
-//        node tools/core/l4.js child ref|int SEED
+// Actions part: the same, plus seeded player actions (craft, trade, hunt, praise, explore, observe) every
+// ACT_EVERY ticks on both sides, from their own random stream.
+// Usage: node tools/core/l4.js [SEEDS] [calendar|actions]   (default both; fresh process per seed and side, parallel)
+//        node tools/core/l4.js child ref|int SEED calendar|actions
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const { boot } = require('./l2');
 const ROOT = path.resolve(__dirname, '../..');
-const TICKS = 4000;
+const TICKS = 4000, ACT_EVERY = 25;
 const STATES = [];
 for (const s of [1, 2, 3]) for (const y of [0, 50, 100, 200, 300, 400, 500, 600]) STATES.push([s, y]);
 
@@ -20,7 +22,34 @@ function rng(seed) { // mulberry32
   };
 }
 
-function child(side, seed) {
+// Player actions between ticks. All dice are rolled every time, so both sides draw the same numbers.
+function act(game, roll, note) {
+  const res = n => game.resPool.get(n).value, dip = game.diplomacy;
+  const crafts = game.workshop.crafts.filter(c => c.unlocked), races = dip.races.filter(r => r.unlocked);
+  const pick = (list, r) => list[Math.floor(r * list.length)];
+  const d = Array.from({ length: 12 }, roll);
+  if (d[0] < 0.5 && crafts.length) {
+    const c = pick(crafts, d[1]);
+    const n = Math.floor(d[2] * Math.min(...c.prices.map(p => res(p.name) / p.val)));
+    if (n >= 1 && game.workshop.craft(c.name, n)) note(`craft:${c.name}`, n);
+  }
+  if (d[3] < 0.5 && races.length) {
+    const r = pick(races, d[4]), gold = dip.getGoldCost(), mp = dip.getManpowerCost();
+    const n = Math.floor(d[5] * Math.min(res(r.buys[0].name) / (r.buys[0].val * dip.getTradeVolume()),
+      gold > 0 ? res('gold') / gold : 1e9, mp > 0 ? res('manpower') / mp : 1e9, 50));
+    if (n >= 1) { dip.tradeMultiple(r, n); note(`trade:${r.name}`, n); }
+  }
+  if (d[6] < 0.2 && res('manpower') >= 100) { game.village.huntAll(); note('hunt', 1); }
+  if (d[7] < 0.1 && res('faith') > 1) { game.religion.praise(); note('praise', 1); }
+  if (d[8] < 0.1 && dip.hasUnlockedRaces() && res('manpower') >= 1000) {
+    game.resPool.addResEvent('manpower', -1000);
+    const race = dip.unlockRandomRace();
+    if (race) note(`explore:${race.name}`, 1); else game.resPool.addResEvent('manpower', 1000);
+  }
+  if (d[9] < 0.7 && game.calendar.observeRemainingTime > 0) { game.calendar.observeHandler(); note('observe', 1); }
+}
+
+function child(side, seed, part) {
   seed = +seed;
   const { game, load } = boot();
   const [s, y] = STATES[seed % STATES.length];
@@ -63,11 +92,19 @@ function child(side, seed) {
     if (this.observeRemainingTime > o) events.push([date(), 'astroEvent', 0]);
   };
 
-  if (side === 'int') require('./integrate').createIntegrator(game).run(TICKS);
-  else for (let i = 0; i < TICKS; i++) game.tick();
+  const integ = side === 'int' && require('./integrate').createIntegrator(game);
+  const run = integ ? n => integ.run(n) : n => { for (let i = 0; i < n; i++) game.tick(); };
+  if (part === 'actions') {
+    const roll = rng(seed + 777), actRandom = rng(seed * 31 + 5);
+    for (let t = 0; t < TICKS; t += ACT_EVERY) {
+      run(ACT_EVERY);
+      Math.random = actRandom;
+      try { act(game, roll, (name, n) => events.push([date(), `act:${name}`, n])); } finally { Math.random = other; }
+    }
+  } else run(TICKS);
 
   const end = { kittens: game.village.getKittens(), deaths: game.deadKittens, year: cal.year, season: cal.season,
-    day: cal.day, festivalDays: cal.festivalDays, observe: cal.observeRemainingTime, crypto: cal.cryptoPrice, rngCalls: calls };
+    day: cal.day, worship: game.religion.faith, races: game.diplomacy.races.filter(r => r.unlocked).length, festivalDays: cal.festivalDays, observe: cal.observeRemainingTime, crypto: cal.cryptoPrice, rngCalls: calls };
   for (const r of game.resPool.resources) end[r.name] = r.value;
   log(JSON.stringify({ events, end }));
 }
@@ -80,7 +117,7 @@ function values(o) {
   return out;
 }
 
-async function main(n) {
+async function main(n, part) {
   const spawn = args => new Promise((res, rej) => cp.execFile(process.execPath, [__filename, 'child', ...args], { maxBuffer: 1 << 28 },
     (e, out, err) => e ? rej(new Error((err || e.message).slice(-400))) : res(JSON.parse(out.trim().split('\n').pop()))));
   const got = Array.from({ length: n }, () => ({})), jobs = [];
@@ -89,7 +126,7 @@ async function main(n) {
   await Promise.all(Array.from({ length: Math.max(1, os.cpus().length - 2) }, async () => {
     while (next < jobs.length) {
       const [i, side] = jobs[next++];
-      try { got[i][side] = await spawn([side, String(i + 1)]); } catch (e) { got[i].err = e.message; }
+      try { got[i][side] = await spawn([side, String(i + 1), part]); } catch (e) { got[i].err = e.message; }
     }
   }));
   const bad = [], vals = { ref: [], int: [] }, counts = {};
@@ -115,10 +152,15 @@ async function main(n) {
   }
   off.sort((x, y) => y[0] - x[0]);
   const ok = !bad.length && !off.length;
-  console.log(`L4 calendar ${ok ? 'PASS' : 'FAIL'}: event dates exact ${sameDates}/${n}; means off ${off.length}/${keys.size}`);
+  console.log(`L4 ${part} ${ok ? 'PASS' : 'FAIL'}: event dates exact ${sameDates}/${n}; means off ${off.length}/${keys.size}`);
   console.log('  reference events: ' + Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', '));
   bad.slice(0, 10).concat(off.slice(0, 10).map(o => o[1])).forEach(l => console.log('  ' + l.slice(0, 220)));
-  process.exit(ok ? 0 : 1);
+  return ok;
 }
 
-if (process.argv[2] === 'child') child(...process.argv.slice(3)); else main(+process.argv[2] || 300);
+if (process.argv[2] === 'child') child(...process.argv.slice(3));
+else (async () => {
+  let ok = true;
+  for (const part of process.argv[3] ? [process.argv[3]] : ['calendar', 'actions']) ok = await main(+process.argv[2] || 300, part) && ok;
+  process.exit(ok ? 0 : 1);
+})();
