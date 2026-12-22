@@ -3,6 +3,9 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-22 native-sim P6 (1/2): L5 recorder + replayer
+`ka.py coretest L5 --cycles 2000` via runner (l5-2000, 120 s): L5 identical 1974/2000 (98.70%, goal 99.5% FAIL); idle cycles 837; state differed after load in 1946. By segment: fresh 250/250, y50 250/250, y100-y400 250/250, y500 224/250, y600 250/250. Mismatched keys: job:farmer 25, job:scholar 21, job:hunter 2, job:geologist 2, job:miner 1, job:woodcutter 1. Main load diffs: max:kittens 1946, rate:catnip 767, res:temporalFlux 163.
+
 ## 2026-12-22 native-sim P5b: actions L4 test
 `node tools/core/l4.js` PASS both parts, event dates exact 300/300; before the fix, 48 seeds: 28/48 exact (integrator missed actions, stale caches up to ~0.1% drift). L3 13/13; L2 24/24 + 11/11; speed median 327k, slowest 272k ticks/s (local).
 
