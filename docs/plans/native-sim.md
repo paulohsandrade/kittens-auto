@@ -50,11 +50,9 @@ Rule: a layer must pass before the next one starts. Old jump sim stays until L6 
 | P8 | Speed: sim-only "wake" switch (script runs only when something it watches changes) | measured speed table in EXPERIMENTS |
 Total ~12-14 chats before first search result.
 
-**P2 result (2026-12-22): L1 PASS without hand ports.** Node runs the real game core (`tools/core/loadgame.js`), so prices,
-effects, caps, perTick and converters are the game's own code; this replaces §1 "logic hand-ported" and the Proxy facade
-(`facade.js`, unused). `ka.py coretest L1`. P3 builds the event-driven integrator on top of the real core; port a function
-only if profiling shows it is a wall (then L1 covers it). Trap: after `load()`/`resetState()` on a used game, clear every
-`BuildingMeta._metaCache` or staged buildings show base price.
+**P2 (2026-12-22): L1 PASS, no hand ports.** Node runs the real game core, replacing §1 hand-porting and `facade.js`
+(`ka.py coretest L1`). P3 integrator sits on top; port only what profiling shows is a wall. Trap: after `load()` on a
+used game clear every `BuildingMeta._metaCache` (else base prices).
 
 ## 4. Speed, honestly (reference = 71k ticks/s; a y0-y600 run = 2.4M ticks, today ~34 s)
 - P3 core alone: 50-300x (no script). P6 with script every 20 ticks: ~1-3x (script-bound, 120k cycles/run).
@@ -72,7 +70,7 @@ only if profiling shows it is a wall (then L1 covers it). Trap: after `load()`/`
 4. **Distil**: fit the planner's priority weights / small decision table in `kittens-auto.js` to the labels; repeat
    2-4 with the new script (2-3 rounds). No neural net unless the table hits a ceiling (ask first: dependency).
 5. **Verify**: each candidate -> core 50 seeds -> real runner 6 seeds T(130) -> `gate.py` PASS, 0 deaths -> release.
-"100% precision" is not possible in a random game; the honest target is: every choice backed by measured rollouts
+Honest target (the game is random): every choice backed by measured rollouts
 with a confidence interval, ties inside noise treated as equal.
 
 ## 6. Risks and kill rules
