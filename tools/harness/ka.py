@@ -349,6 +349,13 @@ def cmd_run(a):
     t = r['timing']; rep.end(f"| {a.ticks / max(1, t['ticksMs']) * 1000:.0f} ticks/s, boot {t['launchMs'] + t['bootMs']} ms, script {t['cycleMs']} ms")
 
 
+def cmd_coregen(a):
+    rep = Report('coregen')
+    r = subprocess.run(['node', str(ROOT / 'tools' / 'core' / 'coregen.js')], capture_output=True, text=True, cwd=str(ROOT))
+    rep.say([l for l in r.stdout.splitlines() if 'meta.json' in l][-1] if 'meta.json' in r.stdout else 'coregen FAILED: ' + r.stderr[-300:])
+    rep.end()
+
+
 def cmd_fixture(a):
     rep = Report('fixture')
     years = [int(y.lstrip('y')) for y in a.years] or FIX_YEARS
@@ -474,6 +481,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
     sp.add_parser('status')
+    sp.add_parser('coregen')
     g = sp.add_parser('gate'); g.add_argument('--update', action='store_true')
     b = sp.add_parser('bench'); add_start(b); b.add_argument('variants', nargs='*')
     b.add_argument('--ticks', type=int, default=200000); b.add_argument('--seeds', type=int, default=4)
