@@ -241,7 +241,7 @@ def cmd_long(a):
         prev, out = first, []
         for i in range(1, a.segments + 1):
             year = y0 + i * a.ticks // 4000
-            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a),
+            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a) + (['--core'] if a.core else []),
                    part=f'seg {i}/{a.segments}')
             if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
             ev = json.loads(r.get('eval') or '{}')
@@ -251,7 +251,7 @@ def cmd_long(a):
             prev = ['--load', str(d / f'y{year}.txt')]
         return out
     progress.plan(len(a.seeds) * a.segments)
-    with ThreadPoolExecutor(len(a.seeds)) as ex:
+    with ThreadPoolExecutor(min(PAR, len(a.seeds))) as ex:
         for lines in ex.map(seed_run, a.seeds):
             for l in lines: rep.say(l)
     rep.end()
@@ -508,6 +508,7 @@ def main():
     l = sp.add_parser('long'); add_start(l); l.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     l.add_argument('--segments', type=int, default=4); l.add_argument('--ticks', type=int, default=400000)
     l.add_argument('--start-year', type=int); l.add_argument('--set', default='', help='k=v,k=v settings'); l.add_argument('--tag', default='', help='suffix for the save folder (long-s<seed><tag>), keeps variants apart')
+    l.add_argument('--core', action='store_true', help='plain-Node core instead of the real game in Chrome')
     l.add_argument('--sim', action='store_true'); l.add_argument('--jump', type=int, default=300); l.add_argument('--sim-shim', action='store_true')
     sc = sp.add_parser('simcheck'); sc.add_argument('--real', required=True, help='long report (real game)'); sc.add_argument('--sim', required=True, help='long --sim report')
     p = sp.add_parser('probe'); p.add_argument('name'); add_start(p); p.add_argument('--ticks', type=int, default=4000)
