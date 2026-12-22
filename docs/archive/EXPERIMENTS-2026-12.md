@@ -70,3 +70,56 @@ PC gate: PASS — fresh y50 avg 29.5 (baseline 27.5) [30,29,31,28]; late +50y 62
   Opening phase: ~60-80 variants/h (one full pass over 21 opening settings = ~40 variants ~ 35-40 min).
   Logic also checked offline with a fake game (passes, center carry-over, cap, rechecks, resume).- 2026-12-05 night tuner run 1 (397 variants, PC restart ~05:18): no clear winner; top minStaySec=100. Check y300->y400 5 seeds: base 77.6 k / 24.6 t, Ind 3/5; minStaySec=100 77.4 k / 25.0 t, Ind 5/5, 0 deaths -> new default on dev (gate PASS 2026-12-05: fresh 33.5, late 61.0).
 
+## Moved from docs/EXPERIMENTS.md on 2026-12-22 (verbatim, 2026-12-04 entries)
+
+## 2026-12-04 Tooling (speed): what was tried, harness only (kittens-auto.js unchanged)
+- PC runner was closed during the whole task → no PC numbers yet. `ka.py speed` is queued as job `tooling-speed`
+  (runs when the user starts the runner): ticks/s fresh/no-script/y300, launch+boot ms, script share of tick time,
+  lean Chrome flags, cache-every 50/100 and cycle-every 20 vs default (per seed, SAME/DIFF), gate wall, 2-seed
+  y300→y400 wall. Read it with `bash tools/runner/wait.sh tooling-speed`.
+- 2026-12-04 `ka.py speed` (PC): cycle-every 20 vs 10: tick time 378 → 256 s; y50 [34,33] vs [30,35]; y300+25 75/75;
+  techs same → user chose cycle 20 as default.
+- 2026-12-10 read of job tooling-speed (out/speed-1204-183954.txt): ticks/s fresh 4866, no-script 6089, y300 3435
+  (script 13%/26% of tick time); lean Chrome flags no gain (4848). cache-every 50: tick time 378→364 s (-4%), y50 k[30,30]
+  vs base [30,35] DIFF; cache-every 100: 350 s (-7%), y50 k[35,31] DIFF; y300+25 same (75/75). Conclusion: cache-every
+  changes results and saves <8% → default stays 25, gate not re-run (nothing changed). Gate 96 s PASS; y300→y400 2 seeds 122 s.
+- 2026-12-04 cycle 20 default, gate (alone): PASS, 87 s (was 96 s); fresh y50 avg 32.25 [34,33,30,32] (was 33.0),
+  late 62/62 (=), 0 deaths → new baselines.json fresh 32.25.
+- 2026-12-04 cycle 20 default, bench --load y300 --ticks 400000 --seeds 2 (alone): 110 s (was 122 s); kittens
+  [80,80] (was [80,81]), techs [22,22] (=). Run in parallel with the gate it took 157 s.
+- Node without a browser (idea 4): the game has a jest/jsdom boot (test/setup.js) with a mocked dojo; a bare-Node
+  boot failed twice (React and SystemJS need a DOM) → given up. Same V8 as Chrome, so the gain would be only the
+  start-up (~seconds per game), not ticks/s. Estimate 1–2 days incl. proving identical results (jsdom + real dojo).
+- Offline catch-up (idea 5): the game's "redshift" is statistical (resources × time, no day-by-day events) → not
+  exact enough for tests; not built.
+- Fixtures (idea 3): built into ka.py (`fixture`, `--fixture yN`), fingerprinted, rebuilt only when code changes.
+
+## Science storage for Electricity (2026-12-04, from long-s1 y300, 2 seeds, 400k ticks unless noted)
+- Diagnosis: at y400 science 74.76k/74.76k, Electricity needs 75k + 85 compendiums; storageFor picked 1 temple
+  (manuscripts → never built), compendiums were never crafted because the blocked tech was replaced by the storage
+  goal. Held compendiums add 10 science storage each (workshop.js) → 85 of them = +850, enough.
+- base / compendiumCapCredit / storageChain / both: all y400 k[80,80] t[22,22] (credit alone not enough: etaFor
+  still said Infinity).
+- + etaFor fix (credit counted in ETA): comp, both y400 k[80,80] t[22,22]; seed 1 Electricity researched y400–410
+  (probe y410: yes), Chemistry by y430. y450: new k[81,81] t[24,24]; nochain same; base (seed 1) 82 kittens 22 techs.
+- storageChain had no effect up to y450 (libraries are never the best science storage there; Industrialization
+  needs 100k = 17 observatories > maxStorageSteps 15 → skipped).
+- Gate with both on: PASS, identical numbers (fresh 32.25, late 62.0).
+- 2026-12-04 Storage payback (Fixes task). Before (0.9.3 dev): y400 80/22 techs, y450 81/24, Electricity ~y405,
+  Industrialization never (needs 100k science storage = 15-17 observatories > old cap 15).
+  Cost at y450: 100k science = 17 observatories ~25k s of whole-village work (~20k with a greedy mix).
+- Design 1: count cap -> budget storageMaxSec (worker-s / kittens), greedy mix of storage buildings, all craft
+  storage. bench y300 +400k/+600k/+1M, 2 seeds: 2400 -> y450 79.5/24 no Ind; 20k -> y450 82/24, Ind by y550
+  (93.5 kittens vs 86 at 2400); 25k -> y450 80/25 Ind [1,1]; 30k -> y400 77.5/24.5 (Ind seed 1 by y400);
+  40k -> y450 79.5/25 Ind [1,1], y550 90.5/25.5. But gate late 59 (FAIL, base 62): manuscripts crafted as
+  culture storage for Mysticism (nocraft 61-62.5).
+- Design 2: no craft that eats the resource it stores: gate PASS (late 61) but Electricity lost (y400/y450 22
+  techs) - the manuscript/compendium crafts were what fed Electricity.
+- Design 2b: such crafts only when a goal needs the item (craftOnPath): gate PASS (late 60.5); 25k: y400 78/23,
+  y450 80/24.5 Ind [0,1].
+- Design 3: research-path techs get the full budget, other goals storageOtherShare of it. y400 / y450:
+  25k+0.1 77/24, 78.5/24.5 Ind[1,0]; 40k+0.06 77.5/24.5, 80/25 Ind [1,1]; 25k+0.3 78/23, 80/24.5 Ind[0,1].
+  Chosen default 40k + 0.06 (Industrialization on both seeds by y450; Electricity both by y400).
+- Long check y300 +1M ticks (y550): 40k+0.06 90.5 kittens / 26.5 techs, Ind [1,1]; old-like (2400, no share, no craft
+  storage) 86 / 24, no Ind. Gate (40k+0.06): PASS, fresh 33.0, late 61.0 [61,61] (base 62, tol 1.5), 0 deaths.
+
