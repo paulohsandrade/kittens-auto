@@ -2,26 +2,25 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: native-sim P5a (BACKLOG 1): calendar random events (seasons, weather, festivals, astro, meteors) match the real game over many seeds.
-Route: sonnet (planner only after 2 failed fix chats) + quick for runner jobs
-Read first: `docs/plans/native-sim.md` (grep `L4`, `P5`); `tools/core/l3.js`, `boot` in `tools/core/l2.js`; `seasonTick`, `dayTick` in `tools/core/integrate.js`.
-Do: 1) add `tools/core/l4.js`: seeded Math.random on both sides, events on, 300 seeds x 1 year, in parallel. 2) fix differences in `integrate.js`. 3) `node tools/core/l4.js`, `node tools/core/l3.js`, `node tools/core/l2.js`, `node tools/core/l2.js speed`.
-Done when: L4 calendar part PASS (event dates exact; means within 2 SE and +-3%), L3 13/13, L2 24/24 + 11/11, median >=300k ticks/s.
-Do NOT: loosen tolerances; go past 2 failed fix chats; rewrite game calendar code (Node runs the real core); do the actions (that is P5b).
+Goal: native-sim P5b (BACKLOG 1): script actions (craft, trade, hunt, praise, explore, observe) give the same results in the integrator as in the real game over many seeds (rest of L4).
+Route: sonnet+quick (planner only after 2 failed fix chats)
+Read first: `docs/plans/native-sim.md` (grep `L4`, `P5`); `tools/core/l4.js`; `simple`, `mapRegen`, `dayTick`, `runFast` in `tools/core/integrate.js`.
+Do: 1) add an actions part to `tools/core/l4.js`: same seeded actions on both sides between ticks, 300 seeds x 1 year. 2) fix differences in `integrate.js`. 3) `node tools/core/l4.js`, `node tools/core/l3.js`, `node tools/core/l2.js`, `node tools/core/l2.js speed`.
+Done when: L4 calendar + actions PASS (means within 2 SE and +-3%), L3 13/13, L2 24/24 + 11/11, median >=300k ticks/s.
+Do NOT: loosen tolerances; go past 2 failed fix chats; rewrite game code (Node runs the real core); forget that map fauna spawns only on slow ticks (explore/hunt may see it); give up speed (median is just 301k).
 Ask me before: any release to main (PR #19 dev -> main stays open), installing Rust.
 
 ## After that
-- Native sim (BACKLOG 1): P5b actions (rest of L4), P6 real script (L5), P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
+- Native sim (BACKLOG 1): P6 real script (L5), P7 end-to-end, P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
 - Manual tuning stopped (user 2026-12-22). Flags msTier1/msSlackYears/shipBatchMin: in `kittens-auto.js`, default OFF, on dev only.
 - Phase 1 ML stopped (user 2026-12-17). Old jump sim stays until L6 passes.
 - Parked, revisit only with a new idea: P5 jobs, opening book, culture storage, goldValue (all off).
 
 ## Now
 (older entries: `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-22: native-sim P5a done (3fc6685): L4 calendar PASS 300/300, L3 13/13, L2 24/24 + 11/11, median ~301k ticks/s. Script untouched.
 - 2026-12-22: native-sim P4 done (a32cf1c): L3 PASS 13/13, L2 PASS 24/24 + 11/11, median ~305k ticks/s. Script untouched.
 - 2026-12-22: native-sim P3c-3 done, P3 complete (cb79eca + later commits): L2 PASS 24/24 + 11/11, median ~320k ticks/s, slowest ~261k. Speed goal met. Script untouched.
-- 2026-12-22: native-sim P3c-2b done (547fe22): L2 PASS 24/24 + 5/5, median ~210k ticks/s, slowest 17k. User: 300-400k is the final P3 goal.
-- 2026-12-22: native-sim P3c-2a done (db6bd71): L2 PASS 24/24 + 5/5, median 123k ticks/s, slowest 16k. Planner: 2M not realistic in JS.
 - 2026-12-22: native-sim P3b (c4e28e5) and P3c-1 (3206805) done.
 - 2026-12-22: native-sim P3a done (49a5027): `ka.py coretest L2` reference + self-test PASS 24/24 (real game ~1300 ticks/s). 
 - 2026-12-22: native-sim P2 done (7b726e7): `ka.py coretest L1` PASS 116883/116883 over 24 states. Node runs the real game core (no hand ports; `facade.js` unused). On dev, main = 0.10.10.

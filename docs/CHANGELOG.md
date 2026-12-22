@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-22): native-sim P5a done (3fc6685): calendar test `tools/core/l4.js` PASS, 300 seeds x 1 year, event dates exact 300/300, means off 0/92; fixed observe countdown, map regen and event refresh in the integrator. L3 13/13, L2 24/24 + 11/11, median ~301k. Script untouched.
 - harness (2026-12-22): native-sim P4 done (a32cf1c): village test `tools/core/l3.js` PASS 13/13 (max err 1.3e-12, 32 arrivals, 113 deaths); L2 PASS 24/24 + 11/11; median ~305k ticks/s. Script untouched.
 - harness (2026-12-22): native-sim P3c-3 done (P3 complete): calciner/mint/magneto/reactor in the flat kernel, fresh-game fast path, fewer refreshes. L2 PASS 24/24 + 11/11; median ~210k -> ~320k ticks/s, slowest 17k -> ~261k. Script untouched.
 - harness (2026-12-22): native-sim P3c-2b done (547fe22): one cache refresh per season/year, rarer UI timers, cheaper change check. L2 PASS 24/24 + 5/5; median 113k -> ~210k ticks/s (slowest 17k). Script untouched.
