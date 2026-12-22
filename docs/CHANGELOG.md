@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-22): native-sim P3c-3 done (P3 complete): calciner/mint/magneto/reactor in the flat kernel, fresh-game fast path, fewer refreshes. L2 PASS 24/24 + 11/11; median ~210k -> ~320k ticks/s, slowest 17k -> ~261k. Script untouched.
 - harness (2026-12-22): native-sim P3c-2b done (547fe22): one cache refresh per season/year, rarer UI timers, cheaper change check. L2 PASS 24/24 + 5/5; median 113k -> ~210k ticks/s (slowest 17k). Script untouched.
 - harness (2026-12-22): native-sim P3c-2a done: flat per-tick kernel in `tools/core/integrate.js`, `l2.js speed` mode. L2 PASS 24/24 + 5/5; median 123k ticks/s (slowest 16k; warm s1y300 was 13.6k). Script untouched (main 0.10.10).
 - harness (2026-12-22): native-sim P3b + P3c-1 done: event-driven integrator passes L2; daily cache refresh skipped (2.2x). Script untouched.

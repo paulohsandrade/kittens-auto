@@ -3,6 +3,9 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-22 native-sim P3c-3 speed
+`node tools/core/l2.js` + `speed`: L2 PASS 24/24 + 11/11, max err t4000 2.1e-5. Median ~210k -> 320k ticks/s (two runs), slowest 17k -> 261-269k. Cases still on the game path: wintercatnip 995 real ticks (starvation, same before), mint out of manpower is slow but exact.
+
 ## 2026-12-22 native-sim P3c-2b speed
 `node tools/core/l2.js` + `speed`: L2 PASS 24/24 + 5/5, realTicks 0, same errors as P3c-2a (t4000 2.1e-5). Speed median 113k (same code, today) -> 204k / 217k ticks/s (two runs), slowest 16k -> 17k. One refresh per season/year + rare timers gave 186k; skipping the signature check on day ticks and a cheaper signature gave the rest.
 
