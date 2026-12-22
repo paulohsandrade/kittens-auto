@@ -42,6 +42,17 @@ function createIntegrator(game, opts) {
       bld.getPollutionLevel()].join();
   }
 
+  // The calendar's daily "policy hack" (upgrade authocracy) refreshes every cache once per game day;
+  // skip that refresh under the same rule as the periodic one. Other upgrades always refresh.
+  const origUpgrade = game.upgrade;
+  game.upgrade = function (list) {
+    const daily = list && list.policies && list.policies.length === 1 && list.policies[0] === 'authocracy';
+    if (!daily || signature() !== lastSig || game.ticks - lastRefresh >= maxGap) return origUpgrade.apply(this, arguments);
+    const wrapped = this.updateCaches;
+    this.updateCaches = () => {};
+    try { return origUpgrade.apply(this, arguments); } finally { this.updateCaches = wrapped; }
+  };
+
   const handlers = game.timer.handlers;
   const production = handlers[0], caches = handlers[1];
   if (production.frequency !== 10 || caches.frequency !== 5) throw new Error('timer handlers moved');
@@ -128,7 +139,7 @@ function createIntegrator(game, opts) {
       if (xpTicks > 0) { sim.update(0, xpTicks); xpTicks = 0; }
     },
     dispose() {
-      game.updateCaches = origCaches; resPool.getAmtDependsOnStock = origAmt;
+      game.updateCaches = origCaches; resPool.getAmtDependsOnStock = origAmt; game.upgrade = origUpgrade;
       production.handler = origProduction; caches.handler = origRefresh;
     },
   };

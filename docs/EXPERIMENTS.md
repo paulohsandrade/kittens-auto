@@ -297,3 +297,6 @@ Jobs t130_y150, t130_y250 (outs `tools/harness/out/probe-t130-1222-160452-24740.
 
 ## 2026-12-22 native-sim P3b: L2 accuracy (event-driven integrator)
 `ka.py coretest L2` via runner (coretest-l2-p3b): L2 PASS: states 24/24, cases 5/5; max err t10 6.4e-9 t1000 5.3e-4 t4000 2.2e-4; ticks/s median 2390 (real 1290).
+
+## 2026-12-22 native-sim P3c-1: skip the daily cache refresh
+`node tools/core/l2.js` (PC, direct): L2 PASS 24/24 + 5/5; max err t10 6.4e-9 t1000 5.9e-4 t4000 2.5e-4; realTicks 0; ticks/refresh 17.5 (was ~3.9); ticks/s median 5256 (was 2390; real 1279). KG_GAP=40 FAILS (2 states, t1000 2.7e-3), gap stays 20. Still ~400x from 2M: needs closed-form jumps (P3c-2).
