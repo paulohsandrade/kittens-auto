@@ -276,3 +276,9 @@ Go/no-go table (plan §6 rule 1 = script >300 us/cycle -> per-process gain cappe
 | Can 100x per single run be reached? | no (a run needs thousands of cycles at ~2 ms); only via fewer cycles (wake switch P8) times multi-core | per-run 100x NO |
 | Can 100x overnight throughput (12 threads, owner definition 2026-12-22) be reached? | plausible only with wake switch + jumping core; not proven | CONDITIONAL GO |
 Decision for the plan: continue to P1 under the owner's throughput definition, but make P8 (wake switch) and facade caching of `getEffect`/prices part of the target from the start, and re-check after P3 with a measured ticks/s and cycles/run. Rust/WASM (R0): the numbers say the script, not the game core, is the wall, so a core-only Rust port would not pay yet.
+
+## Plateau diagnosis: t130 probe at y150 / y250 (2026-12-22, 0.10.10, read-only, BACKLOG 1)
+Jobs t130_y150, t130_y250 (outs `tools/harness/out/probe-t130-1222-160452-24740.txt` / `-8204.txt`). Fixtures load as y151/y251.
+- y150: baseline T(130) 6074 y (65 kittens, bind wood, mansion locked). Biggest delta-T (y saved if done now): architecture tech 4690 (acoustics 4677, drama 4670 follow via architecture), concreteHuts chain 3458, fascism chain 1792, titaniumSaw 712, titaniumAxe 685, steelSaw 506, lumberMill 106, mine 35.
+- y250: baseline 424.7 y (80 kittens, 101 ships, bind minerals). Biggest: fascism chain 54.5, concreteHuts 47.4, ships +150 46.1, zebraRelationsAppeasement 26.4, ships +10 10.3, quarry 7.2, titaniumSaw 3.9. Ships +50 is -662.6 (harmful).
+- Read: slack is huge at y150 (research/hut chain not taken), small at y250. Structural idea candidates: earlier architecture + concreteHuts + fascism chain; ship count tuning (+50 hurts, +150 helps: non-monotone).
