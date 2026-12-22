@@ -1,9 +1,9 @@
-// P3b integrator (docs/plans/native-sim-p3.md): same result as n x game.tick(), with the expensive
-// cache refresh done only when something that feeds it changed (or after `maxGap` ticks).
-// Per tick it runs only the cheap arithmetic with the game's own functions, in the game's order.
-// No formula is copied here except resPool adds, kitten arrival and building unlock flags.
+// Integrator (docs/plans/native-sim-p3.md): same result as n x game.tick(), much faster.
+// slow() = one tick with the game's own functions, in the game's order (P3b).
+// runFast() = flat per-tick kernel (resources with caps, smelter, cap hack) for segments where nothing else
+// changes, plus a light refresh of only what drifts (skill buckets, pollution). P3c-2a: not yet L2-exact.
 function createIntegrator(game, opts) {
-  const maxGap = (opts && opts.maxGap) || Number(process.env.KG_GAP) || 20;
+  const maxGap = (opts && opts.maxGap) || 20;
   const resPool = game.resPool, village = game.village, sim = village.sim, bld = game.bld, cal = game.calendar;
   const stats = { ticks: 0, refreshes: 0, realTicks: 0 };
   let fresh = true;                 // caches changed: next resPool step must be the game's own (caps, energy)
@@ -39,7 +39,8 @@ function createIntegrator(game, opts) {
     return [village.getKittens(), game.deadKittens, cal.season, cal.year, cal.festivalDays > 0, cal.weather,
       Math.floor(resPool.get('compedium').value * 10), Math.floor(resPool.get('manuscript').value),
       resPool.get('tanker').value, convSum, convCount, bld.get('steamworks').jammed, on,
-      bld.getPollutionLevel()].join();
+      bld.getPollutionLevel(),
+      resPool.resources.map(r => r.value > 0 ? 1 : 0).join('')].join();   // a luxury running out changes happiness
   }
 
   // The calendar's daily "policy hack" (upgrade authocracy) refreshes every cache once per game day;
@@ -132,10 +133,151 @@ function createIntegrator(game, opts) {
     stats.ticks++;
   }
 
+
+  // ---------- flat kernel ----------
+  const TH = [100, 500, 1200, 2500, 5000, 9000];
+  Object.assign(stats, { slow: 0, light: 0, why: {}, kt: 0 });
+  let K = null;              // compiled segment; null = must recompile
+  let needProd = false;      // a skill bucket was crossed: refresh production+rates at the next handler
+  const RES = resPool.resources, catnip = resPool.get('catnip'), kittensRes = resPool.get('kittens');
+  const karma = resPool.get('karma'), sorrow = resPool.get('sorrow');
+  function simple() {
+    for (const b of bld.buildingsData) if (b.action && b.on > 0 && b.name !== 'smelter' && b.name !== 'amphitheatre' && b.name !== 'biolab') return 'bld ' + b.name;
+    for (const p of game.space.planets) for (const b of p.buildings) if (b.action && b.val > 0) return 'space';
+    if (game.workshop.crafts.some(c => c.value > 0)) return 'crafts';
+    if (cal.day < 0 || game.time.isAccelerated || game.challenges.challenges.some(c => c.active)) return 'mode';
+    if (cal.observeRemainingTime > 0 || !game.diplomacy.hasUnlockedRaces() && cal.year >= 0) return 'dipl';
+    return '';
+  }
+  function xpRate() { // same as sim.update's skillXP for one tick
+    const hg = sim.kittens.length <= sim.maxKittens ? 1 / (1 + game.getLimitedDR(game.getEffect('maxKittensRatio'), 1)) : 1;
+    return (game.workshop.get('internet').researched ? Math.max(sim.getKittens() * hg / 10000, 0.01) : 0.01) + game.getEffect('skillXP');
+  }
+  function flushXp() { if (xpTicks > 0) { sim.update(0, xpTicks); xpTicks = 0; } }
+  function nextSkill() { // ticks of XP until some working kitten enters the next skill bucket
+    flushXp();
+    const r = xpRate(); let m = Infinity;
+    for (const k of sim.kittens) if (k.job) { const s = k.skills[k.job] || 0; for (const t of TH) if (s < t) { m = Math.min(m, (t - s) / r); break; } }
+    return m;
+  }
+  function compile() {
+    const why = simple(); if (why) { stats.why[why] = (stats.why[why] || 0) + 1; return { bad: true }; }
+    const act = [], idx = new Map();
+    const add = r => { if (!idx.has(r)) { idx.set(r, act.length); act.push(r); } return idx.get(r); };
+    for (const r of RES) if (r.name !== 'sorrow' && r.calculatePerTick && r.perTickCached && !(r.value === 0 && r.perTickCached < 0)) {
+      if (r.name === 'karma' || r.name === 'void') return { bad: true };
+      add(r);
+    }
+    const conv = [];
+    const sm = bld.get('smelter');
+    if (sm.on > 0) conv.push([add(resPool.get('wood')), -sm.effectsCalculated.woodPerTickCon * sm.on], [add(resPool.get('minerals')), -sm.effectsCalculated.mineralsPerTickCon * sm.on]);
+    if (sm.on > 0 && (sm.lackResConvert)) return { bad: true };
+    const hack = [];
+    for (const r of RES) if (r.maxValue) { const c = game.getResourcePerTickConvertion(r.name); if (c < 0 && r.perTickCached + c > 0) hack.push([add(r), c]); }
+    const n = act.length, v = new Float64Array(n), p = new Float64Array(n), cap = new Float64Array(n);
+    act.forEach((r, i) => { p[i] = r.calculatePerTick ? r.perTickCached || 0 : 0; cap[i] = r.maxValue || Number.MAX_VALUE; });
+    return { act, n, v, p, cap, conv, hack, cat: idx.get(catnip), catCon: catnip.perTickCached + game.getResourcePerTickConvertion('catnip'),
+      kpt: village.calculateKittensPerTick(), skill: nextSkill(), xp0: 0, dep: bld.pollutionEffects.catnipPollutionRatio, hap: bld.pollutionEffects.pollutionHappines };
+  }
+  // up to n production ticks (resources + converters + cap hack); returns ticks done, stops BEFORE a tick needing the game's own path
+  function fast(k, n) {
+    const { v, p, cap, conv, hack, act } = k, N = k.n, nc = conv.length, nh = hack.length;
+    for (let i = 0; i < N; i++) v[i] = act[i].value;
+    // how many ticks are safe from zero crossings
+    let safe = n;
+    for (let i = 0; i < N; i++) {
+      let d = p[i]; for (let j = 0; j < nc; j++) if (conv[j][0] === i) d -= conv[j][1];
+      if (v[i] === 0) { if (d !== 0) return 0; continue; }
+      if (d < 0) safe = Math.min(safe, Math.floor(v[i] / -d) - 2);
+    }
+    for (let j = 0; j < nc; j++) if (v[conv[j][0]] < 2 * conv[j][1]) return 0;
+    if (safe <= 0) return 0;
+    for (let t = 0; t < safe; t++) {
+      for (let i = 0; i < N; i++) { const a = v[i], b = a + p[i], c = cap[i]; v[i] = b <= c ? b : (a > c ? (b < a ? b : a) : c); }
+      for (let j = 0; j < nc; j++) v[conv[j][0]] -= conv[j][1];
+      for (let j = 0; j < nh; j++) { const i = hack[j][0]; if (cap[i] + hack[j][1] <= v[i]) v[i] -= hack[j][1]; }
+    }
+    for (let i = 0; i < N; i++) act[i].value = v[i];
+    return safe;
+  }
+  const DAY = 10;
+  function dayTick() { // calendar.tick at a day change, season/year excluded
+    const w = game.updateCaches; game.updateCaches = () => {}; try { cal.onNewDay(); } finally { game.updateCaches = w; }
+  }
+  const prodT = game.timer.handlers[0], cacheT = game.timer.handlers[1];
+  function runFast(n) {
+    let left = n;
+    while (left > 0) {
+      if (fresh || !K) {
+        if (fresh) { slow(); left--; if (left <= 0 || fresh) continue; }
+        K = compile();
+      }
+      if (K.bad) { slow(); left--; continue; }
+      // ticks until the next thing that the kernel does not do itself
+      const phase = cacheT.phase;                              // handler fires in the phase-th tick from now
+      const dayLeft = Math.round((Math.floor(cal.day) + 1 - cal.day) * 10);
+      let m = Math.min(left, phase, dayLeft);
+      if (Math.floor(cal.day) + 1 >= cal.daysPerSeason && dayLeft === m) m--;      // season change: slow tick
+      if (sim.kittens.length < sim.maxKittens) m = Math.min(m, Math.floor((1 - sim.nextKittenProgress) / K.kpt) - 1);
+      if (K.catCon < 0) m = Math.min(m, Math.floor(catnip.value / -K.catCon) - 2);
+      const done = m > 0 ? fast(K, m) : 0;
+     
+      if (!done) { slow(); left--; continue; }
+      stats.kt += done;
+      // the rest of those ticks, in bulk
+      const len = sim.kittens.length;
+      if (len < sim.maxKittens) sim.nextKittenProgress += K.kpt * done;
+      if (len > 100) { for (let i = 0; i < done; i++) if ((game.ticks + i) % 5 === 0) xpTicks += 5; } else xpTicks += done;
+      for (let i = 0; i < done; i++) bld.cathPollution = Math.max(bld.cathPollution + bld.cathPollutionPerTick, 0);
+      for (const h of game.timer.handlers) h.phase -= done;
+      cal.day = Math.round((cal.day + done * 0.1) * 100) / 100;
+      stats.ticks += done; left -= done;
+      // timers (they fire inside the last tick, before calendar)
+      if (cacheT.phase <= 0) {
+        cacheT.phase = 5;
+        const prod = prodT.phase <= 0;
+        for (const h of game.timer.handlers) if (h !== cacheT && h.phase <= 0) { h.phase = h.frequency; if (h !== prodT) h.handler(); }
+       
+        light(prod);
+       
+      }
+      if (dayLeft === done) { const f = cal.festivalDays > 0; dayTick(); if (f !== cal.festivalDays > 0) dirty = true; }
+      game.ticks += done;
+    }
+  }
+  let dirty = true;
+  // cache refresh without recomputing effects: they only change through slow() paths (signature)
+  function light(prod) {
+    if (dirty) {
+      settle(); if (prod) origProduction(); origRefresh(); lastSig = signature(); lastRefresh = game.ticks;
+      if (prod) dirty = false; K = null; return;
+    }
+    bld.calculatePollutionEffects();
+    const pe = bld.pollutionEffects;
+    if (prod) {
+      if (K.skill < Infinity && xpTicks >= K.skill - 1e-6 || Math.abs(pe.pollutionHappines - K.hap) > 1e-9) {
+        settle(); village.updateResourceProduction(); bld.cacheCathPollutionPerTick(); game.updateResources();
+        stats.light++; K = null; return;
+      }
+    }
+    bld.cacheCathPollutionPerTick();
+    if (pe.catnipPollutionRatio !== K.dep) {
+      K.dep = pe.catnipPollutionRatio;
+      catnip.perTickCached = game.fixFloatPointNumber(game.calcResourcePerTick('catnip'));
+      if (K.cat === undefined) K = null; else { K.p[K.cat] = catnip.perTickCached; K.catCon = catnip.perTickCached + game.getResourcePerTickConvertion('catnip'); }
+    }
+  }
+  function slow() {
+    const s0 = signature(), r0 = stats.refreshes;
+    tick(); stats.slow++;
+    if (signature() !== s0) dirty = true;
+    K = null;
+  }
+
   return {
     stats,
     run(n) {
-      for (let i = 0; i < n; i++) tick();
+      runFast(n); if (xpTicks > 0) K = null;
       if (xpTicks > 0) { sim.update(0, xpTicks); xpTicks = 0; }
     },
     dispose() {

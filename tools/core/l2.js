@@ -2,7 +2,8 @@
 // (integrate.js) must match it: <=1e-6 at tick 10, <=1e-3 at ticks 1000/4000, fresh process per state and side.
 // Usage: node tools/core/l2.js            (parent: 24 states + L2x cases, parallel)
 //        node tools/core/l2.js ref        (reference self-test only: repeat and used-game identical)
-//        node tools/core/l2.js child ref|int SAVE|- [PREVSAVE|-] [CASE]
+//        node tools/core/l2.js speed      (integrator ticks/s after warm-up, 24 states x 10 years, one at a time)
+//        node tools/core/l2.js child ref|int|speed SAVE|- [PREVSAVE|-] [CASE]
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '../..');
 const SNAPS = [10, 1000, 4000];
@@ -53,7 +54,14 @@ function child(side, save, prev, kase) {
   if (prev && prev !== '-') { load(prev); run(1000); }
   load(save);
   if (kase) CASES[kase](game);
-  if (side === 'int') integ = require('./integrate').createIntegrator(game);
+  if (side !== 'ref') integ = require('./integrate').createIntegrator(game);
+  if (side === 'speed') {
+    run(4000);                                                // warm-up
+    const from = process.hrtime.bigint(), before = Object.assign({}, integ.stats);
+    run(40000);
+    const tps = 40000 / (Number(process.hrtime.bigint() - from) / 1e9);
+    return log(JSON.stringify({ tps, refreshes: integ.stats.refreshes - before.refreshes, realTicks: integ.stats.realTicks - before.realTicks }));
+  }
   const snaps = {}; const t0 = process.hrtime.bigint();
   let done = 0;
   for (const s of SNAPS) { run(s - done); done = s; snaps[s] = snap(); }
@@ -82,7 +90,8 @@ function errors(ref, int) {
   return out;
 }
 
-async function main(refOnly) {
+async function main(mode) {
+  const refOnly = mode === 'ref';
   const states = [];
   for (const s of [1, 2, 3]) for (const y of [0, 50, 100, 200, 300, 400, 500, 600]) {
     const f = y ? path.join(ROOT, 'tools/harness/saves/local', `long-s${s}`, `y${y}.txt`) : '-';
@@ -91,6 +100,13 @@ async function main(refOnly) {
   }
   const spawn = args => new Promise((res, rej) => cp.execFile(process.execPath, [__filename, 'child', ...args], { maxBuffer: 1 << 26 },
     (e, out, err) => e ? rej(new Error((err || e.message).slice(-400))) : res(JSON.parse(out.trim().split('\n').pop()))));
+  if (mode === 'speed') {
+    const out = [];
+    for (const st of states) out.push(await spawn(['speed', st.file]));
+    const v = out.map(o => o.tps).sort((a, b) => a - b), sum = k => out.reduce((n, o) => n + o[k], 0);
+    console.log(`L2 SPEED: ticks/s median ${Math.round(v[v.length >> 1])}, slowest ${Math.round(v[0])}; ticks/refresh ${(40000 * out.length / sum('refreshes')).toFixed(1)}; realTicks ${sum('realTicks')}`);
+    return;
+  }
   const jobs = [];
   states.forEach((st, i) => {
     const other = states[(i + 11) % states.length].file;     // another year and seed
@@ -143,4 +159,4 @@ async function main(refOnly) {
   process.exit(bad.length ? 1 : 0);
 }
 
-if (process.argv[2] === 'child') child(...process.argv.slice(3)); else main(process.argv[2] === 'ref');
+if (process.argv[2] === 'child') child(...process.argv.slice(3)); else main(process.argv[2]);

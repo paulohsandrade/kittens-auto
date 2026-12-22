@@ -300,3 +300,6 @@ Jobs t130_y150, t130_y250 (outs `tools/harness/out/probe-t130-1222-160452-24740.
 
 ## 2026-12-22 native-sim P3c-1: skip the daily cache refresh
 `node tools/core/l2.js` (PC, direct): L2 PASS 24/24 + 5/5; max err t10 6.4e-9 t1000 5.9e-4 t4000 2.5e-4; realTicks 0; ticks/refresh 17.5 (was ~3.9); ticks/s median 5256 (was 2390; real 1279). KG_GAP=40 FAILS (2 states, t1000 2.7e-3), gap stays 20. Still ~400x from 2M: needs closed-form jumps (P3c-2).
+
+## 2026-12-22 native-sim P3c-2a: flat per-tick kernel
+`node tools/core/l2.js` (PC, direct): L2 PASS 24/24 + 5/5; max err t10 3.4e-9 t1000 3.0e-8 t4000 2.1e-5; realTicks 0. `l2.js speed` (new mode): median 122992 ticks/s, slowest 15826, 64.9 ticks/refresh (before: 13596 on s1y300 warm). The 3 failures of the prototype were a luxury running out not flagged as a change. Planner: 2M not realistic in JS, ~300-400k expected.
