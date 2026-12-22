@@ -357,9 +357,10 @@ def cmd_coregen(a):
 
 
 def cmd_coretest(a):
-    r = subprocess.run([sys.executable, str(ROOT / 'tools' / 'core' / 'l1.py')], capture_output=True, text=True, cwd=str(ROOT))
-    rep = Report('coretest-l1')
-    for l in (r.stdout or 'L1 CRASH ' + r.stderr[-600:]).splitlines(): rep.say(l[:220])
+    cmd = ['node', str(ROOT / 'tools' / 'core' / 'l2.js')] if a.layer == 'L2' else [sys.executable, str(ROOT / 'tools' / 'core' / 'l1.py')]
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
+    rep = Report('coretest-' + a.layer.lower())
+    for l in (r.stdout or a.layer + ' CRASH ' + r.stderr[-600:]).splitlines(): rep.say(l[:220])
     rep.end()
 
 
@@ -489,7 +490,7 @@ def main():
     sp = ap.add_subparsers(dest='cmd', required=True)
     sp.add_parser('status')
     sp.add_parser('coregen')
-    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1'])
+    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2'])
     g = sp.add_parser('gate'); g.add_argument('--update', action='store_true')
     b = sp.add_parser('bench'); add_start(b); b.add_argument('variants', nargs='*')
     b.add_argument('--ticks', type=int, default=200000); b.add_argument('--seeds', type=int, default=4)
