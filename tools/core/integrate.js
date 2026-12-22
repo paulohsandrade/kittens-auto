@@ -296,16 +296,19 @@ function createIntegrator(game, opts) {
         light(prod);
        
       }
-      if (dayLeft === done) { const f = cal.festivalDays > 0; dayTick(); if (f !== cal.festivalDays > 0) dirty = true; }
+      if (dayLeft === done) { const f = cal.festivalDays > 0; dayTick(); if (f !== cal.festivalDays > 0) dirty = FULL; }
       game.ticks += done;
     }
   }
-  let dirty = true;
+  const SEASON = 1, FULL = 2;
+  let dirty = FULL;
   // cache refresh without recomputing effects: they only change through slow() paths (signature)
   function light(prod) {
     if (dirty) {
       if (!prod) return;              // the next production handler refreshes everything once
-      settle(); origProduction(); origRefresh(); lastSig = signature(); lastRefresh = game.ticks;
+      settle(); origProduction();
+      if (dirty === SEASON) game.updateResources(); else origRefresh();   // the season change already refreshed
+      lastSig = signature(); lastRefresh = game.ticks;
       dirty = false; K = null; return;
     }
     bld.calculatePollutionEffects();
@@ -324,9 +327,9 @@ function createIntegrator(game, opts) {
     }
   }
   function slow() {
-    const s0 = signature(), r0 = stats.refreshes;
+    const s0 = signature(), season = cal.season, year = cal.year;
     tick(); stats.slow++;
-    if (signature() !== s0) dirty = true;
+    if (signature() !== s0) dirty = cal.season !== season && cal.year === year && dirty !== FULL ? SEASON : FULL;
     K = null;
   }
 
