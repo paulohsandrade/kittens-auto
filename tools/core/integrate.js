@@ -34,13 +34,16 @@ function createIntegrator(game, opts) {
   }
 
   function signature() {
-    let on = 0;
+    let on = 0, bits = '', word = 0, i = 0;
     for (const b of bld.buildingsData) if (b.on) on += b.on;
+    for (const r of resPool.resources) {   // a luxury running out changes happiness
+      if (r.value > 0) word |= 1 << i;
+      if (++i === 30) { bits += word + ','; word = 0; i = 0; }
+    }
     return [village.getKittens(), game.deadKittens, cal.season, cal.year, cal.festivalDays > 0, cal.weather,
       Math.floor(resPool.get('compedium').value * 10), Math.floor(resPool.get('manuscript').value),
       resPool.get('tanker').value, convSum, convCount, bld.get('steamworks').jammed, on,
-      bld.getPollutionLevel(),
-      resPool.resources.map(r => r.value > 0 ? 1 : 0).join('')].join();   // a luxury running out changes happiness
+      bld.getPollutionLevel(), bits + word].join();
   }
 
   // The calendar's daily "policy hack" (upgrade authocracy) refreshes every cache once per game day;
@@ -66,6 +69,14 @@ function createIntegrator(game, opts) {
     origRefresh();
     lastSig = sig; lastRefresh = game.ticks;
   };
+
+  // Timers that only feed the UI/achievements: once per season and at the end of run().
+  const rare = handlers.filter(h => h.frequency === 25 || h.frequency === 50).map(h => [h, h.handler]);
+  const queue = handlers.filter(h => h !== production && h.frequency === 10).map(h => [h, h.handler]);
+  if (rare.length !== 3 || queue.length !== 1) throw new Error('timer handlers moved');
+  for (const [h] of rare) h.handler = () => {};
+  queue[0][0].handler = () => { if (game.time.queue.queueItems.length) queue[0][1](); };
+  function flushRare() { for (const [, f] of rare) f(); }
 
   function resStep() {
     if (fresh) { fresh = false; resPool.update(); return; }
@@ -103,6 +114,15 @@ function createIntegrator(game, opts) {
     village.map.update();
   }
 
+  // Season/year change: onNewSeason/onNewYear refresh every cache 2-10x in a row; once at the end is enough.
+  function seasonTick() {
+    const wrapped = game.updateCaches, season = cal.season;
+    let wanted = 0;
+    game.updateCaches = () => { wanted++; };
+    try { cal.tick(); } finally { game.updateCaches = wrapped; if (wanted) game.updateCaches(); }
+    if (cal.season !== season) flushRare();
+  }
+
   function tick() {
     convSum = 0; convCount = 0;
     resStep();
@@ -127,8 +147,7 @@ function createIntegrator(game, opts) {
     game.timer.update();
     game.time.update();
     // season change refreshes caches inside calendar.tick: happiness must be current
-    if (cal.day + 0.15 >= cal.daysPerSeason) settle();
-    cal.tick();
+    if (cal.day + 0.15 >= cal.daysPerSeason) { settle(); seasonTick(); } else cal.tick();
     game.ticks++;
     stats.ticks++;
   }
@@ -202,7 +221,9 @@ function createIntegrator(game, opts) {
   }
   const DAY = 10;
   function dayTick() { // calendar.tick at a day change, season/year excluded
-    const w = game.updateCaches; game.updateCaches = () => {}; try { cal.onNewDay(); } finally { game.updateCaches = w; }
+    const w = game.updateCaches, u = game.upgrade;
+    game.updateCaches = () => {}; game.upgrade = origUpgrade;   // no refresh either way: skip the signature check
+    try { cal.onNewDay(); } finally { game.updateCaches = w; game.upgrade = u; }
   }
   const prodT = game.timer.handlers[0], cacheT = game.timer.handlers[1];
   function runFast(n) {
@@ -279,10 +300,12 @@ function createIntegrator(game, opts) {
     run(n) {
       runFast(n); if (xpTicks > 0) K = null;
       if (xpTicks > 0) { sim.update(0, xpTicks); xpTicks = 0; }
+      flushRare();
     },
     dispose() {
       game.updateCaches = origCaches; resPool.getAmtDependsOnStock = origAmt; game.upgrade = origUpgrade;
       production.handler = origProduction; caches.handler = origRefresh;
+      for (const [h, f] of rare.concat(queue)) h.handler = f;
     },
   };
 }

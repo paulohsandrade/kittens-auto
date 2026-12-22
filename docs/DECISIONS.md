@@ -15,6 +15,7 @@ User decisions still in force (details and reasons in the entries below):
 - Sessions (12-04): coordinator + subagents; new chats start from HANDOVER + NEXT_PROMPT.
 
 ## User decisions (binding unless the user changes them)
+- **2026-12-22 — Native sim P3 speed goal:** 300-400k ticks/s is the final P3 goal (replaces 2M), since the script will be the main cost from P6/P8. P3c-3 may add L2 cases for calciner/mint/magneto/reactor so they do not fall on the slow path.
 - **2026-12-10 — Model routing & PR release flow:** Single-task chats run on main Sonnet + `quick` (Haiku) for runner jobs, log/source greps, audits, and commits (`worker` Sonnet reserved strictly for parallel `/next auto` tasks; `planner` Opus only for design/unknown bugs). `/finish` ships via one `dev` -> `main` merge PR after `gate.py` passes and `VERSION` bumps.
 - 2026-12-10: backlog is ordered by impact (gain per effort, from the t130 probe); P3 ships/gold first.
 - 2026-12-01 Goal of run 1: 130 kittens (≥ 60 paragon → Engineering, Golden Ratio, Diplomacy at end of run 2).
