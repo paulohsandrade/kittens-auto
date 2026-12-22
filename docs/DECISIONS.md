@@ -181,3 +181,8 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 
 ## 2026-12-17 native simulator
 - User: build a fast native simulator (>=100x, no loss vs gate) and use it for decision search. Route: standalone Node engine running the real script unchanged; Rust/WASM stage later (`docs/plans/native-sim.md` §8, after P7; ask before installing Rust). '100x' = runs per hour on all cores; sim-only 'wake' switch in the script allowed (off by default); night runs may use all 12 threads. Still open: ~12-14 chats budget + kill rules (§6) not yet explicitly accepted.
+
+## 2026-12-22 native simulator: owner answers to plan §7
+- 2026-12-22 (user): All 5 questions of `docs/plans/native-sim.md` §7 = YES: standalone Node engine (Rust/WASM only later, if P0/P7 show a real bottleneck); "100x" = overnight multi-core throughput; opt-in sim-only wake switch (off by default); night runs may use all 12 threads; the ~12-14 chat budget and the §6 kill rules are accepted.
+- 2026-12-22 (user): Queue order: P0 (profile spike) first; `probe t130` at y150/y250 (plateau diagnosis y100-300) right alongside or right after. Night tuner (item 2b) stays on hold until the Node sim passes L6.
+- 2026-12-22 (user): No live run is active; the user waits to play until the Run 1 script (y0 -> 130 kittens) is optimized and verified. Pre-reset checklist (item 5) is parked until then.

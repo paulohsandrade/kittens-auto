@@ -288,3 +288,14 @@ Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoo
 
 ## 2026-12-11 tuner --t130 smoke (0.5 h, seeds 1-3, par 3)
 26 variants, 0 deaths, 0 crash, 58 s/game. Base T(130) 631.7 (629/622/644); unseen 11-14 base 662/650/623/652. Best so far t130K=6.4, t130MinKittens=50, t130ScaleYears=12.5: +12 y on s1-3 (noise, below the 15 y bar). Only a smoke test; the 8 h night is not run.
+
+## 2026-12-22 P0 profile spike, part 1 (Chromium; native-sim plan P0)
+Tool: `tools/harness/p0.py SAVE --ticks 10000` (one cycle every 20 ticks, CPU profiler 100 us sampling, so absolute numbers include some profiler overhead). Runner jobs p0-y100/150/200/300.
+| save (year) | us per script cycle | script's own JS | game.* / native rest |
+|---|---|---|---|
+| y100 | 998 | 568 us (60%) | 430 us |
+| y150 | 1536 | 772 us (52%) | 764 us |
+| y200 | 1798 | 841 us (48%) | 957 us |
+| y300 | 2234 | 1057 us (48%) | 1177 us |
+Reading: pure script own logic is 0.6-1.1 ms/cycle, above the 300 us kill threshold (plan §6 rule 1), and it grows with game size. A cycle every 20 ticks at 100x (7M ticks/s) would need ~3 us/cycle: impossible, so the core alone cannot reach 100x per process; the wake switch (P8) / fewer cycles is mandatory. Per rule 1 the per-process gain is capped ~5x; continue for multi-core throughput only (this is how the owner defined 100x on 2026-12-22, DECISIONS).
+Not yet done: part 2 (script in Node against a frozen dumped game) and a profiler-free timing; the cycle's heaviest own functions not yet ranked.
