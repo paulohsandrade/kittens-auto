@@ -3,6 +3,9 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-22 native-sim P5b: actions L4 test
+`node tools/core/l4.js` PASS both parts, event dates exact 300/300; before the fix, 48 seeds: 28/48 exact (integrator missed actions, stale caches up to ~0.1% drift). L3 13/13; L2 24/24 + 11/11; speed median 327k, slowest 272k ticks/s (local).
+
 ## 2026-12-22 native-sim P5a: calendar L4 test
 `node tools/core/l4.js` PASS: event dates exact 300/300, means off 0/92. L3 13/13; L2 24/24 + 11/11; `l2.js speed` median 301k, slowest 235k ticks/s. Calendar has its own RNG stream in the test (map fauna draws ~13 numbers per tick).
 
