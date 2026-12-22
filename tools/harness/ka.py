@@ -358,9 +358,11 @@ def cmd_coregen(a):
 
 def cmd_coretest(a):
     cmd = ['node', str(ROOT / 'tools' / 'core' / 'l2.js')] if a.layer == 'L2' else [sys.executable, str(ROOT / 'tools' / 'core' / 'l1.py')]
+    if a.layer == 'L5':
+        cmd = [sys.executable, str(ROOT / 'tools' / 'core' / 'l5rec.py'), '--cycles', str(a.cycles)] + (['--replay-only'] if a.replay_only else [])
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
     rep = Report('coretest-' + a.layer.lower())
-    for l in (r.stdout or a.layer + ' CRASH ' + r.stderr[-600:]).splitlines(): rep.say(l[:220])
+    for l in (r.stdout or a.layer + ' CRASH ' + r.stderr[-600:]).splitlines(): rep.say(l[:600 if a.layer == 'L5' else 220])
     rep.end()
 
 
@@ -490,7 +492,9 @@ def main():
     sp = ap.add_subparsers(dest='cmd', required=True)
     sp.add_parser('status')
     sp.add_parser('coregen')
-    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2'])
+    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2', 'L5'])
+    ct.add_argument('--cycles', type=int, default=2000, help='L5: recorded script cycles')
+    ct.add_argument('--replay-only', action='store_true', help='L5: reuse the last recording')
     g = sp.add_parser('gate'); g.add_argument('--update', action='store_true')
     b = sp.add_parser('bench'); add_start(b); b.add_argument('variants', nargs='*')
     b.add_argument('--ticks', type=int, default=200000); b.add_argument('--seeds', type=int, default=4)
