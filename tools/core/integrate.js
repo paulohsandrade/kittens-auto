@@ -193,7 +193,8 @@ function createIntegrator(game, opts) {
     for (const p of game.space.planets) for (const b of p.buildings) if (b.action && b.val > 0) return 'space';
     if (game.workshop.crafts.some(c => c.value > 0)) return 'crafts';
     if (cal.day < 0 || game.time.isAccelerated || game.challenges.challenges.some(c => c.active && c.name !== 'ironWill')) return 'mode';
-    if (cal.observeRemainingTime > 0 || !game.diplomacy.hasUnlockedRaces() && cal.year >= unlockYear()) return 'dipl';
+    if (game.village.map.currentBiome) return 'explore';
+    if (!game.diplomacy.hasUnlockedRaces() && cal.year >= unlockYear()) return 'dipl';
     return '';
   }
   function xpRate() { // same as sim.update's skillXP for one tick
@@ -253,10 +254,25 @@ function createIntegrator(game, opts) {
     return safe;
   }
   const authocracy = game.science.getPolicy('authocracy');
+  // random events: a resource appearing from zero, or an upgrade (alicorn), needs a full refresh
+  let eventDirty = false;
+  const origEvent = resPool.addResEvent;
+  resPool.addResEvent = function (name) {
+    const r = resPool.get(name), zero = !r.value;
+    const gain = origEvent.apply(this, arguments);
+    if (zero && r.value) eventDirty = true;
+    return gain;
+  };
   function dayTick() { // calendar.tick at a day change, season/year excluded
     const w = game.updateCaches, u = game.upgrade;
     // no refresh either way; the daily authocracy recompute only matters once that policy is researched
-    game.updateCaches = () => {}; game.upgrade = authocracy.researched ? origUpgrade : () => {};
+    game.updateCaches = () => {};
+    game.upgrade = function (list) {
+      const daily = list.policies && list.policies.length === 1 && list.policies[0] === 'authocracy';
+      if (daily && !authocracy.researched) return;
+      if (!daily) eventDirty = true;
+      return origUpgrade.apply(this, arguments);
+    };
     try { cal.onNewDay(); } finally { game.updateCaches = w; game.upgrade = u; }
   }
   const prodT = game.timer.handlers[0], cacheT = game.timer.handlers[1];
@@ -275,8 +291,8 @@ function createIntegrator(game, opts) {
       if (Math.floor(cal.day) + 1 >= cal.daysPerSeason && dayLeft === m) m--;      // season change: slow tick
       if (sim.kittens.length < sim.maxKittens) m = Math.min(m, Math.floor((1 - sim.nextKittenProgress) / K.kpt) - 1);
       if (K.catCon < 0) m = Math.min(m, Math.floor(catnip.value / -K.catCon) - 2);
+      if (cal.observeRemainingTime > 0) m = Math.min(m, cal.observeRemainingTime - 1);   // timeout: slow tick
       const done = m > 0 ? fast(K, m) : 0;
-     
       if (!done) { slow(); left--; continue; }
       stats.kt += done;
       // the rest of those ticks, in bulk
@@ -287,6 +303,8 @@ function createIntegrator(game, opts) {
       for (const h of game.timer.handlers) h.phase -= done;
       cal.day = Math.round((cal.day + done * 0.1) * 100) / 100;
       stats.ticks += done; left -= done;
+      if (cal.observeRemainingTime > 0) cal.observeRemainingTime -= done;
+      mapRegen(done);
       // timers (they fire inside the last tick, before calendar)
       if (cacheT.phase <= 0) {
         cacheT.phase = 5;
@@ -296,9 +314,20 @@ function createIntegrator(game, opts) {
         light(prod);
        
       }
-      if (dayLeft === done) { const f = cal.festivalDays > 0; dayTick(); if (f !== cal.festivalDays > 0) dirty = FULL; }
+      if (dayLeft === done) {   // random events: a new luxury or an ended festival needs a full refresh
+        const f = cal.festivalDays > 0;
+        eventDirty = false;
+        dayTick();
+        if (f !== cal.festivalDays > 0 || eventDirty) { dirty = FULL; K = null; }
+      }
       game.ticks += done;
     }
+  }
+  // village.map.update's regeneration while nobody explores (fauna spawns only on slow ticks)
+  function mapRegen(n) {
+    const map = village.map, maxE = map.getMaxEnergy(), maxHp = map.getMaxHP();
+    map.energy = Math.min(map.energy + 0.5 * n, maxE);
+    map.squad.hp = Math.min(map.squad.hp + 0.2 * n, maxHp);
   }
   const SEASON = 1, FULL = 2;
   let dirty = FULL;
@@ -342,7 +371,7 @@ function createIntegrator(game, opts) {
       flushRare();
     },
     dispose() {
-      game.updateCaches = origCaches; resPool.getAmtDependsOnStock = origAmt; game.upgrade = origUpgrade;
+      game.updateCaches = origCaches; resPool.getAmtDependsOnStock = origAmt; resPool.addResEvent = origEvent; game.upgrade = origUpgrade;
       production.handler = origProduction; caches.handler = origRefresh;
       for (const [h, f] of rare.concat(queue)) h.handler = f;
     },
