@@ -252,10 +252,11 @@ function createIntegrator(game, opts) {
     for (let i = 0; i < N; i++) act[i].value = v[i];
     return safe;
   }
-  const DAY = 10;
+  const authocracy = game.science.getPolicy('authocracy');
   function dayTick() { // calendar.tick at a day change, season/year excluded
     const w = game.updateCaches, u = game.upgrade;
-    game.updateCaches = () => {}; game.upgrade = origUpgrade;   // no refresh either way: skip the signature check
+    // no refresh either way; the daily authocracy recompute only matters once that policy is researched
+    game.updateCaches = () => {}; game.upgrade = authocracy.researched ? origUpgrade : () => {};
     try { cal.onNewDay(); } finally { game.updateCaches = w; game.upgrade = u; }
   }
   const prodT = game.timer.handlers[0], cacheT = game.timer.handlers[1];
@@ -316,7 +317,7 @@ function createIntegrator(game, opts) {
       }
     }
     bld.cacheCathPollutionPerTick();
-    if (pe.catnipPollutionRatio !== K.dep) {
+    if (Math.abs(pe.catnipPollutionRatio - K.dep) > 1e-5) {   // smaller drift waits for the next refresh
       K.dep = pe.catnipPollutionRatio;
       catnip.perTickCached = game.fixFloatPointNumber(game.calcResourcePerTick('catnip'));
       if (K.cat === undefined) K = null; else { K.p[K.cat] = catnip.perTickCached; K.catCon = catnip.perTickCached + game.getResourcePerTickConvertion('catnip'); }
