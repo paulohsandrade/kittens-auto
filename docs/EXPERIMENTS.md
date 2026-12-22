@@ -299,3 +299,27 @@ Tool: `tools/harness/p0.py SAVE --ticks 10000` (one cycle every 20 ticks, CPU pr
 | y300 | 2234 | 1057 us (48%) | 1177 us |
 Reading: pure script own logic is 0.6-1.1 ms/cycle, above the 300 us kill threshold (plan §6 rule 1), and it grows with game size. A cycle every 20 ticks at 100x (7M ticks/s) would need ~3 us/cycle: impossible, so the core alone cannot reach 100x per process; the wake switch (P8) / fewer cycles is mandatory. Per rule 1 the per-process gain is capped ~5x; continue for multi-core throughput only (this is how the owner defined 100x on 2026-12-22, DECISIONS).
 Not yet done: part 2 (script in Node against a frozen dumped game) and a profiler-free timing; the cycle's heaviest own functions not yet ranked.
+
+## 2026-12-22 P0 profile spike, part 2 (real script in plain Node, no profiler) - FINAL go/no-go
+Tools: `tools/harness/p0node.js SAVE --cycles N` (loads the real game core in plain Node with stubbed DOM/jQuery/React/dojo, no jsdom, no new dependency; loads a real save; runs 20 game ticks + the unchanged `kittens-auto.js` cycle(), timed with hrtime), `tools/harness/cpuprof_top.js` (ranks functions under cycle() from `node --cpu-prof`), `p0.py --no-prof` (Chromium without profiler, runner jobs p0np-*).
+Result 1 - the game core runs in Node as-is (resetState, save load, tick, script boot all work after ~5 stubs): route D is feasible, no C needed to start.
+Result 2 - us per script cycle (500 cycles; cycle every 20 ticks), same saves:
+| save | Chromium, no profiler | Node | Node game tick (us/tick) |
+|---|---|---|---|
+| y100 | 1074 | 1737 | 326 |
+| y150 | 1652 | 2161 | 340 |
+| y200 | 1668 | 2538 | 344 |
+| y300 | 2042 | 2352 | 338 |
+Chromium game tick ~230-250 us/tick (4.5-5.1 ms per 20 ticks). Node is 1.2-1.6x slower than Chromium on this first try (portable `declare.js` classes, stub Proxies; not tuned; machine noise ~10%). Earlier profiled Chromium numbers (998/1536/1798/2234) were close to these, so the profiler added little.
+Result 3 - where the cycle goes (Node, y300, CPU profile under cycle()): kittens-auto.js own code 52%; game.js 21% (`getEffect` alone 14.5%), buildings.js 10% (`getPricesWithAccessor`/`getPrices` ~7%), core.js 6%, workshop.js 3%, declare.js 2%.
+Top script functions (self time): storageFor 5.4%, costWS 3.7%, chooseTarget 3.1%, next 2.4%, T 1.8%, valueWS 1.8%. Top game calls: getEffect 14.5%, getPricesWithAccessor 3.8%, getPrices 2.9%, getCraft 2.3%, updateMetaEffectCached 2.0%, getAmbassadorEffect 1.9%, getCraftRatio 1.8%. Cost is spread thin (no function above 15%), so there is no single quick fix inside the script; cached `getEffect`/prices in the facade is the one visible lever (~20% of a cycle).
+Go/no-go table (plan §6 rule 1 = script >300 us/cycle -> per-process gain capped; continue only for throughput):
+| question | answer | verdict |
+|---|---|---|
+| Does the real script run unchanged in Node on the real game core? | yes | GO |
+| Is script+game-call cost per cycle <300 us? | no: 1.1-2.5 ms, grows with game size | rule 1 TRIGGERED |
+| Is Node faster than Chromium per cycle? | no, 1.2-1.6x slower untuned | no gain per cycle |
+| Is the game core the bottleneck? | no at 1 cycle/20 ticks: 20 ticks = 4.5-7 ms vs cycle 1-2.5 ms, but a jumping core (P3) removes the tick part, leaving the script | script is the wall after P3 |
+| Can 100x per single run be reached? | no (a run needs thousands of cycles at ~2 ms); only via fewer cycles (wake switch P8) times multi-core | per-run 100x NO |
+| Can 100x overnight throughput (12 threads, owner definition 2026-12-22) be reached? | plausible only with wake switch + jumping core; not proven | CONDITIONAL GO |
+Decision for the plan: continue to P1 under the owner's throughput definition, but make P8 (wake switch) and facade caching of `getEffect`/prices part of the target from the start, and re-check after P3 with a measured ticks/s and cycles/run. Rust/WASM (R0): the numbers say the script, not the game core, is the wall, so a core-only Rust port would not pay yet.

@@ -9,7 +9,7 @@ import kg
 from playwright.sync_api import sync_playwright
 
 ap = argparse.ArgumentParser()
-ap.add_argument('save'); ap.add_argument('--ticks', type=int, default=10000); ap.add_argument('--every', type=int, default=20)
+ap.add_argument('save'); ap.add_argument('--ticks', type=int, default=10000); ap.add_argument('--every', type=int, default=20); ap.add_argument('--no-prof', action='store_true')
 a = ap.parse_args()
 with sync_playwright() as p:
     b = kg.launch_browser(p)
@@ -17,9 +17,12 @@ with sync_playwright() as p:
     page.add_init_script('localStorage.setItem(%s, %s);' % (json.dumps(kg.SAVE_KEY), json.dumps(Path(a.save).read_text())))
     kg.boot(page, 'fresh', True, {})
     cdp = page.context.new_cdp_session(page)
-    cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 100}); cdp.send('Profiler.start')
+    if not a.no_prof: cdp.send('Profiler.enable'); cdp.send('Profiler.setSamplingInterval', {'interval': 100}); cdp.send('Profiler.start')
     r = page.evaluate(kg.RUN_JS, {'from': 0, 'ticks': a.ticks, 'cycleEvery': a.every, 'useScript': True, 'reportEvery': 0})
-    prof = cdp.send('Profiler.stop')['profile']; b.close()
+    prof = None if a.no_prof else cdp.send('Profiler.stop')['profile']; b.close()
+cycles = a.ticks // a.every
+if a.no_prof:
+    print(f"NOPROF save={Path(a.save).name} ticks={a.ticks} wall_ms={r['ms']} cycles={cycles} cycleMs={r['cycleMs']} us_per_cycle={1000*r['cycleMs']/max(1,cycles):.0f} ms_per_20ticks_game={(r['ms']-r['cycleMs'])/(a.ticks/20):.2f} year={r['year']}"); sys.exit(0)
 nodes = {n['id']: n for n in prof['nodes']}
 parent = {c: n['id'] for n in prof['nodes'] for c in n.get('children', [])}
 selft = collections.Counter()
