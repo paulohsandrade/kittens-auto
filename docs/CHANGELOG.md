@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-22): native-sim P6 (1/2) (e8152d5): L5 recorder + replayer (`ka.py coretest L5`), first report 1974/2000 identical (98.70%, goal 99.5%). Script untouched.
 - harness (2026-12-22): native-sim P5b done (c72925f), L4 complete: `tools/core/l4.js` calendar + player actions PASS 300/300 (means off 0/94 and 0/194); the integrator now refreshes caches after actions between runs. L3 13/13, L2 24/24 + 11/11, median ~327k. Script untouched.
 - harness (2026-12-22): native-sim P5a done (3fc6685): calendar test `tools/core/l4.js` PASS, 300 seeds x 1 year, event dates exact 300/300, means off 0/92; fixed observe countdown, map regen and event refresh in the integrator. L3 13/13, L2 24/24 + 11/11, median ~301k. Script untouched.
 - harness (2026-12-22): native-sim P4 done (a32cf1c): village test `tools/core/l3.js` PASS 13/13 (max err 1.3e-12, 32 arrivals, 113 deaths); L2 PASS 24/24 + 11/11; median ~305k ticks/s. Script untouched.

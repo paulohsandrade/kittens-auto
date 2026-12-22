@@ -2,11 +2,11 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: native-sim P6, first of 2 chats (BACKLOG 1): record each real script cycle (game state + actions) and replay it on core + script in Node (L5).
-Route: sonnet+quick (planner only after 2 failed fix chats)
-Read first: `docs/plans/native-sim.md` (grep `L5`, `P6`); `tools/harness/p0node.js` (script already runs in Node); `tools/core/loadgame.js`; `boot` in `tools/core/l2.js`.
-Do: 1) recorder: per cycle, save the state before and the actions the script took. 2) replayer in new `tools/core/l5.js`: load each state in Node, run the script once, compare actions. 3) run it; heavy recording only through the PC runner.
-Done when: recorder + replayer work and a first L5 mismatch report exists (final goal, 2nd chat: identical actions in >=99.5% of 2000 cycles, 100% of misses traced to RNG).
+Goal: native-sim P6, 2nd of 2 chats (BACKLOG 1): raise L5 from 98.70% to >=99.5% identical cycles, every miss traced.
+Route: sonnet+quick (planner only if this fix chat fails)
+Read first: `tools/core/l5.js`, `l5cap.js`, `l5rec.py`; report in `tools/harness/out/l5/report.txt`; `docs/plans/native-sim.md` (grep `L5`).
+Do: 1) trace the 26 misses (all in segment y500; farmer/scholar jobs). 2) trace load differences `max:kittens` (1946 cycles), `rate:catnip` (767), `res:temporalFlux` (163). 3) fix in `tools/core/*`; rerun `ka.py coretest L5 --replay-only` (harness Python: `tools/runner/python.txt`); full 2000 re-record only through the PC runner.
+Done when: L5 identical >=99.5% of 2000 cycles and 100% of misses traced to RNG (or the cause written down as a finding).
 Do NOT: change `kittens-auto.js` behaviour; rewrite game code; go past 2 failed fix chats; lose speed (median 327k).
 Ask me before: any release to main (PR #19 dev -> main stays open), installing Rust.
 
@@ -18,6 +18,7 @@ Ask me before: any release to main (PR #19 dev -> main stays open), installing R
 
 ## Now
 (older entries: `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-22: native-sim P6 (1/2) done (e8152d5): L5 recorder + replayer, 1974/2000 identical (98.70%). Script untouched.
 - 2026-12-22: native-sim P5b done (c72925f), L4 complete: actions test PASS 300/300, L3 13/13, L2 24/24 + 11/11, median ~327k ticks/s. Script untouched.
 - 2026-12-22: native-sim P5a done (3fc6685): L4 calendar PASS 300/300, L3 13/13, L2 24/24 + 11/11, median ~301k ticks/s. Script untouched.
 - 2026-12-22: native-sim P4 done (a32cf1c): L3 PASS 13/13, L2 PASS 24/24 + 11/11, median ~305k ticks/s. Script untouched.
