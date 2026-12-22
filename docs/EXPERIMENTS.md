@@ -3,6 +3,12 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-22 t130z: 3 structural flags, from zero (0.10.10 + flags, all default off)
+`long --seeds 1-6 --segments 8 --ticks 400000 --sim --sim-shim --jump 300 --tag _z<V> --set ...` (runner, ~320 s/variant, 0 deaths).
+Flags: A `msTier1=["concreteHuts"],msSlackYears=20`; B `msTier1=["fascism"],msSlackYears=20`; C `shipBatchMin=150` (ships only as one committed batch if its batch delta-T > 0).
+k130 per seed s1..s6 (mean): base 626 578 601 622 694 800* (653.5); A 642 583 613 639 692 626 (632.5); B 669 583 597 612 683 653 (632.8); C 594 592 619 621 675 628 (621.5). *s6 base not reached by y800 (125 kittens), counted 800.
+Without s6: base 624.2, A 633.8, B 628.8, C 620.2. A, B and C all got seed 6 to 130 before y800, but the mean differences (-21/-21/-32 with s6, ~0 without) are inside the ~±40 y seed noise. Not confirmed: needs ~50 seeds in the fast simulator. ABC not run (`--set` splits on commas, lists unsupported). Defaults unchanged; manual tuning stopped (user 2026-12-22), next = native sim P1.
+
 ## 2026-12-17 ML Phase 0 real-runner check (0.10.10)
 `long --fixture y300:1 --seeds 1 2 3 --segments 6 --set pw.*` (runner, 0 deaths): 0.10.9 (pw=0) k130 583/592/581 = 585.3; 0.10.10 defaults 557/574/581 = 570.7 (-14.6 y; sim said -32.8); night-2 weights (CMA-ES 106 gens, sim unseen +17.2 y) 571/564/579 = 571.3 (no gain). First attempt invalid: dotted `--set` keys were ignored (fixed). Conclusion: weights tuning gives ~2.5%; sim overstates ~2x; Phase 1 stopped.
 

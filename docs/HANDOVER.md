@@ -2,12 +2,11 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 1, plateau diagnosis y100-300: which actions have the largest delta-T at y150 and y250.
-Route: sonnet+quick
-Read first: grep `t130` in `docs/EXPERIMENTS.md` ("t130 probe"); `python tools/harness/ka.py probe -h`; `tools/harness/probes/t130.js` top; fixtures `ka.py fixture` (y150/y250 or `tools/harness/saves/long-s1*`).
-Do: 1. Via `quick` on the runner: `ka.py probe t130 --fixture y150` and `y250` (current version 0.10.10 saves; if no y250 fixture, make one with `ka.py fixture`). 2. Rank actions by delta-T. 3. Write the ranked list in EXPERIMENTS.
-Done when: ranked list of the biggest slack in y100-300 is in EXPERIMENTS; only then decide on structural ideas.
-Do NOT: edit `kittens-auto.js` during a runner job; judge by sim alone; change defaults without user approval.
+Goal: native-sim P1 (`docs/plans/native-sim.md` §3): `ka.py coregen` dumps `tools/core/meta.json` from the real game (via `kg.py --eval-file`), a save loader, and the Node Proxy facade skeleton (unported `game.*` member throws). Done when differential test L0 (meta.json vs live game objects) passes 100%.
+Route: sonnet+quick (runner jobs via quick)
+Read first: plan §1-2 (L0 row); `tools/harness/p0node.js` (stubbed game core in Node, save loader); EXPERIMENTS native-sim P0 entry (grep `p0node`).
+Do NOT: edit `kittens-auto.js` during a runner job; change defaults without user approval; start P2 before L0 passes.
+Context: manual tuning stopped (user 2026-12-22). t130z result in EXPERIMENTS; flags msTier1/msSlackYears/shipBatchMin are in `kittens-auto.js` default OFF, uncommitted on dev; their 50-seed test is BACKLOG 2a. BACKLOG 1 (plateau diagnosis) is done (commit 75d4276).
 Ask me before: any release to main, installing Rust.
 
 ## After that

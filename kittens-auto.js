@@ -103,6 +103,9 @@
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     cultureGoalDT: false,          // BACKLOG 10 (t130): culture storage taken for a goal (Fascism) carries that goal's delta-T
                                    // minus the storage mix's village time; else it is scored as a plain building (dT ~0)
+    msTier1: [],                   // EXP (user 2026-12-22): milestone ids whose next chain step is tier 1 (ahead of economy), e.g. ['concreteHuts','fascism']
+    msSlackYears: 0,               // EXP: extra slack (years) for the msTier1 milestones' delta-T test
+    shipBatchMin: 0,               // EXP: >0 = t130 ships only as one committed batch up to this many ships (no partial investing); 0 = old per-ship scoring
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
     milestones: [
       { id: 'fascism', goal: { type: 'pol', name: 'fascism' }, also: [{ type: 'bld', name: 'factory', n: 1 }] },
@@ -1706,6 +1709,26 @@
       if (res('ship') && res('ship').value >= (Number(S.shipCap) || 400)) return null;
       const prices = craft.prices.map((q) => ({ name: q.name, val: q.val }));
       const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
+      if (S.shipBatchMin > 0 && res('ship')) {
+        // Committed batch: decide once whether going to shipBatchMin pays (batch delta-T), then build until reached.
+        const have = res('ship').value, goal = state.shipGoal || 0;
+        if (have < 1) return null;
+        if (!(goal > have)) {
+          state.shipGoal = 0;
+          const nowD = dayNow();
+          if (state.shipBatchDay && nowD - state.shipBatchDay < 100) return null;
+          state.shipBatchDay = nowD;
+          const target = Math.min(Number(S.shipCap) || 400, Math.max(Number(S.shipBatchMin), Math.ceil(have)));
+          const n = Math.ceil(target - have);
+          if (n < 1) return null;
+          const units = n / (1 + game.getResCraftRatio('ship')), bp = [];
+          for (const q of craft.prices) bp.push({ name: q.name, val: q.val * units });
+          let d; try { d = chainDelta('ships' + n, [{ type: 'ship', n }], bp); } catch (e) { return null; }
+          if (!(d > 0)) return null;
+          state.shipGoal = target;
+          log(`Ship batch: +${n} ships to ${target} saves ${Math.round(d)}s of T(130) -> build`);
+        }
+      }
       return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'more titanium per zebra trade (t130)', tier: 2, score: (eta + 5) / w };
     }
     return { rescore, delta, chainDelta, shipCandidate, T0: () => T0().T, needs: () => (T0().needs || {}), reset: () => { base = null; for (const k in cache) delete cache[k]; } };
@@ -1986,13 +2009,14 @@
       const st = chainStorage(m.id, all);
       if (!st.ok) { opts.push({ m, steps, dT: -Infinity, why: 'storage out of reach: ' + st.res }); continue; }
       dT -= st.sec;
-      if (!(dT >= slack)) continue;
-      opts.push({ m, steps, dT });
+      const t1 = (S.msTier1 || []).includes(m.id);
+      if (!(dT >= slack - (t1 ? (Number(S.msSlackYears) || 0) * year : 0))) continue;
+      opts.push({ m, steps, dT, t1 });
     }
     opts.sort((a, b) => b.dT - a.dT);
     state.milestones = opts.map((o) => `${o.m.id} ${o.why || 'dT ' + (o.dT / year).toFixed(1) + 'y'} next ${o.steps[0].name}`);
     // steps hold only what is missing, in order: step 0 is the next one (prerequisites first)
-    for (const o of opts) { if (!isFinite(o.dT)) continue; const c = stepCandidate(o.m, o.steps, 0, o.dT); if (c) return c; }
+    for (const o of opts) { if (!isFinite(o.dT)) continue; const c = stepCandidate(o.m, o.steps, 0, o.dT); if (c) { if (o.t1) c.tier = 1; return c; } }
     return null;
   }
 
@@ -2565,6 +2589,7 @@
   // Spare-input ship crafting: legacy cap; with P3 in eta mode only up to the accepted batch (shipPlan decides; free
   // crafting to 400 drained iron from steel and cost mansions, EXPERIMENTS P3 round 1); t130 mode values ships itself.
   function moreShipsCap() {
+    if (S.shipBatchMin > 0 && t130On()) return Math.max(1, state.shipGoal || 0);
     if (!S.shipInvest) return S.maxShips;
     if (p3On()) return Math.max(S.maxShips, state.shipGoal || 0);
     return Number(S.shipCap) || 400;
