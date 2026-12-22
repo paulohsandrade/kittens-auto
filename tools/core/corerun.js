@@ -1,0 +1,87 @@
+// native-sim P7a: one full game on the plain-Node core with the real, unpatched kittens-auto.js.
+// Same arguments and JSON output as `kg.py --json`; one process = one game.
+// Usage: node tools/core/corerun.js [--ticks N] [--seed S] [--load SAVE] [--save-out F] [--settings JSON]
+//        [--eval JS] [--log N] [--cycle-every 20] [--no-script] [--engine fast|ref]
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../..');
+const KEY = 'com.nuclearunicorn.kittengame.savedata';
+const write = process.stdout.write.bind(process.stdout);
+
+function parse(argv) {
+  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast' };
+  for (let i = 0; i < argv.length; i++) {
+    const k = argv[i].replace(/^--/, '');
+    if (!argv[i].startsWith('--') || !(k in a)) throw new Error('unknown argument ' + argv[i]);
+    if (typeof a[k] === 'boolean') a[k] = true;
+    else a[k] = typeof a[k] === 'number' ? Number(argv[++i]) : argv[++i];
+  }
+  return a;
+}
+
+// same fields as kg.py __kgSnapshot
+function snapshot(game, ka) {
+  const r = n => { const x = game.resPool.get(n); return x ? Math.round(x.value) : 0; };
+  const bld = {}, jobs = {};
+  for (const b of game.bld.buildingsData) if (b.val > 0) bld[b.name] = b.val;
+  for (const j of game.village.jobs) if (j.value > 0) jobs[j.name] = j.value;
+  const died = game.stats.getStat('totalKittensDied');
+  return {
+    year: game.calendar.year, season: game.calendar.season, day: Math.floor(game.calendar.day),
+    kittens: game.village.getKittens(), maxKittens: game.village.maxKittens, deaths: (died && died.val) || 0,
+    catnip: r('catnip'), catnipMax: Math.round(game.resPool.get('catnip').maxValue),
+    wood: r('wood'), minerals: r('minerals'), science: r('science'), iron: r('iron'),
+    techs: game.science.techs.filter(t => t.researched).map(t => t.name),
+    bld, jobs, happy: Math.round(game.village.happiness * 100) / 100,
+    target: ka && ka.state.target ? ka.state.target.name : null,
+  };
+}
+
+async function main() {
+  const a = parse(process.argv.slice(2));
+  const t0 = Date.now();
+  const errors = [];
+  console.log = console.info = console.warn = () => {};
+  console.error = (...x) => { const s = x.map(y => (y && y.stack) || String(y)).join(' '); if (s.includes('[KG Auto]')) errors.push(s.slice(0, 300)); };
+  const { boot } = require('./l2'), cap = require('./l5cap');
+  const { game, load } = boot();
+  Math.random = cap.rng(a.seed);          // one stream for game and script, as in kg.py
+  load(a.load || '-');
+  cap.settleLoad(game);
+  cap.installDom(game);
+  game.save = () => {};
+  const startDeaths = snapshot(game).deaths;
+
+  let ka = null;
+  if (!a['no-script']) {
+    global.KGA_MANUAL = true;             // the script does not start its own timer
+    localStorage.setItem('kgAuto.settings.v2', JSON.stringify(Object.assign({ enabled: true }, JSON.parse(a.settings))));
+    new Function(fs.readFileSync(path.join(ROOT, 'kittens-auto.js'), 'utf8'))();
+    for (let i = 0; i < 100 && !global.kgAuto; i++) await new Promise(r => setTimeout(r, 50));
+    ka = global.kgAuto;
+    if (!ka) throw new Error('kgAuto not ready');
+  }
+
+  const integ = a.engine === 'ref' ? null : require('./integrate').createIntegrator(game);
+  const every = a['cycle-every'];
+  let cycleMs = 0;
+  const start = Date.now();
+  for (let i = 0; i < a.ticks;) {
+    const step = Math.min(every - (i % every), a.ticks - i);
+    if (integ) integ.run(step); else for (let n = 0; n < step; n++) game.tick();
+    i += step;
+    if (ka && i % every === 0) { const c = process.hrtime.bigint(); ka.cycle(); cycleMs += Number(process.hrtime.bigint() - c) / 1e6; }
+  }
+  const ticksMs = Date.now() - start;
+
+  const out = snapshot(game, ka);
+  const evald = a.eval ? JSON.stringify(new Function('game', 'return (' + a.eval + ')')(game)) : null;
+  const log = ka ? ka.logLines.slice(0, a.log) : [];
+  if (a['save-out']) { delete game.save; game.save(); fs.writeFileSync(a['save-out'], global.LCstorage[KEY]); }
+  Object.assign(out, {
+    scriptVersion: ka ? ka.VERSION : null, startDeaths, errors: errors.slice(0, 5), log, eval: evald,
+    timing: { ticksMs, cycleMs: Math.round(cycleMs), totalMs: Date.now() - t0, ticksPerS: Math.round(a.ticks * 1000 / Math.max(1, ticksMs)) },
+  });
+  write(JSON.stringify(out) + '\n', () => process.exit(0));
+}
+
+main().catch(e => { process.stderr.write(e.stack + '\n'); process.exit(1); });

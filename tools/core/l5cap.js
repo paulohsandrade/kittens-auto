@@ -90,6 +90,24 @@
     return rec;
   }
 
-  const api = { rng, capture, probe, target, delta, packState, unpackState, packMem, loadMem, patchScript, record };
+  // Node only: values the running game derives each tick, not in the save (call after load)
+  function settleLoad(game) {
+    for (let i = 0; i < 2; i++) {
+      game.calculateAllEffects();
+      game.village.maxKittens = Math.floor(game.getEffect('maxKittens'));
+      game.village.sim.maxKittens = game.village.calculateSimMaxKittens();
+      game.updateCaches(); game.village.updateHappines(); game.village.updateResourceProduction(); game.updateCaches();
+      game.resPool.updateMaxValueAll();
+      game.resPool.get('kittens').maxValue = game.village.sim.maxKittens; // set by game.tick
+    }
+  }
+  // Node only: the single DOM element the script acts on, the "Gather catnip" button
+  function installDom(game) {
+    const gather = { textContent: 'Gather catnip', click: () => game.bld.gatherCatnip() };
+    const doc = root.document;
+    root.document = new Proxy(function () {}, { get: (t, k) => (k === 'querySelectorAll' ? () => [gather] : doc[k]) });
+  }
+
+  const api = { settleLoad, installDom, rng, capture, probe, target, delta, packState, unpackState, packMem, loadMem, patchScript, record };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__l5 = api;
 })(typeof window !== 'undefined' ? window : global);

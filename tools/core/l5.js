@@ -22,10 +22,7 @@ async function main(file, reportFile) {
   const rows = zlib.gunzipSync(fs.readFileSync(file)).toString('utf8').split('\n').filter(Boolean).map(JSON.parse);
   const { game, load } = boot();
   const out = console.log; console.log = console.info = console.warn = console.error = () => {};
-  // the only DOM element the script acts on: the "Gather catnip" button
-  const gather = { textContent: 'Gather catnip', click: () => game.bld.gatherCatnip() };
-  const doc = global.document;
-  global.document = new Proxy(function () {}, { get: (t, k) => (k === 'querySelectorAll' ? () => [gather] : doc[k]) });
+  cap.installDom(game);
   global.KGA_MANUAL = true;
   game.save = () => {};
   localStorage.setItem('kgAuto.settings.v2', JSON.stringify({ enabled: true }));
@@ -41,15 +38,7 @@ async function main(file, reportFile) {
   for (const r of rows) {
     fs.writeFileSync(tmp, r.save);
     load(tmp);
-    // values the running game derives each tick, not in the save
-    for (let i = 0; i < 2; i++) {
-      game.calculateAllEffects();
-      game.village.maxKittens = Math.floor(game.getEffect('maxKittens'));
-      game.village.sim.maxKittens = game.village.calculateSimMaxKittens();
-      game.updateCaches(); game.village.updateHappines(); game.village.updateResourceProduction(); game.updateCaches();
-      game.resPool.updateMaxValueAll();
-      game.resPool.get('kittens').maxValue = game.village.sim.maxKittens; // set by game.tick
-    }
+    cap.settleLoad(game);
     game.ticks = r.ticks;
     game.calendar.observeRemainingTime = r.observeTime;
     ka.settings = JSON.parse(r.settings);

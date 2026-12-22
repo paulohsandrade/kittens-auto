@@ -370,10 +370,19 @@ function createIntegrator(game, opts) {
   // every cache within 5 ticks, so do the same.
   const left0 = new Float64Array(RES.length);
   let faith0 = NaN, acted = false;
-  function remember() { for (let i = 0; i < RES.length; i++) left0[i] = RES[i].value; faith0 = game.religion.faith; }
+  // actions that move no stock: jobs, leader, building on/off, engineers
+  function setup() {
+    let s = village.leader ? village.leader.name + village.leader.surname + village.leader.trait.name : '';
+    for (const j of village.jobs) s += ',' + j.value;
+    for (const b of bld.buildingsData) s += ',' + b.val + ':' + b.on;
+    for (const c of game.workshop.crafts) s += ',' + c.value;
+    return s;
+  }
+  let setup0 = '';
+  function remember() { for (let i = 0; i < RES.length; i++) left0[i] = RES[i].value; faith0 = game.religion.faith; setup0 = setup(); }
   function detectActions() {
     if (Number.isNaN(faith0)) return;
-    let moved = game.religion.faith !== faith0;
+    let moved = game.religion.faith !== faith0 || setup() !== setup0;
     for (let i = 0; !moved && i < RES.length; i++) moved = RES[i].value !== left0[i];
     if (moved) { acted = true; dirty = FULL; lastSig = null; K = null; }
   }

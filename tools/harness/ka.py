@@ -53,7 +53,10 @@ class Report:
 def kg(args, timeout=3600, part=''):
     """One game through kg.py --json. Returns the final snapshot dict (or {'crash': text}). part: label for progress."""
     env = dict(os.environ, KA_PART=part) if part else None
-    r = subprocess.run([sys.executable, str(H / 'kg.py'), '--json'] + args, capture_output=True, text=True, timeout=timeout, env=env)
+    cmd = [sys.executable, str(H / 'kg.py'), '--json']
+    if '--core' in args:  # native-sim P7: plain-Node core (tools/core/corerun.js); same JSON as kg.py
+        cmd, args = ['node', str(ROOT / 'tools' / 'core' / 'corerun.js')], [x for x in args if x != '--core']
+    r = subprocess.run(cmd + args, capture_output=True, text=True, timeout=timeout, env=env)
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
@@ -189,7 +192,7 @@ def cmd_bench(a):
     start = start_args(a, rep)
     jobs = [(n, s, sd) for n, s in variants.items() for sd in range(1, a.seeds + 1)]
     rep.full(f'start {start} ticks {a.ticks} seeds {a.seeds} variants {json.dumps(variants)}')
-    run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])])
+    run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])] + (['--core'] if a.core else []))
     progress.plan(len(jobs))
     with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
         res = list(ex.map(run, jobs))
@@ -337,6 +340,7 @@ def cmd_run(a):
     args = start_args(a, rep) + ['--ticks', str(a.ticks), '--seed', str(a.seed), '--log', str(a.log), '--settings', json.dumps(parse_set(a.set))]
     if a.no_script: args.append('--no-script')
     if a.save_out: args += ['--save-out', a.save_out]
+    if a.core: args.append('--core')
     r = kg(args)
     if 'crash' in r: rep.say('CRASH ' + r['crash'][-300:]); rep.end(); return
     rep.full(json.dumps(r))
@@ -358,6 +362,8 @@ def cmd_coregen(a):
 
 def cmd_coretest(a):
     cmd = ['node', str(ROOT / 'tools' / 'core' / 'l2.js')] if a.layer == 'L2' else [sys.executable, str(ROOT / 'tools' / 'core' / 'l1.py')]
+    if a.layer == 'L4':
+        cmd = ['node', str(ROOT / 'tools' / 'core' / 'l4.js')]
     if a.layer == 'L5':
         cmd = [sys.executable, str(ROOT / 'tools' / 'core' / 'l5rec.py'), '--cycles', str(a.cycles)] + (['--replay-only'] if a.replay_only else [])
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=str(ROOT))
@@ -492,12 +498,13 @@ def main():
     sp = ap.add_subparsers(dest='cmd', required=True)
     sp.add_parser('status')
     sp.add_parser('coregen')
-    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2', 'L5'])
+    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2', 'L4', 'L5'])
     ct.add_argument('--cycles', type=int, default=2000, help='L5: recorded script cycles')
     ct.add_argument('--replay-only', action='store_true', help='L5: reuse the last recording')
     g = sp.add_parser('gate'); g.add_argument('--update', action='store_true')
     b = sp.add_parser('bench'); add_start(b); b.add_argument('variants', nargs='*')
     b.add_argument('--ticks', type=int, default=200000); b.add_argument('--seeds', type=int, default=4)
+    b.add_argument('--core', action='store_true', help='plain-Node core instead of the real game in Chrome')
     l = sp.add_parser('long'); add_start(l); l.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     l.add_argument('--segments', type=int, default=4); l.add_argument('--ticks', type=int, default=400000)
     l.add_argument('--start-year', type=int); l.add_argument('--set', default='', help='k=v,k=v settings'); l.add_argument('--tag', default='', help='suffix for the save folder (long-s<seed><tag>), keeps variants apart')
@@ -508,7 +515,7 @@ def main():
     d = sp.add_parser('ledger'); add_start(d); d.add_argument('--ticks', type=int, default=40000); d.add_argument('--res', default='wood')
     r = sp.add_parser('run'); add_start(r); r.add_argument('--ticks', type=int, default=40000); r.add_argument('--seed', type=int, default=1)
     r.add_argument('--set', default=''); r.add_argument('--log', type=int, default=5); r.add_argument('--no-script', action='store_true')
-    r.add_argument('--save-out')
+    r.add_argument('--save-out'); r.add_argument('--core', action='store_true')
     f = sp.add_parser('fixture'); f.add_argument('years', nargs='*'); f.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     sd = sp.add_parser('simdiff'); add_start(sd); sd.add_argument('--ticks', type=int, default=4000); sd.add_argument('--seeds', type=int, nargs='+', default=[1, 2, 3])
     sd.add_argument('--jump', type=int, default=20); sd.add_argument('--tol', type=float, default=0.01); sd.add_argument('--ev-tol', type=float, default=0.10)
