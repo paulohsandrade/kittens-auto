@@ -3,6 +3,9 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-22 native-sim P6 (2/2): L5 2000/2000 identical cycles
+2000/2000 identical cycles (100%, was 98.70%). Causes: script memory outside `state` (food/housing/chain-store caches, __kgaMoved stamp) not recorded; replayer did not recompute resource caps. Leftover, no effect on actions: small load differences in rate:catnip etc. and temporalFlux (938 cycles), target differs in 1 cycle. Runner job l5rec, 119.8 s.
+
 ## 2026-12-22 native-sim P6 (1/2): L5 recorder + replayer
 `ka.py coretest L5 --cycles 2000` via runner (l5-2000, 120 s): L5 identical 1974/2000 (98.70%, goal 99.5% FAIL); idle cycles 837; state differed after load in 1946. By segment: fresh 250/250, y50 250/250, y100-y400 250/250, y500 224/250, y600 250/250. Mismatched keys: job:farmer 25, job:scholar 21, job:hunter 2, job:geologist 2, job:miner 1, job:woodcutter 1. Main load diffs: max:kittens 1946, rate:catnip 767, res:temporalFlux 163.
 

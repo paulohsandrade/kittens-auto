@@ -60,11 +60,20 @@
   }
   const unpackState = text => JSON.parse(text, (k, v) => (v && v.$num !== undefined ? Number(v.$num) : v));
 
-  // lets the harness read/set the script's private lastPlanAt; the file on disk is not touched
+  // memory the script keeps outside `state`: its forecast caches and the "moved recently" stamp on kittens
+  const num = (k, v) => (typeof v === 'number' && !isFinite(v) ? { $num: String(v) } : v);
+  const packMem = (g, ka) => JSON.stringify({ caches: ka.mem.caches, moved: g.village.sim.kittens.map(k => k.__kgaMoved || 0) }, num);
+  function loadMem(g, ka, text) {
+    const m = unpackState(text);
+    for (const name in ka.mem.caches) { const c = ka.mem.caches[name]; for (const k in c) delete c[k]; Object.assign(c, m.caches[name]); }
+    g.village.sim.kittens.forEach((k, i) => { if (m.moved[i]) k.__kgaMoved = m.moved[i]; else delete k.__kgaMoved; });
+  }
+
+  // lets the harness reach the script's private memory; the file on disk is not touched
   const patchScript = src => {
     const mark = 'window.kgAuto = { VERSION,';
     if (!src.includes(mark)) throw new Error('kgAuto export not found');
-    return src.replace(mark, 'window.kgAuto = { mem: { get lastPlanAt() { return lastPlanAt; }, set lastPlanAt(v) { lastPlanAt = v; } }, VERSION,');
+    return src.replace(mark, 'window.kgAuto = { mem: { get lastPlanAt() { return lastPlanAt; }, set lastPlanAt(v) { lastPlanAt = v; }, caches: { foodCache, housingGainCache, chainStoreCache } }, VERSION,');
   };
 
   // one recorded script cycle: the state before it and what it did (browser side)
@@ -73,7 +82,7 @@
     const own = g.save; delete g.save; g.save();
     const save = root.localStorage.getItem('com.nuclearunicorn.kittengame.savedata');
     g.save = own;
-    const rec = { seed, save, ticks: g.ticks, observeTime: g.calendar.observeRemainingTime, state: packState(ka.state),
+    const rec = { seed, save, mem: packMem(g, ka), ticks: g.ticks, observeTime: g.calendar.observeRemainingTime, state: packState(ka.state),
       lastPlanAt: ka.mem.lastPlanAt, settings: JSON.stringify(ka.settings), before: capture(g), probe: probe(g) };
     const prev = Math.random; Math.random = rng(seed);
     try { ka.cycle(); } finally { Math.random = prev; }
@@ -81,6 +90,6 @@
     return rec;
   }
 
-  const api = { rng, capture, probe, target, delta, packState, unpackState, patchScript, record };
+  const api = { rng, capture, probe, target, delta, packState, unpackState, packMem, loadMem, patchScript, record };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__l5 = api;
 })(typeof window !== 'undefined' ? window : global);

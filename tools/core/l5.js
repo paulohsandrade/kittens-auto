@@ -47,6 +47,8 @@ async function main(file, reportFile) {
       game.village.maxKittens = Math.floor(game.getEffect('maxKittens'));
       game.village.sim.maxKittens = game.village.calculateSimMaxKittens();
       game.updateCaches(); game.village.updateHappines(); game.village.updateResourceProduction(); game.updateCaches();
+      game.resPool.updateMaxValueAll();
+      game.resPool.get('kittens').maxValue = game.village.sim.maxKittens; // set by game.tick
     }
     game.ticks = r.ticks;
     game.calendar.observeRemainingTime = r.observeTime;
@@ -54,6 +56,7 @@ async function main(file, reportFile) {
     for (const k in ka.state) delete ka.state[k];
     Object.assign(ka.state, cap.unpackState(r.state));
     ka.mem.lastPlanAt = r.lastPlanAt;
+    if (r.mem) cap.loadMem(game, ka, r.mem);
     const before = cap.capture(game);
     const probe = cap.probe(game);
     const bad = differ(r.before, before).concat(differ(r.probe, probe));
