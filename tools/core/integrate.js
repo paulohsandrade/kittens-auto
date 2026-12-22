@@ -338,6 +338,7 @@ function createIntegrator(game, opts) {
     run(n) {
       runFast(n); if (xpTicks > 0) K = null;
       if (xpTicks > 0) { sim.update(0, xpTicks); xpTicks = 0; }
+      village.updateHappines();   // village.update does it every tick; callers read it between runs
       flushRare();
     },
     dispose() {

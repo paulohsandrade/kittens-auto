@@ -3,6 +3,9 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-22 native-sim P4: village L3 test
+`node tools/core/l3.js` PASS 13/13, max err 1.3e-12, reference arrivals 32, deaths 113; `node tools/core/l2.js` PASS 24/24 + 11/11, speed median 305k ticks/s, slowest 197k (local runs, not PC runner). Only fix: integrate.js run() refreshes happiness at the end. Conclusion: L3 village is accurate; next = P5.
+
 ## 2026-12-22 native-sim P3c-3 speed
 `node tools/core/l2.js` + `speed`: L2 PASS 24/24 + 11/11, max err t4000 2.1e-5. Median ~210k -> 320k ticks/s (two runs), slowest 17k -> 261-269k. Cases still on the game path: wintercatnip 995 real ticks (starvation, same before), mint out of manpower is slow but exact.
 

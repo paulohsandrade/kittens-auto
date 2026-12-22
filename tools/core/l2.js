@@ -40,7 +40,8 @@ function converters(game, names) {
   game.calculateAllEffects(); game.village.updateResourceProduction(); game.updateCaches();
 }
 
-function child(side, save, prev, kase) {
+// plain-Node game with events off and a deterministic loader (shared with l3.js)
+function boot() {
   const { game, LCstorage } = require('./loadgame');
   const KEY = 'com.nuclearunicorn.kittengame.savedata';
   Math.random = () => 0.999999;                               // events off
@@ -57,6 +58,11 @@ function child(side, save, prev, kase) {
     for (const h of game.timer.handlers) h.phase = 0;
     game.ticksBeforeSave = Infinity;
   };
+  return { game, load };
+}
+
+function child(side, save, prev, kase) {
+  const { game, load } = boot();
   let integ = null;
   const run = n => { if (integ) integ.run(n); else for (let i = 0; i < n; i++) game.tick(); };
   const snap = () => {
@@ -173,4 +179,5 @@ async function main(mode) {
   process.exit(bad.length ? 1 : 0);
 }
 
-if (process.argv[2] === 'child') child(...process.argv.slice(3)); else main(process.argv[2]);
+module.exports = { boot };
+if (require.main !== module) { /* required by l3.js */ } else if (process.argv[2] === 'child') child(...process.argv.slice(3)); else main(process.argv[2]);
