@@ -2,22 +2,23 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: native-sim P3c-2b (BACKLOG 1): fewer cache refreshes and rarer timers, median >=200k ticks/s.
-Route: sonnet (design done) + quick for runner jobs
-Read first: `tools/core/integrate.js`; grep `onNewSeason|onNewYear` in the game's `js/calendar.js`.
-Do: 1) during `cal.tick()` on a season/year change, replace `updateCaches` with a counter, refresh once at end (restore in `finally`). 2) run achievements, winter catnip and policy-description timers once per season and at end of `run()`; `updateQueue` only if queue non-empty. 3) after each step: `node tools/core/l2.js`, then `node tools/core/l2.js speed`.
-Done when: L2 PASS 24/24 + 5/5 with `realTicks` 0 and speed median >=200k (report slowest too).
-Do NOT: loosen tolerances; paste planner scratch code; go past 2 failed fix chats.
+Goal: native-sim P3c-3 (BACKLOG 1): cheaper daily work and slowest state, L2 cases for advanced buildings; median 300-400k ticks/s.
+Route: sonnet (planner only after 2 failed fix chats) + quick for runner jobs
+Read first: `tools/core/integrate.js` (`dayTick`, `simple`, `light`); `CASES` in `tools/core/l2.js`; `docs/plans/native-sim-p3.md`.
+Do: 1) add L2 cases with calciner, mint, magneto, reactor on (today `simple()` sends them to the slow path); run `node tools/core/l2.js`. 2) find which state is slowest (~17k) and why (`stats.why`). 3) put those converters in the flat kernel; cut daily work. 4) after each step: `node tools/core/l2.js`, then `node tools/core/l2.js speed`.
+Done when: L2 PASS 24/24 + all cases with `realTicks` 0, median 300-400k (report slowest too).
+Do NOT: loosen tolerances; go past 2 failed fix chats.
 Ask me before: any release to main (PR #19 dev -> main stays open), installing Rust.
 
 ## After that
-- Native sim (BACKLOG 1): P3c-3 (daily work, slowest state, ask user to accept ~300-400k instead of 2M; L2 lacks calciner/mint/magneto/reactor cases), P4 village (L3), P5 calendar/actions (L4), P6 real script (L5), P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
+- Native sim (BACKLOG 1): P4 village (L3), P5 calendar/actions (L4), P6 real script (L5), P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
 - Manual tuning stopped (user 2026-12-22). Flags msTier1/msSlackYears/shipBatchMin: in `kittens-auto.js`, default OFF, on dev only.
 - Phase 1 ML stopped (user 2026-12-17). Old jump sim stays until L6 passes.
 - Parked, revisit only with a new idea: P5 jobs, opening book, culture storage, goldValue (all off).
 
 ## Now
 (older entries: `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-22: native-sim P3c-2b done (547fe22): L2 PASS 24/24 + 5/5, median ~210k ticks/s, slowest 17k. User: 300-400k is the final P3 goal.
 - 2026-12-22: native-sim P3c-2a done (db6bd71): L2 PASS 24/24 + 5/5, median 123k ticks/s, slowest 16k. Planner: 2M not realistic in JS.
 - 2026-12-22: native-sim P3b (c4e28e5) and P3c-1 (3206805) done.
 - 2026-12-22: native-sim P3a done (49a5027): `ka.py coretest L2` reference + self-test PASS 24/24 (real game ~1300 ticks/s). 
