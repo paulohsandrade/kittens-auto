@@ -2,23 +2,25 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: native-sim P3b (BACKLOG 1): event-driven integrator in Node that passes L2 accuracy (speed is P3c).
-Route: sonnet (design already done) + quick for runner jobs
-Read first: `docs/plans/native-sim-p3.md`, `tools/core/{l2,loadgame}.js`; grep `updateModel` in the game's `game.js`.
-Do: 1) `tools/core/integrate.js` with FULL refreshes first. 2) extend `l2.js`: integrator vs reference at ticks 10/1000/4000 (fresh process per state and side), print `realTicks`. 3) L2x cases. 4) quick runs `ka.py coretest L2` on the PC runner.
-Done when: L2 passes: <=1e-6 at tick 10, <=1e-3 at tick 4000, every resource, `realTicks` 0 on the 24 states.
-Do NOT: loosen tolerances; recompute `perTickCached`; optimize speed yet; forget `_metaCache=null` and `workshop.fastforward(0)` after load; go past 2 failed fix chats.
+Goal: native-sim P3c-2b (BACKLOG 1): fewer cache refreshes and rarer timers, median >=200k ticks/s.
+Route: sonnet (design done) + quick for runner jobs
+Read first: `tools/core/integrate.js`; grep `onNewSeason|onNewYear` in the game's `js/calendar.js`.
+Do: 1) during `cal.tick()` on a season/year change, replace `updateCaches` with a counter, refresh once at end (restore in `finally`). 2) run achievements, winter catnip and policy-description timers once per season and at end of `run()`; `updateQueue` only if queue non-empty. 3) after each step: `node tools/core/l2.js`, then `node tools/core/l2.js speed`.
+Done when: L2 PASS 24/24 + 5/5 with `realTicks` 0 and speed median >=200k (report slowest too).
+Do NOT: loosen tolerances; paste planner scratch code; go past 2 failed fix chats.
 Ask me before: any release to main (PR #19 dev -> main stays open), installing Rust.
 
 ## After that
-- Native sim (BACKLOG 1): P3c speed (>=2M ticks/s no script), P4 village (L3), P5 calendar/actions (L4), P6 real script (L5), P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
+- Native sim (BACKLOG 1): P3c-3 (daily work, slowest state, ask user to accept ~300-400k instead of 2M; L2 lacks calciner/mint/magneto/reactor cases), P4 village (L3), P5 calendar/actions (L4), P6 real script (L5), P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
 - Manual tuning stopped (user 2026-12-22). Flags msTier1/msSlackYears/shipBatchMin: in `kittens-auto.js`, default OFF, on dev only.
 - Phase 1 ML stopped (user 2026-12-17). Old jump sim stays until L6 passes.
 - Parked, revisit only with a new idea: P5 jobs, opening book, culture storage, goldValue (all off).
 
 ## Now
 (older entries: `docs/archive/HANDOVER-2026-12.md`)
-- 2026-12-22: native-sim P3a done (49a5027): `ka.py coretest L2` reference + self-test PASS 24/24 (real game ~1300 ticks/s). Integrator not built yet.
+- 2026-12-22: native-sim P3c-2a done (db6bd71): L2 PASS 24/24 + 5/5, median 123k ticks/s, slowest 16k. Planner: 2M not realistic in JS.
+- 2026-12-22: native-sim P3b (c4e28e5) and P3c-1 (3206805) done.
+- 2026-12-22: native-sim P3a done (49a5027): `ka.py coretest L2` reference + self-test PASS 24/24 (real game ~1300 ticks/s). 
 - 2026-12-22: native-sim P2 done (7b726e7): `ka.py coretest L1` PASS 116883/116883 over 24 states. Node runs the real game core (no hand ports; `facade.js` unused). On dev, main = 0.10.10.
 - 2026-12-22: native-sim P1 done (73dd3df): `ka.py coregen` + `tools/core/*` + facade skeleton; L0 PASS 5649/5649 vs live game (excluded from meta.json: calculateEffects `effects`, job `modifiers`, UI/i18n/NaN fields -> L1 must check them). Main = 0.10.10.
 - 2026-12-22: native-sim P0 done. Real game core + unchanged script run in plain Node (`tools/harness/p0node.js SAVE --cycles N`). Script cycle 1.1-2.5 ms (Chromium 1.07-2.04, Node 1.74-2.54 untuned); verdict conditional GO (EXPERIMENTS). Owner answered all 5 plan questions yes (DECISIONS). Main = 0.10.10, script unchanged.

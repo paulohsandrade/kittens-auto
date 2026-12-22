@@ -123,3 +123,134 @@ PC gate: PASS — fresh y50 avg 29.5 (baseline 27.5) [30,29,31,28]; late +50y 62
 - Long check y300 +1M ticks (y550): 40k+0.06 90.5 kittens / 26.5 techs, Ind [1,1]; old-like (2400, no share, no craft
   storage) 86 / 24, no Ind. Gate (40k+0.06): PASS, fresh 33.0, late 61.0 [61,61] (base 62, tol 1.5), 0 deaths.
 
+
+## Moved from docs/EXPERIMENTS.md on 2026-12-22 (verbatim, 2026-12-05..2026-12-10 entries)
+
+## Wall after Industrialization: non-job resources priced too cheap (2026-12-05, long-s1 y300 -> y550, seeds 1 2 3)
+- Found (probes goals/techpath/scistore/upg/ti on long-s2 y450/y500): next tech Mechanization needs 115k science vs
+  113.5k cap; the storage step chosen was temples (gold 1893 each) because costWS priced gold (no job) as seconds of
+  its income = 1 worker-second per second (8.6k "ws" vs observatory 228k). Gold 0.22/s is also the zebra-trade
+  currency -> titanium income ~0 (21 held), so geodesy/titaniumSaw/alloy*/barges/mansions all wait on titanium.
+  Ships stuck at 62 (maxShips 60 cap; 4.9k starcharts idle).
+- Fix: nonJobFactor in costWS: a resource no job makes costs income-seconds x nonJobShare x kittens (>= 1), except
+  at its cap and except furs/ivory (hunt loot, already priced through hunters' catpower).
+- Results (avg 3 seeds, kittens/techs at y400 | y450 | y550, 0 deaths everywhere):
+  dev (base)            77.3/25.0 | 80.3/25.0 | 89.7/27.3
+  maxShips 250 only     77.3/25.0 | 80.3/25.0 | 89.7/28.0  (no ships crafted: plates/scaffolds not spare)
+  share 0.05 (incl furs) 81.0/21.7 | 84.3/25.0 | 90.0/28.0
+  share 0.1 (incl furs)  83.7/22.0 | 86.7/25.0 | 99.0/29.0  (furs priced high -> 33 hunters, Electricity late)
+  share 0.2 (incl furs)  82.7/22.0 | 87.3/22.7 | 97.0/29.0
+  share 0.1 (no furs)    83.0/25.0 | 85.7/25.0 | 97.7/28.0
+  share 0.2 (no furs)    81.0/25.0 | 88.0/25.3 | 98.3/28.7  <- new default
+  share 0.3 (no furs)    81.3/25.0 | 89.3/25.3 | 100.0/28.3 (same as 0.2 within noise)
+- Gate with 0.2: PASS, fresh y50 33.25 [32,34,33,34] (dev 33.5), late 61.5 [61,62] (dev 61.0), 0 deaths.
+  Gate with minStaySec 100 before this change (dev c865199): PASS, fresh 33.5 [33,35,33,33], late 61.0 [61,61].
+
+## t130 probe: time to 130 kittens and actions by delta-T (2026-12-10, 0.9.5, read-only, ERA_PLAN P1 step A)
+`ka.py probe t130 --load y300 --ticks 20` and `--load tools/harness/saves/local/long-s2_base/y450.txt`.
+Model: all resources for the cheapest hut/log-house/mansion mix to 130 in parallel; job-made resources share all
+non-farmer kittens (worker-seconds from costWS / pool); Ti = zebra trades (gold 15, catpower, 50 slabs each); furs
+from hunts; action dT = T(now) - T(after paying it + missing tech chain, effect applied live and reverted).
+- y300 (74 kittens, 2.7 ships, 0.2 Ti/trade, 0.13 gold/s): T 986 y (fixed jobs 5834 y), mix +7 huts/+27 log/+15
+  mansions, binding gold (then wood). Top: ships +150 (-632 y), +50 (-413), +10 (-125), Zebra Appeasement (-66),
+  Steel Saw (-43). Concrete Huts (6-step chain) -1186 y and Fascism chain -642 y: 3000 Ti / culture at 0.2 Ti/trade.
+- y450 (79 kittens, 62 ships, 1.3 Ti/trade, 0.22 gold/s): T 335 y (fixed 1008 y), mix +6/+21/+18, binding wood
+  jobs then gold. Top: ships +50 (-75 y), Concrete Huts via Mechanization>Strengthen (-54), ships +150 (-35),
+  Fascism via Mechanization>factory (-34), Titanium Saw (-8).
+- Matches ERA_PLAN §4: ships are the first lever, then Mechanization -> Concrete Huts / Fascism once Ti per trade
+  is >1. Absolute T is far too slow (real play reaches 130 in ~100-400 y): no income growth is modelled, so use
+  T only for ranking. Script planHousing (Ti at natural income 0) gives very different mixes (h21/l64/m24).
+
+## Praise while blocked (2026-12-10, dev, BACKLOG item 4)
+kg.py `--load long-s1/y100.txt` and `y200.txt`, 400k ticks, seeds 1-3, `religion.praiseWhenBlocked` true vs false;
+metric worship (game.religion.faith = all faith praised) at the end.
+- First rule (praise whenever a non-faith price is short): y100->y200 seed 3 worship 4348 vs 5345 off (worse: the
+  faith was gone when the gold arrived, so the upgrade came later); seeds 1-2 identical. Rejected.
+- Final rule (praise only if the other price takes longer than refilling the faith): identical to off on all 6 runs
+  (y200: worship 4371/2993/5345, kittens 69/68/69; y300: 15084/21785/21263, kittens 76/75/79, 0 deaths). The case
+  does not occur in these runs (Golden Spire/Sun Altar bought by ~y150); it only helps when gold is the slow part.
+  Gate PASS (y50 33.25, late 61.5).
+
+## valueMode 't130' — goals ranked by delta-T (2026-12-10, dev, ERA_PLAN P1 step B, BACKLOG item 2)
+Script: T130 module (t130.js model) re-scores tier-2 goals: score x 2^(-t130K * dT/t130ScaleYears), clipped;
+dT cached per goal 20 game days; in t130 mode extra trade ships are a goal too. Active from 40 kittens.
+`ka.py long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000 --tag _pB_*` (y300 -> y550), kittens/techs:
+- base (eta):        y450 88/88/88 (techs 25-26), y550 101/96/96 = 97.7 (techs 29), 0 deaths.
+- t130 k4 scale10:   y450 102/105/106 = 104.3 (techs 24), y550 110/113/113 = 112.0 (techs 25), 0 deaths.
+- t130 k8 scale3:    y450 102/106/105 = 104.3, y550 108/113/112 = 111.0, 0 deaths (no better; defaults kept).
+- Proof target (y450 >= 95, y550 >= 110, 0 deaths) met. Cost: ~3-4 fewer techs by y550 (ships/housing first).
+- Opening: without the 40-kitten gate fresh y50 fell to 29.0 (base 33.2, 4 seeds); with it fresh y100 49.0 vs
+  49.3 (3 seeds). Gate PASS (default stays 'eta'). Not yet tested: a full fresh -> y550 run in t130 mode.
+
+## 2026-12-10 P3 ships/Geodesy as payback investments (dev a920125, from long-s1 y300, 3 seeds, 3x200k ticks)
+Script: shipPlan() (docs/P3_DESIGN.md) behind `shipInvest` (default off); Geodesy valued by saved Ti wait; valueWS
+prices iron/Ti/gold/coal/oil. ka.py long now prints mansion/ship/tiy (Ti/year, gold-limited trades x Ti/trade).
+Avg 3 seeds (kittens / mansions / ships / Ti per year; techs y400):
+- base (shipInvest off): y400 81.0/4.7/19/6 (techs 25), y450 88.0/6/62/15.
+- shipInvest gain 1.5:   y400 90.3/8.7/337/150, y450 98.0/13.3/386/126 (mansions < 15: fail). Round 1 (spare
+  crafting only up to the accepted batch): identical numbers (shipPlan does all the building).
+- round 2 gain 3:        y400 93.3/11.3/300/135, y450 98.0/12.7/330/104 (fail).
+- round 2 gain 6 (ADOPTED default): y400 101.0/16.3/265/121 (techs 22.7), y450 105.3/17.0/282/94, 0 deaths. PASS.
+  Per seed y450 kittens 105/106/105, mansions 17/16/18; y400 ships 243/306/245.
+- valueMode t130 alone (ships now capped at shipCap 400): y400 100.7/17/340/139, y450 105.7/20.7/401/192.
+- shipInvest + t130 (shipPlan off in t130 mode; before the t130 cap): y450 105.0/20.3/463/211.
+Probe t130 on p3 s3 y450 (gain 1.5): binding minerals/iron, gold 59y; ships +50 now cost time (overbuilt).
+Conclusion: P3 targets met with gain 6 (ships >=150 by y400, Ti/y ~20x, mansions 17, +17 kittens at y450); same
+level as t130 mode. Seed 2 y450 Ti/y drops to ~24 (gold income falls late; not investigated). Gate PASS (default off).
+Runner jobs: p3base, p3, p3r1, p3gf3, p3gf6, p3t130, t130only, probe3; saves long-s<seed>_<tag>.
+
+## valueMode t130 as default — fresh 3 seeds to y600 (2026-12-10)
+Job t130fresh: `ka.py long --seeds 1 2 3 --segments 6 --tag _t130def` (752 s). Kittens per seed:
+y400 94/96/84 (avg 91.3), y500 107/111/101 (106.3), y600 118/121/119 (119.3); 0 deaths; techs y600 29/26/26.
+Ships reach the 400 cap by y500; mansions y600 27/30/28. Gate (job t130gate) PASS: y50 33.25, late 61.0 (base 61.5).
+Compare 0.9.5: y400 81.0, y550 98.3. Conclusion: t130 default adopted (user decision).
+
+## P2 milestone chain planner (2026-12-10, dev 4656d0f / fc196ec, `chainPlanner`, BACKLOG 3) — FAILED, stays off
+Culture check first (probe p2 on long-s*_t130def): culture cap y400 5.1-5.3k, y500 5.6k vs Fascism 15000; science
+cap y400 75-84k vs Industrialization 100k / Mechanization 115k / Concrete Huts 125k. Both chains are storage-bound.
+Run 1 (jobs p2on/p2base, `long --load y300 --seeds 1 2 3 --segments 3 --ticks 200000`, tags _p2/_p2base):
+- base: y400 99/101/102 (100.7), y450 106/105/106 (105.7), Industrialization y436/449/448, no Mechanization, 0 deaths.
+- on:   y400 91/96/92 (93.0), y450 102/101/103 (102.0), Industrialization -/428/420, no Mechanization, 0 deaths.
+  Chain dT looked positive (y300: Fascism +55 y, Concrete Huts +35 y) but storage was not in the chain cost: it
+  bought science/culture storage early (observatories, chapels) at the cost of mansions and still had 98k science at y450.
+Probe p2chain (s1 base saves): storage the chains need, in years of the whole village's work: science to 115k
+  y350 86 / y400 52 / y450 22; to 125k 149 / 90 / 49; culture to 15k 205-316 (always over storageMaxSec = 50 y).
+Run 2 (fc196ec: storage work time subtracted from chain dT, chain skipped while its storage is out of budget; jobs
+  p2on2/p2base5, 5 segments to y550, tags _p2b/_p2base5):
+- base: y500 114/114/114, y550 119/119/119 (119.0); Mechanization y490/491/501; no Concrete Huts/Fascism; 0 deaths.
+- on:   y500 109/114/113 (112.0), y550 112/117/117 (115.3); Mechanization y488/525/485; Concrete Huts only s3 ~y550; 0 deaths.
+Conclusion: targets missed (Mechanization < y450, Concrete Huts + Fascism < y500) in both runs; kittens worse.
+chainSlackYears not tried (chain dT was already positive; the limit is storage, not the start time). Stopped after
+2 failed runs (brief). `chainPlanner` stays default off; with it off results are identical to before.
+
+## P2b storage boosters (2026-12-10, dev 623a1c1 + chainSplitDT, `storageBoosters`, BACKLOG 3) — FAILED, stays off
+Step 0 (probe p2cult on long-s*_p2base5, blueprints priced in full): culture to 15k = 13 chapels + 6 ziggurats +
+Basilica, y400 14.1 / y450 9.7 (s2/s3 12.0/12.2) / y500 8.1 village-years; without Basilica 23.1/15.6/13.1 y. Under
+60 y: Fascism kept. Science to 125k (storageFor): y450 48.9 y, y500 25.5 y (observatories, libraries, temples).
+Run 1 (job p2s, `long --load y300 --seeds 1 2 3 --segments 5 --ticks 200000 --set chainPlanner=true,storageBoosters=true
+--tag _p2s`): y400 101/102/100 (101.0), y500 113/112/107 (110.7), y550 115/114/120 (116.3); Mechanization y494/513/459;
+Concrete Huts only s3 y534; Fascism never (factory never built: chain stuck at "next factory" y500-550, titanium
+554/6422 and plates go to mansions/ships); 0 deaths. Base _p2base5: y500 114.0, y550 119.0, Mechanization 490/491/501.
+Run 2 (job p2s2, same + chainSplitDT=false, full chain dT per step, tag _p2s2): y400 104/102/100 (102.0), y500
+112/112/106 (110.0), y550 114/113/119 (115.3); Mechanization y511/504/458; Concrete Huts only s3 y530; no factory; 0 deaths.
+Conclusion: culture storage is now cheap (1 ziggurat built in run 1 by y500) but never the limit: the factory (2000
+titanium + 2500 plate + concrete) and science for Mechanization are. Targets missed, kittens worse; fresh run skipped
+(needs y550 >= 119). Stopped after 2 runs. Flags off; gate (job p2sgate) PASS late 61.0 (base 61.5).
+
+## 3b first factory for Fascism (2026-12-10, dev 3f89141, `firstFactory`, BACKLOG 3b) — mixed, stays off
+Jobs ffbase/ffon/ffsb (`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`, tags _ffbase/_ffon/_ffsb) +
+extensions y750-y950 (ffb1x, ffb3x, ffo1x, ffo2x). T(130) = year kittens first reach 130 (new `k130` in ms log).
+- base (flag off; = _p2base5 to y550): y500/550/600 114.0/119.0/124.7; T(130) 586/872/767 (741.7); no factory/Fascism; 0 deaths.
+- firstFactory: factory y502/499/511 (~10 y after Mechanization); Fascism never (culture cap < 15k);
+  y500/550/600 113.7/117.7/121.0; T(130) 779/794/738 (770.3, +29 y); 0 deaths.
+- firstFactory + storageBoosters: factory 534/543/469, Fascism 552/570/543; y500/550/600 112.7/116.7/122.0;
+  T(130) 741/725/697 (721.0, -21 y; s1 -131, s3 -70, s2 +139: base s2 got Concrete Huts y582); 0 deaths.
+Conclusion: Fascism needs storageBoosters; that pair wins 2/3 seeds but loses s2 (concrete/Concrete Huts). Next: 3c
+(also save concrete for Concrete Huts). Flags off; gate (ffgate) PASS.
+
+## 3c firstFactory + storageBoosters + ffSaveHuts (2026-12-10, dev 937ca8b, BACKLOG 3c) — big avg win, s2 +21 y
+Job ffhuts (`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000 --set firstFactory,storageBoosters,ffSaveHuts`,
+tag _ffhuts, 566 s). Concrete Pillars -> Concrete Huts are tier 1 next to the factory.
+- factory 546/522/467, Concrete Huts 576/580/512, Fascism 577/606/617; y600 134/129/125; 0 deaths.
+- T(130) 584/607/622 (604.3) vs base 872/586/767 (741.7, -137 y) and ffsb 741/725/697 (721.0).
+  s1 -288, s3 -145, s2 +21 (base s2 got Concrete Huts y582 without the factory). Flags stay off; gate (ffhgate) PASS.
