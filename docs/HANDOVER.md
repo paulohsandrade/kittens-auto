@@ -2,22 +2,23 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: native-sim P4 (BACKLOG 1): village L3 test (jobs, skills, happiness, leader, arrivals, starvation/death) passes on the integrator.
+Goal: native-sim P5a (BACKLOG 1): calendar random events (seasons, weather, festivals, astro, meteors) match the real game over many seeds.
 Route: sonnet (planner only after 2 failed fix chats) + quick for runner jobs
-Read first: `docs/plans/native-sim.md` (grep `L3`, `P4`); `tools/core/l2.js`; `villageStep`, `settle` in `tools/core/integrate.js`.
-Do: 1) add `tools/core/l3.js` on the l2.js pattern: compare each kitten's job/skill/exp, happiness, leader, kittens, deaths; cases: arrivals, job change, leader, starvation. 2) fix differences in `integrate.js`. 3) `node tools/core/l3.js`, `node tools/core/l2.js`, `node tools/core/l2.js speed`.
-Done when: L3 PASS (counts exact, exp/happiness <=1e-6), L2 still PASS 24/24 + 11/11, median >=300k ticks/s.
-Do NOT: loosen tolerances; go past 2 failed fix chats; rewrite game village code (Node runs the real core).
+Read first: `docs/plans/native-sim.md` (grep `L4`, `P5`); `tools/core/l3.js`, `boot` in `tools/core/l2.js`; `seasonTick`, `dayTick` in `tools/core/integrate.js`.
+Do: 1) add `tools/core/l4.js`: seeded Math.random on both sides, events on, 300 seeds x 1 year, in parallel. 2) fix differences in `integrate.js`. 3) `node tools/core/l4.js`, `node tools/core/l3.js`, `node tools/core/l2.js`, `node tools/core/l2.js speed`.
+Done when: L4 calendar part PASS (event dates exact; means within 2 SE and +-3%), L3 13/13, L2 24/24 + 11/11, median >=300k ticks/s.
+Do NOT: loosen tolerances; go past 2 failed fix chats; rewrite game calendar code (Node runs the real core); do the actions (that is P5b).
 Ask me before: any release to main (PR #19 dev -> main stays open), installing Rust.
 
 ## After that
-- Native sim (BACKLOG 1): P5 calendar/actions (L4), P6 real script (L5), P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
+- Native sim (BACKLOG 1): P5b actions (rest of L4), P6 real script (L5), P8 wake switch + cached `getEffect`/prices. 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
 - Manual tuning stopped (user 2026-12-22). Flags msTier1/msSlackYears/shipBatchMin: in `kittens-auto.js`, default OFF, on dev only.
 - Phase 1 ML stopped (user 2026-12-17). Old jump sim stays until L6 passes.
 - Parked, revisit only with a new idea: P5 jobs, opening book, culture storage, goldValue (all off).
 
 ## Now
 (older entries: `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-22: native-sim P4 done (a32cf1c): L3 PASS 13/13, L2 PASS 24/24 + 11/11, median ~305k ticks/s. Script untouched.
 - 2026-12-22: native-sim P3c-3 done, P3 complete (cb79eca + later commits): L2 PASS 24/24 + 11/11, median ~320k ticks/s, slowest ~261k. Speed goal met. Script untouched.
 - 2026-12-22: native-sim P3c-2b done (547fe22): L2 PASS 24/24 + 5/5, median ~210k ticks/s, slowest 17k. User: 300-400k is the final P3 goal.
 - 2026-12-22: native-sim P3c-2a done (db6bd71): L2 PASS 24/24 + 5/5, median 123k ticks/s, slowest 16k. Planner: 2M not realistic in JS.
