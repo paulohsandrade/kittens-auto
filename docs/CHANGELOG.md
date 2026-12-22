@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-22): native-sim P0 done: `tools/harness/p0node.js` loads the real game core + unchanged script in plain Node (no new dependency), `p0.py`, `cpuprof_top.js`. Script cycle 1.1-2.5 ms (own code ~52%, `getEffect` 14.5%); verdict conditional GO, script is the wall (EXPERIMENTS 2026-12-22). Owner answered all 5 plan §7 questions yes. No change to `kittens-auto.js` (main = 0.10.10).
 - harness (2026-12-17): `ka.py --set pw.x=v` now nests dotted keys (before, the script ignored them on the real runner). ML Phase 0 closed: real-runner T(130) 0.10.9 585.3 -> 0.10.10 570.7 (-14.6 y, 0 deaths); night-2 weights 571.3 (no gain, not applied). Script unchanged (main 0.10.10).
 - 0.10.10 (2026-12-15): default `pw` weights = CMA-ES night result (88 gens, 3182 games): unseen T(130) -32.8 y (+-10.7), 0 deaths. Gate PASS (fresh 32.5, late 62.5, 0 deaths). Real-runner T(130) check still open.
 - 0.10.9 (2026-12-14): ML Phase 0 built: `pw` priority weights (all 0 = same behaviour, sim identical to 0.10.8) + CMA-ES in `ka.py tune --t130` (`tools/harness/cmaes.py`, `tools/runner/night_t130.bat`). Night run not done. Gate PASS.
