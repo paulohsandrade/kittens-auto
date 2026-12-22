@@ -1,22 +1,24 @@
 # Handover — Kittens Auto (read after CLAUDE.md)
-Updated: 2026-12-17
+Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 2, native simulator phase P0 (profile spike): how much of a script cycle is the script's own logic vs `game.*` calls.
+Goal: BACKLOG 1, plateau diagnosis y100-300: which actions have the largest delta-T at y150 and y250.
 Route: sonnet+quick
-Read first: `docs/plans/native-sim.md` §1-§4 (P0 row, §7 questions); grep `profile` in `docs/TOOLS.md`; `tools/harness/profile.py` top.
-Do: 1. Via `quick` on the runner: `profile.py --load <y300 save> --ticks 20000` with and without script; get us/cycle and top functions. 2. Time the script in Node against a frozen dumped game object (own logic only). 3. Write the go/no-go table in EXPERIMENTS (is the game core or the script the bottleneck? decides Node-only vs Rust core, plan §8 R0).
-Done when: us/cycle of pure script known and go/no-go table in EXPERIMENTS.
-Do NOT: edit `kittens-auto.js` during a runner job; install Rust (ask first); judge by sim alone.
-Ask me before: installing Rust, accepting the 12-14 chat budget/kill rules (§6), any release to main.
+Read first: grep `t130` in `docs/EXPERIMENTS.md` ("t130 probe"); `python tools/harness/ka.py probe -h`; `tools/harness/probes/t130.js` top; fixtures `ka.py fixture` (y150/y250 or `tools/harness/saves/long-s1*`).
+Do: 1. Via `quick` on the runner: `ka.py probe t130 --fixture y150` and `y250` (current version 0.10.10 saves; if no y250 fixture, make one with `ka.py fixture`). 2. Rank actions by delta-T. 3. Write the ranked list in EXPERIMENTS.
+Done when: ranked list of the biggest slack in y100-300 is in EXPERIMENTS; only then decide on structural ideas.
+Do NOT: edit `kittens-auto.js` during a runner job; judge by sim alone; change defaults without user approval.
+Ask me before: any release to main, installing Rust.
 
 ## After that
+- Native sim (BACKLOG 2): P1 next = `coregen` dump + save loader + Proxy facade (L0 test). Make wake switch (P8) and cached `getEffect`/prices part of the target (P0: script is the wall). Night tuner (2b) waits for L6. Item 5 (live run) parked until Run 1 script is verified.
 - Phase 1 ML stopped (user 2026-12-17). Revisit only with a structural idea from the diagnosis.
 - Simulator Phase 4 skipped (user 2026-12-11); sim stays as is (Phases 0-3).
 - Parked, revisit only with a new idea: P5 jobs, opening book (flags off), culture storage (off), goldValue (off).
 
 ## Now
 (older entries: `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-22: native-sim P0 done. Real game core + unchanged script run in plain Node (`tools/harness/p0node.js SAVE --cycles N`). Script cycle 1.1-2.5 ms (Chromium 1.07-2.04, Node 1.74-2.54 untuned); verdict conditional GO (EXPERIMENTS). Owner answered all 5 plan questions yes (DECISIONS). Main = 0.10.10, script unchanged.
 - 2026-12-17: native simulator planned (`docs/plans/native-sim.md`): Node engine + real script, Rust/WASM stage after P7; user approved all-core runs and wake switch. Plateau diagnosis (BACKLOG 1) is paused behind it. Docs only; main = 0.10.10.
 - 2026-12-17: ML Phase 0 closed. Real-runner T(130) (y300:1, seeds 1-3, 0 deaths): 0.10.9 585.3, 0.10.10 570.7 (-14.6 y), night-2 weights 571.3 (not applied). `ka.py --set pw.x` fixed (dev, uncommitted code = harness only). Main = 0.10.10.
 - 2026-12-15: **0.10.10** (dev -> main via /finish PR): default `pw` = CMA-ES night 1 (88 gens, 3182 games): unseen T(130) 646.8 -> -32.8 y (+-10.7), 0 deaths, still rising. Gate PASS 32.5 / 62.5 (baselines.json updated by hand). Real-runner T(130) not yet checked.

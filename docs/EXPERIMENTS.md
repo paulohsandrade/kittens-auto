@@ -33,56 +33,9 @@ upgrades A, axes B, hoes C, saws D, Printing Press D, Register F. (Most of the l
 Kitten Scientists studied: generic "build when every price resource ≥ trigger × storage" helper — not an optimizer;
 our waste meter shows we never sit at caps, so copying it wouldn't help.
 
-## 2026-12-04 Tooling (speed): what was tried, harness only (kittens-auto.js unchanged)
-- PC runner was closed during the whole task → no PC numbers yet. `ka.py speed` is queued as job `tooling-speed`
-  (runs when the user starts the runner): ticks/s fresh/no-script/y300, launch+boot ms, script share of tick time,
-  lean Chrome flags, cache-every 50/100 and cycle-every 20 vs default (per seed, SAME/DIFF), gate wall, 2-seed
-  y300→y400 wall. Read it with `bash tools/runner/wait.sh tooling-speed`.
-- 2026-12-04 `ka.py speed` (PC): cycle-every 20 vs 10: tick time 378 → 256 s; y50 [34,33] vs [30,35]; y300+25 75/75;
-  techs same → user chose cycle 20 as default.
-- 2026-12-10 read of job tooling-speed (out/speed-1204-183954.txt): ticks/s fresh 4866, no-script 6089, y300 3435
-  (script 13%/26% of tick time); lean Chrome flags no gain (4848). cache-every 50: tick time 378→364 s (-4%), y50 k[30,30]
-  vs base [30,35] DIFF; cache-every 100: 350 s (-7%), y50 k[35,31] DIFF; y300+25 same (75/75). Conclusion: cache-every
-  changes results and saves <8% → default stays 25, gate not re-run (nothing changed). Gate 96 s PASS; y300→y400 2 seeds 122 s.
-- 2026-12-04 cycle 20 default, gate (alone): PASS, 87 s (was 96 s); fresh y50 avg 32.25 [34,33,30,32] (was 33.0),
-  late 62/62 (=), 0 deaths → new baselines.json fresh 32.25.
-- 2026-12-04 cycle 20 default, bench --load y300 --ticks 400000 --seeds 2 (alone): 110 s (was 122 s); kittens
-  [80,80] (was [80,81]), techs [22,22] (=). Run in parallel with the gate it took 157 s.
-- Node without a browser (idea 4): the game has a jest/jsdom boot (test/setup.js) with a mocked dojo; a bare-Node
-  boot failed twice (React and SystemJS need a DOM) → given up. Same V8 as Chrome, so the gain would be only the
-  start-up (~seconds per game), not ticks/s. Estimate 1–2 days incl. proving identical results (jsdom + real dojo).
-- Offline catch-up (idea 5): the game's "redshift" is statistical (resources × time, no day-by-day events) → not
-  exact enough for tests; not built.
-- Fixtures (idea 3): built into ka.py (`fixture`, `--fixture yN`), fingerprinted, rebuilt only when code changes.
+## 2026-12-04 Tooling (speed) — archived to docs/archive/EXPERIMENTS-2026-12.md (cycle-every 20 default; bare-Node harness and offline catch-up rejected)
 
-## Science storage for Electricity (2026-12-04, from long-s1 y300, 2 seeds, 400k ticks unless noted)
-- Diagnosis: at y400 science 74.76k/74.76k, Electricity needs 75k + 85 compendiums; storageFor picked 1 temple
-  (manuscripts → never built), compendiums were never crafted because the blocked tech was replaced by the storage
-  goal. Held compendiums add 10 science storage each (workshop.js) → 85 of them = +850, enough.
-- base / compendiumCapCredit / storageChain / both: all y400 k[80,80] t[22,22] (credit alone not enough: etaFor
-  still said Infinity).
-- + etaFor fix (credit counted in ETA): comp, both y400 k[80,80] t[22,22]; seed 1 Electricity researched y400–410
-  (probe y410: yes), Chemistry by y430. y450: new k[81,81] t[24,24]; nochain same; base (seed 1) 82 kittens 22 techs.
-- storageChain had no effect up to y450 (libraries are never the best science storage there; Industrialization
-  needs 100k = 17 observatories > maxStorageSteps 15 → skipped).
-- Gate with both on: PASS, identical numbers (fresh 32.25, late 62.0).
-- 2026-12-04 Storage payback (Fixes task). Before (0.9.3 dev): y400 80/22 techs, y450 81/24, Electricity ~y405,
-  Industrialization never (needs 100k science storage = 15-17 observatories > old cap 15).
-  Cost at y450: 100k science = 17 observatories ~25k s of whole-village work (~20k with a greedy mix).
-- Design 1: count cap -> budget storageMaxSec (worker-s / kittens), greedy mix of storage buildings, all craft
-  storage. bench y300 +400k/+600k/+1M, 2 seeds: 2400 -> y450 79.5/24 no Ind; 20k -> y450 82/24, Ind by y550
-  (93.5 kittens vs 86 at 2400); 25k -> y450 80/25 Ind [1,1]; 30k -> y400 77.5/24.5 (Ind seed 1 by y400);
-  40k -> y450 79.5/25 Ind [1,1], y550 90.5/25.5. But gate late 59 (FAIL, base 62): manuscripts crafted as
-  culture storage for Mysticism (nocraft 61-62.5).
-- Design 2: no craft that eats the resource it stores: gate PASS (late 61) but Electricity lost (y400/y450 22
-  techs) - the manuscript/compendium crafts were what fed Electricity.
-- Design 2b: such crafts only when a goal needs the item (craftOnPath): gate PASS (late 60.5); 25k: y400 78/23,
-  y450 80/24.5 Ind [0,1].
-- Design 3: research-path techs get the full budget, other goals storageOtherShare of it. y400 / y450:
-  25k+0.1 77/24, 78.5/24.5 Ind[1,0]; 40k+0.06 77.5/24.5, 80/25 Ind [1,1]; 25k+0.3 78/23, 80/24.5 Ind[0,1].
-  Chosen default 40k + 0.06 (Industrialization on both seeds by y450; Electricity both by y400).
-- Long check y300 +1M ticks (y550): 40k+0.06 90.5 kittens / 26.5 techs, Ind [1,1]; old-like (2400, no share, no craft
-  storage) 86 / 24, no Ind. Gate (40k+0.06): PASS, fresh 33.0, late 61.0 [61,61] (base 62, tol 1.5), 0 deaths.
+## Science storage for Electricity (2026-12-04) — archived to docs/archive/EXPERIMENTS-2026-12.md (Design 3 = storageMaxSec 40000 + storageOtherShare 0.06, see Summary)
 
 ## Wall after Industrialization: non-job resources priced too cheap (2026-12-05, long-s1 y300 -> y550, seeds 1 2 3)
 - Found (probes goals/techpath/scistore/upg/ti on long-s2 y450/y500): next tech Mechanization needs 115k science vs
@@ -288,3 +241,38 @@ Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoo
 
 ## 2026-12-11 tuner --t130 smoke (0.5 h, seeds 1-3, par 3)
 26 variants, 0 deaths, 0 crash, 58 s/game. Base T(130) 631.7 (629/622/644); unseen 11-14 base 662/650/623/652. Best so far t130K=6.4, t130MinKittens=50, t130ScaleYears=12.5: +12 y on s1-3 (noise, below the 15 y bar). Only a smoke test; the 8 h night is not run.
+
+## 2026-12-22 P0 profile spike, part 1 (Chromium; native-sim plan P0)
+Tool: `tools/harness/p0.py SAVE --ticks 10000` (one cycle every 20 ticks, CPU profiler 100 us sampling, so absolute numbers include some profiler overhead). Runner jobs p0-y100/150/200/300.
+| save (year) | us per script cycle | script's own JS | game.* / native rest |
+|---|---|---|---|
+| y100 | 998 | 568 us (60%) | 430 us |
+| y150 | 1536 | 772 us (52%) | 764 us |
+| y200 | 1798 | 841 us (48%) | 957 us |
+| y300 | 2234 | 1057 us (48%) | 1177 us |
+Reading: pure script own logic is 0.6-1.1 ms/cycle, above the 300 us kill threshold (plan §6 rule 1), and it grows with game size. A cycle every 20 ticks at 100x (7M ticks/s) would need ~3 us/cycle: impossible, so the core alone cannot reach 100x per process; the wake switch (P8) / fewer cycles is mandatory. Per rule 1 the per-process gain is capped ~5x; continue for multi-core throughput only (this is how the owner defined 100x on 2026-12-22, DECISIONS).
+Not yet done: part 2 (script in Node against a frozen dumped game) and a profiler-free timing; the cycle's heaviest own functions not yet ranked.
+
+## 2026-12-22 P0 profile spike, part 2 (real script in plain Node, no profiler) - FINAL go/no-go
+Tools: `tools/harness/p0node.js SAVE --cycles N` (loads the real game core in plain Node with stubbed DOM/jQuery/React/dojo, no jsdom, no new dependency; loads a real save; runs 20 game ticks + the unchanged `kittens-auto.js` cycle(), timed with hrtime), `tools/harness/cpuprof_top.js` (ranks functions under cycle() from `node --cpu-prof`), `p0.py --no-prof` (Chromium without profiler, runner jobs p0np-*).
+Result 1 - the game core runs in Node as-is (resetState, save load, tick, script boot all work after ~5 stubs): route D is feasible, no C needed to start.
+Result 2 - us per script cycle (500 cycles; cycle every 20 ticks), same saves:
+| save | Chromium, no profiler | Node | Node game tick (us/tick) |
+|---|---|---|---|
+| y100 | 1074 | 1737 | 326 |
+| y150 | 1652 | 2161 | 340 |
+| y200 | 1668 | 2538 | 344 |
+| y300 | 2042 | 2352 | 338 |
+Chromium game tick ~230-250 us/tick (4.5-5.1 ms per 20 ticks). Node is 1.2-1.6x slower than Chromium on this first try (portable `declare.js` classes, stub Proxies; not tuned; machine noise ~10%). Earlier profiled Chromium numbers (998/1536/1798/2234) were close to these, so the profiler added little.
+Result 3 - where the cycle goes (Node, y300, CPU profile under cycle()): kittens-auto.js own code 52%; game.js 21% (`getEffect` alone 14.5%), buildings.js 10% (`getPricesWithAccessor`/`getPrices` ~7%), core.js 6%, workshop.js 3%, declare.js 2%.
+Top script functions (self time): storageFor 5.4%, costWS 3.7%, chooseTarget 3.1%, next 2.4%, T 1.8%, valueWS 1.8%. Top game calls: getEffect 14.5%, getPricesWithAccessor 3.8%, getPrices 2.9%, getCraft 2.3%, updateMetaEffectCached 2.0%, getAmbassadorEffect 1.9%, getCraftRatio 1.8%. Cost is spread thin (no function above 15%), so there is no single quick fix inside the script; cached `getEffect`/prices in the facade is the one visible lever (~20% of a cycle).
+Go/no-go table (plan §6 rule 1 = script >300 us/cycle -> per-process gain capped; continue only for throughput):
+| question | answer | verdict |
+|---|---|---|
+| Does the real script run unchanged in Node on the real game core? | yes | GO |
+| Is script+game-call cost per cycle <300 us? | no: 1.1-2.5 ms, grows with game size | rule 1 TRIGGERED |
+| Is Node faster than Chromium per cycle? | no, 1.2-1.6x slower untuned | no gain per cycle |
+| Is the game core the bottleneck? | no at 1 cycle/20 ticks: 20 ticks = 4.5-7 ms vs cycle 1-2.5 ms, but a jumping core (P3) removes the tick part, leaving the script | script is the wall after P3 |
+| Can 100x per single run be reached? | no (a run needs thousands of cycles at ~2 ms); only via fewer cycles (wake switch P8) times multi-core | per-run 100x NO |
+| Can 100x overnight throughput (12 threads, owner definition 2026-12-22) be reached? | plausible only with wake switch + jumping core; not proven | CONDITIONAL GO |
+Decision for the plan: continue to P1 under the owner's throughput definition, but make P8 (wake switch) and facade caching of `getEffect`/prices part of the target from the start, and re-check after P3 with a measured ticks/s and cycles/run. Rust/WASM (R0): the numbers say the script, not the game core, is the wall, so a core-only Rust port would not pay yet.

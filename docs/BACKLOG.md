@@ -9,20 +9,18 @@ numbers in brackets (details in the archive).
 Source: strategic review 2026-12-11 (before the first reset; main 0.10.7 is safe: 0 deaths, gate PASS). Do in this order.
 1. **Plateau diagnosis y100-300** (measurement, no flag; replaces the closed ML item, user 2026-12-17). `probe t130` on from-zero saves of the current version (fixtures y150/y250 or long-run saves) at y150 and y250: which actions have the largest delta-T.
    Done when: a ranked list of the biggest slack in y100-300 is in EXPERIMENTS. Only then decide on new ideas (structural, not weights).
-2. **ACTIVE FIRST (user 2026-12-17): Native fast simulator + decision search** (Node engine, Rust/WASM later §8; wake switch + all-core runs approved; next = P0): plan `docs/plans/native-sim.md` (5 owner questions in §7).
-On hold (the former queue; numbers are historic):
+2. **ACTIVE FIRST (user 2026-12-17): Native fast simulator + decision search** (Node engine, Rust/WASM later §8; wake switch + all-core runs approved; P0 DONE 2026-12-22 (EXPERIMENTS: conditional GO, script is the wall; next = P1): plan `docs/plans/native-sim.md`. Owner answered all 5 §7 questions YES on 2026-12-22 (Node, 100x = overnight throughput, wake switch, 12 threads, kill rules §6 accepted). Order: P0 first, then item 1 (`probe t130` y150/y250) alongside/right after.
+On hold (the former queue; numbers are historic; item 2b waits until the Node sim passes L6, user 2026-12-22):
 2b. **Re-point the night tuner to T(130) + sim, run 1 night.** [Tool DONE 2026-12-11: `ka.py tune --t130`, smoke OK; remaining = the ~8 h night + real-runner confirmation.] `tune.py` scores kittens+techs at y50/200/400 on the slow real game (~45 variants/h, no `--sim`): wrong metric.
    Change: add `--sim --sim-shim --jump 300`; score = mean year of 130 kittens (not reached by y750 counts 750; any death disqualifies); start from the current-version y300 save (`--fixture y300:1`).
    Search ~10 keys: t130K, t130ScaleYears, t130MinKittens, chainSlackYears, storageMaxSec, storageOtherShare, housingWeight, paybackMaxSec, luxuryHunterMaxShare,
    nonJobShare (leaderTrait done: default wise); drop legacy maxShips. 6 seeds (1-6); top 3 re-run on unused seeds 11-14, then confirmed on the real runner.
    ~8 h PC at 4 parallel = ~250 variants. Anti-overfit: gain >=15 y mean, no seed worse than +10 y, repeat on new seeds, real runner is the judge.
    Done when: winner gains >=15 y on new seeds AND on the real runner, 0 deaths, gate PASS. No default change without user approval.
-3. **Plateau diagnosis y100-300** (measurement, no flag). `probe t130` on from-zero saves of the current version (fixtures y150/y250 or long-run saves) at y150 and y250: which actions have the largest delta-T.
-   Done when: a ranked list of the biggest slack in y100-300 is in EXPERIMENTS. Only then decide on new ideas.
-4. **Doc/code consistency fixes.** (a) `skipTechs: ['drama','biology']` vs `techPath` containing 'biology': decide and fix. (b) EXPERIMENTS titles "FAILED, stays off" for
+3. **Doc/code consistency fixes.** (a) `skipTechs: ['drama','biology']` vs `techPath` containing 'biology': decide and fix. (b) EXPERIMENTS titles "FAILED, stays off" for
    P2/P2b/3b contradict flags now ON (in combination): fix titles. (c) EXPERIMENTS top summary is stuck at 0.9.5: refresh. (d) Old flags (housingWeight 8, storageMaxSec,
    nonJobShare 0.2, minStaySec 100, feedFromSurplus...) were measured in 0.9.x with the old kittens-at-milestones metric: note it; the tuner (item 1) covers their retest.
-5. **Pre-reset checklist** (user, before the first reset): game shows VERSION 0.10.7 (loader pulls `main`, so later improvements arrive mid-run); automation is ON (default `enabled:false`);
+5. **PARKED (user 2026-12-22: no live run until Run 1 script is optimized and verified).** **Pre-reset checklist** (user, before the first reset): game shows VERSION 0.10.7 (loader pulls `main`, so later improvements arrive mid-run); automation is ON (default `enabled:false`);
    no old manual flags saved in the browser; export a save backup; `resetMode:'none'` = the script never resets, user resets by hand at 130 (decide whether to wait for
    Apocrypha / full houses per `resetWhen`); next run has paragon/karma and the script was tuned without it (see "Run 2+ goals").
 Open question for the user: reset now (improvements enter mid-run) or wait for item 1 (ML Phase 0)?

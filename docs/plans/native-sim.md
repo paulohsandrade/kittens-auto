@@ -77,7 +77,7 @@ with a confidence interval, ties inside noise treated as equal.
 5. Game update changes rules -> rerun `coregen` + L0-L1 (pinned commit; minutes, not chats).
 6. Effort overrun: >18 chats before P7 passes -> owner decides continue/stop.
 
-## 7. Questions for the owner
+## 7. Questions for the owner (ALL 5 answered YES 2026-12-22, see DECISIONS)
 1. OK that "native" = standalone Node engine (no browser), not C? C only if P0 shows the game core is the bottleneck.
 2. Count "100x" as runs per hour on your PC (all cores, nights) rather than one run alone?
 3. OK to add a sim-only "wake" switch in `kittens-auto.js`, off by default (open since 2026-12-11)?
