@@ -3,6 +3,9 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-22 L2 reference (native-sim P3a)
+`ka.py coretest L2`: PASS 24/24 repeat and used-game; real ticks/s median 1299, slowest 1107.
+
 ## 2026-12-22 t130z: 3 structural flags, from zero (0.10.10 + flags, all default off)
 `long --seeds 1-6 --segments 8 --ticks 400000 --sim --sim-shim --jump 300 --tag _z<V> --set ...` (runner, ~320 s/variant, 0 deaths).
 Flags: A `msTier1=["concreteHuts"],msSlackYears=20`; B `msTier1=["fascism"],msSlackYears=20`; C `shipBatchMin=150` (ships only as one committed batch if its batch delta-T > 0).

@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness (2026-12-22): native-sim P3a done: `ka.py coretest L2` = live reference in Node (`tools/core/l2.js`), identical on repeat and after a used game, 24/24. P3 split; spec `docs/plans/native-sim-p3.md`. Script untouched.
 - harness (2026-12-22): native-sim P2 done: `ka.py coretest L1` PASS 116883/116883 (rel. error <=1e-9, 24 states, incl. the fields P1 left out of meta.json). Node runs the real game core (no hand ports). Script untouched, main = 0.10.10.
 - harness (2026-12-22): native-sim P1 done: `ka.py coregen` -> `tools/core/meta.json` (static game data), `tools/core/{dump,coregen,loadgame,facade}.js` (Node game loader, Proxy facade: unported `game.*` throws). L0 PASS 5649/5649 vs live game. Script untouched, main = 0.10.10.
 - harness (2026-12-22): native-sim P0 done: `tools/harness/p0node.js` loads the real game core + unchanged script in plain Node (no new dependency), `p0.py`, `cpuprof_top.js`. Script cycle 1.1-2.5 ms (own code ~52%, `getEffect` 14.5%); verdict conditional GO, script is the wall (EXPERIMENTS 2026-12-22). Owner answered all 5 plan §7 questions yes. No change to `kittens-auto.js` (main = 0.10.10).
