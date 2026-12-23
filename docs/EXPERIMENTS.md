@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 throughput/interval: core to 130 kittens runs 53 games/h at interval 20, 119 at 100, 143 at 150 (11 threads). Real game (6 seeds) does NOT confirm the gain at 100. Fresh games starve ~6 kittens in year 0 at interval 20.
 - 2026-12-23 native-sim P7c L6 rerun: PASS 5/5 (ratios 0.75-1.17). chainPlanner pair replaced by nonJobShare=0; Node core passes L6. Details above.
 - 2026-12-23 native-sim P7c L6: FAIL (4/5 ratios OK; ranking sign 5/5). chain0 real effect is noise; storageBoosters=false looks 32-38 y faster (~2 se). Details below.
 - 2026-12-23 native-sim P8 wake switch: FAIL. 2-3x speed, but T(130) moves -22 y (wake 100) and -36 y (wake 300) vs off 605.8 (24 seeds). Switch stays off; P7c next.
@@ -15,6 +16,17 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user).
 - 2026-12-11 tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 throughput and fixed cycle interval (0.10.10, inside Eldermass window)
+`long [--core] --segments 8 --stop-kittens 130 --cycle-every N` (N = game ticks between script cycles; default 20). priceCache off.
+| run | reached 130 | T(130) mean (sd) | deaths per game | wall time |
+| core N=20, 22 seeds | 22 | 607.1 (44.0) | 6 (one seed 2) | 1482 s (53 games/h) |
+| core N=100, 22 seeds | 22 | 595.0 (44.7) | 0 | 668 s (119 games/h) |
+| core N=150, 22 seeds | 21 | 571.7 (14.0) | 11-12 | 554 s (143 games/h) |
+| real N=100, 6 seeds | 6 | 634.8 (58.5) | 0 | 1121 s |
+Real N=20 baseline, same seeds (refs/l6real, older run, death counter blind then): 616.7. N=100 - N=20 = +18 y (noisy, n=6): no gain in the real game.
+- Price memo (`priceCache`): same decisions 11/11 runs, 0-8% slower. Stays off. `getEffect` is already a table lookup.
+- Death counter fixed (`game.deadKittens`); the old stat `totalKittensDied` does not exist. Real game confirms: 6 deaths by y100 at N=20, seeds 1-3 (long-1223-110342-10196).
 
 ## 2026-12-23 native-sim P7c L6 rerun: PASS 5/5 (ratios 0.75-1.17)
 `bash tools/runner/run.sh` -> `python tools/harness/ka.py coretest L6 --side real --pairs nojob` (side B, seeds 1-12, Eldermass window). Full output: tools/harness/out/coretest-l6-1223-082640-3108.txt. Runner 3152 s, exit 0. Reference games: tools/harness/refs/l6b-nojob-real.txt, l6b-nojob-core.txt.
