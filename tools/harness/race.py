@@ -102,7 +102,7 @@ def main(a):
     race = Race(a); t0 = time.time()
     print(f'race: {len(field)} variants, seeds {counts}, keep {keep}, {race.par} games at once, cycle every {race.every}; '
           f'{len(race.games)} games cached', flush=True)
-    sizes = [len(field)] + [min(k, len(field)) for k in keep]   # one plan for the whole race (runner bar)
+    sizes = [len(field)] + [min(k + 1, len(field)) for k in keep]   # one plan for the whole race (runner bar)
     progress.plan(sum(v * (n - m) for v, n, m in zip(sizes, counts, [0] + counts)) - len(race.games))
     for i, n in enumerate(counts):
         seeds = list(range(1, n + 1))
@@ -112,7 +112,9 @@ def main(a):
         print(f'stage {i + 1} ({len(field)} x {n} seeds): ' + ', '.join(
             f'{v} {score[v]:.1f}' + (f' ({score[v] - base:+.1f})' if base is not None else '') for v in order[:10]), flush=True)
         if out: print(f'  disqualified (deaths): {", ".join(out)}', flush=True)
-        if i < len(keep): field = {v: field[v] for v in order[:keep[i]]}
+        if i < len(keep):   # 'current' always goes on: it is the reference of every stage
+            kept = order[:keep[i]] + (['current'] if 'current' in order[keep[i]:] else [])
+            field = {v: field[v] for v in kept}
         if not field or not order: print('no variant left', flush=True); break
     h = (time.time() - t0) / 3600
     print(f'winner: {order[0] if order else "-"} | {race.played} games in {h:.2f} h'
