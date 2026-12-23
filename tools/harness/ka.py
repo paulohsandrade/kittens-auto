@@ -400,7 +400,7 @@ def cmd_coregen(a):
 
 
 # native-sim P7c: A/B pairs, side B = default settings + one change (side A = saved games refs/l6<side>.txt)
-L6_PAIRS = {'ff0': 'firstFactory=false', 'chain0': 'chainPlanner=false', 'eta': 'valueMode=eta',
+L6_PAIRS = {'ff0': 'firstFactory=false', 'nojob': 'nonJobShare=0','eta': 'valueMode=eta',
             'store0': 'storageBoosters=false', 'legacy': 'economyMode=legacy'}
 L6_END = 800  # a seed without 130 kittens by here counts as y800 (censored)
 

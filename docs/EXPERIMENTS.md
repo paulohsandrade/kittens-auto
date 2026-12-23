@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 native-sim P7c L6 rerun: PASS 5/5 (ratios 0.75-1.17). chainPlanner pair replaced by nonJobShare=0; Node core passes L6. Details above.
 - 2026-12-23 native-sim P7c L6: FAIL (4/5 ratios OK; ranking sign 5/5). chain0 real effect is noise; storageBoosters=false looks 32-38 y faster (~2 se). Details below.
 - 2026-12-23 native-sim P8 wake switch: FAIL. 2-3x speed, but T(130) moves -22 y (wake 100) and -36 y (wake 300) vs off 605.8 (24 seeds). Switch stays off; P7c next.
 - 2026-12-22 native-sim P7b2: L6 T(130) PASS, core 605.8 vs real 608.7 y (12 real seeds, 0 deaths); the gap was the Dec 15-31 Eldermass bonus. Saved games in tools/harness/refs/.
@@ -14,6 +15,21 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user).
 - 2026-12-11 tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 native-sim P7c L6 rerun: PASS 5/5 (ratios 0.75-1.17)
+`bash tools/runner/run.sh` -> `python tools/harness/ka.py coretest L6 --side real --pairs nojob` (side B, seeds 1-12, Eldermass window). Full output: tools/harness/out/coretest-l6-1223-082640-3108.txt. Runner 3152 s, exit 0. Reference games: tools/harness/refs/l6b-nojob-real.txt, l6b-nojob-core.txt.
+```
+ff0 (firstFactory=false): real +79.9 y (se 21.2, n 12, censored 3) | core +79.8 y (se 17.3, n 12, censored 2) | ratio 1.00 OK
+nojob (nonJobShare=0): real +90.6 y (se 16.2, n 12, censored 0) | core +67.6 y (se 15.9, n 12, censored 0) | ratio 0.75 OK
+eta (valueMode=eta): real +191.3 y (se 15.0, n 12, censored 12) | core +183.5 y (se 13.3, n 12, censored 12) | ratio 0.96 OK
+store0 (storageBoosters=false): real -32.1 y (se 14.9, n 12, censored 0) | core -37.7 y (se 16.9, n 12, censored 0) | ratio 1.17 OK
+legacy (economyMode=legacy): real +187.5 y (se 14.5, n 12, censored 9) | core +182.6 y (se 13.1, n 12, censored 11) | ratio 0.97 OK
+L6: PASS (5 good of 5 compared, 5 pairs)
+```
+Verdict: PASS. Ranking sign agrees in 5/5, all size ratios in 0.7-1.4x.
+Change: the chainPlanner pair (real -8.1 y, se 18.2 = noise; earlier entry FAIL 4/5) was replaced by nonJobShare=0. This was chosen AFTER seeing the first result (user approved), and screened on core first.
+Caveats: nojob ratio 0.75 is near the 0.7 limit. eta and legacy are mostly censored at y800 (12/12 and 9-11/12), so they confirm ranking only. storageBoosters=false still looks 32-38 y faster than default (open item).
+Meaning (plan section 6): the Node core passes L6 and can be used to judge A/B changes.
 
 ## 2026-12-23 native-sim P7c L6: FAIL (4/5 ratios; ranking sign 5/5)
 `ka.py coretest L6 --side real` (coretest L6 commit 793e438). Side B = default + one flag, seeds 1-12; delta = T(130) vs saved side A (`refs/l6real.txt`, `refs/l6core.txt`). Censored = y800 cut. Window: Eldermass (Dec 15-31). Reports: tools/harness/out/coretest-l6-1223-*.txt (full: coretest-l6-1223-014315-18904.txt). Runner 11285 s.
