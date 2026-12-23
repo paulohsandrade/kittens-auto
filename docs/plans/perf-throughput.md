@@ -33,7 +33,7 @@ Não restaurar caches no undo: testado, muda decisões, pois hoje a sonda deixa 
 
 **3 (M, pode vir primeiro).** Em `ka.py tune --core`: 27 variantes x 4 seeds; as 9 melhores até 12; as 3 melhores até 36 (252 partidas em vez de 972). Pronto: repetir uma busca já conhecida e o vencedor antigo chegar à final. Falhou: começar com 8 seeds.
 
-**4 (S).** `--load` do save y200 da mesma seed e settings. É exato, pois cada trecho de 100 anos já recomeça de um save. Só para flags que não agem antes de y200; pesos `pw*` agem desde o início. Pronto: save y300 igual ao da run completa.
+**4 (S). CANCELADO (planner, 12-23): só `ff0` é tardia; ganho ~0.** `--load` do save y200 da mesma seed e settings. É exato, pois cada trecho de 100 anos já recomeça de um save. Só para flags que não agem antes de y200; pesos `pw*` agem desde o início. Pronto: save y300 igual ao da run completa.
 
 Rodar um job pesado por vez: o runner aceita dois e eles se atrapalham.
 

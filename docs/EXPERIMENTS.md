@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 perf step 4 (y200 reuse) dropped by planner analysis (not built); race.py now `--fast-core`: 85 -> 97 games/h at --par 3, saves identical.
 - 2026-12-23 perf 1b dedupe refresh: 93 games/h (per game 112.1 s, core 33.2, script 74.2) vs 1a 88-93; cmp fc1 vs dd1 only allowed keys; L5 2000/2000 PASS; 0 deaths. Details below.
 - 2026-12-23 perf 1a fastcore (`perfsplit --seeds 1 2 3 --segments 8 --par 3 --fast-core`): 88 games/h vs 78 baseline (per game 119.3 s, core 34.4, script 80.2 vs 134.0/41.3/87.9); L1-L5 PASS; cmp fc0 vs fc1 only allowed keys differ. Details below.
 - 2026-12-23 seed racing (`tune --core`, 276 games, 0 deaths): storageMaxSec=20000 -42.1 y, storageOtherShare=0.03 -34.2 y, t130MinKittens=20 -16.4 y vs 607.0 (core only, selection bias; not in real game; defaults unchanged).
@@ -18,6 +19,10 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - 2026-12-15 0.10.10 default `pw` weights (CMA-ES): unseen T(130) -32.8 y (+-10.7), 0 deaths, gate PASS.
 - 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user). Tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 perf step 4 (reuse y200 save) dropped; race.py uses --fast-core
+Planner: 27 variants; only `ff0` is inert before y200 (~0.45% gain, below the ~0.6% cost of the extra boot). A resumed game also differs from an unsegmented one (RNG restarts, script memory empty). Not built.
+`perfsplit.py --seeds 1 2 3 --segments 1 --ticks 3200000 --par 3` with/without `--fast-core` (tags fc_off/fc_on): 85 -> 97 games/h, PER GAME 120.73 -> 106.31 s; `cmp.py fc_off fc_on` only timestamp + guid differ; 0 deaths.
 
 ## 2026-12-23 perf 1b dedupe refresh (`perfsplit.py --seeds 1 2 3 --segments 8 --par 3 --fast-core`, tag dd1)
 Layers: L5 `ka.py coretest L5 --fast-core` 2000/2000 identical PASS (goal 99.5%). Same saves: `cmp.py fc1 dd1` shows only /time/timestamp, /telemetry/guid, /game/lastBackup differ (no other keys, no missing files).

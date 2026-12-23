@@ -58,7 +58,7 @@ class Race:
     def play(self, key, settings, seed):
         args = ['node', str(tune.ROOT / 'tools' / 'core' / 'corerun.js'), '--seed', str(seed), '--ticks', str(END * 4000),
                 '--log', '0', '--settings', json.dumps(settings), '--eval', EVAL, '--stop-kittens', '130',
-                '--cycle-every', str(self.every)]
+                '--cycle-every', str(self.every), '--fast-core']   # same saves as the plain core (perf 1a)
         p = subprocess.run(args, capture_output=True, text=True, timeout=3600)
         try:
             r = json.loads(p.stdout.strip().splitlines()[-1])

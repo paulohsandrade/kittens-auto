@@ -4,6 +4,7 @@ Why things are the way they are. Add a dated line when a decision is made or rev
 
 ## Summary
 User decisions still in force (details and reasons in the entries below):
+- Perf step 4 (12-23, planner): DROPPED. Tested flags act before y100 (40 kittens come early), only `ff0` is late; net gain ~0 (<3% rule). `tune --core` now runs `--fast-core` instead.
 - Workers (12-23): `--core` runs and benchmarks use 11 parallel workers by default (PC handles it, ~10-15% more games/h than 6-7). Compare speeds only at the same --par.
 - Run 1 goal (12-01): 130 kittens (>= 60 paragon); goals hardcoded for now. Religion guide below.
 - Options (12-01): reset none (default)/religion only/full; skip Stained Glass & Basilica (toggle); pollution on and off supported.
