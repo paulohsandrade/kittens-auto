@@ -4,19 +4,21 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 seed racing (`tune --core`, 276 games, 0 deaths): storageMaxSec=20000 -42.1 y, storageOtherShare=0.03 -34.2 y, t130MinKittens=20 -16.4 y vs 607.0 (core only, selection bias; not in real game; defaults unchanged).
 - 2026-12-23 profile (seed 1, interval 100, 25,413 cycles, 124.5 s): script 65%, core 31%, Node boot/load/save 4%, IPC 0.4%; 11 parallel run ~2.4x slower each. Fast core + refresh dedupe 1.14x. y100/y200 kittens do not predict T(130). Details: `docs/plans/perf-throughput.md`.
 - 2026-12-23 throughput/interval: core to 130 kittens runs 53 games/h at interval 20, 119 at 100, 143 at 150 (11 threads). Real game (6 seeds) does NOT confirm the gain at 100. Fresh games starve ~6 kittens in year 0 at interval 20.
 - 2026-12-23 native-sim P7c L6 rerun: PASS 5/5 (ratios 0.75-1.17). chainPlanner pair replaced by nonJobShare=0; Node core passes L6. Details above.
 - 2026-12-23 native-sim P7c L6: FAIL (4/5 ratios OK; ranking sign 5/5). chain0 real effect is noise; storageBoosters=false looks 32-38 y faster (~2 se). Details below.
 - 2026-12-23 native-sim P8 wake switch: FAIL. 2-3x speed, but T(130) moves -22 y (wake 100) and -36 y (wake 300) vs off 605.8 (24 seeds). Switch stays off; P7c next.
 - 2026-12-22 native-sim P7b2: L6 T(130) PASS, core 605.8 vs real 608.7 y (12 real seeds, 0 deaths); the gap was the Dec 15-31 Eldermass bonus. Saved games in tools/harness/refs/.
-- 2026-12-22 native-sim P6: L5 recorder/replayer 2000/2000 identical cycles (100%).
-- 2026-12-22 native-sim P0-P5: Node runs the real game core. L0 5649/5649, L1 116883/116883, L2 24/24 + 11/11, L3 13/13, L4 300/300; median ~300k ticks/s, no script.
+- 2026-12-22 native-sim P0-P6: Node runs the real game core. L0 5649/5649, L1 116883/116883, L2 24/24 + 11/11, L3 13/13, L4 300/300, L5 recorder/replayer 2000/2000 identical; median ~300k ticks/s, no script.
 - 2026-12-17 ML Phase 0: real-runner T(130) 585.3 -> 570.7 y (0.10.10), 0 deaths. Phase 1 not started (sim overstates gains ~2x).
 - 2026-12-15 0.10.10 default `pw` weights (CMA-ES): unseen T(130) -32.8 y (+-10.7), 0 deaths, gate PASS.
-- 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user).
-- 2026-12-11 tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
+- 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user). Tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 seed racing (`ka.py tune --core`, commit 8952ebc/e916ffd)
+2026-12-23 seed racing (`ka.py tune --core`, commit 8952ebc/e916ffd): 27 variants, fresh game to 130 kittens, cycle-every 100, 27x4 -> 9x12 -> 3x36 + current as reference; 276 games, 0 deaths; 109-122 games/h at 7 parallel (first session about 70). Paired vs current (607.0, 36 seeds): storageMaxSec=20000 -42.1 y (se 7.4), storageOtherShare=0.03 -34.2 (se 6.9), t130MinKittens=20 -16.4 (se 10.0). Known winner storageBoosters=false placed 4th after stage 2 (-7.0 y, 12 seeds; -21.8 on 4), so it did NOT reach the top 3. Core only, best of 26 (selection bias), not confirmed in the real game; defaults unchanged.
 
 ## 2026-12-23 throughput and fixed cycle interval (0.10.10, inside Eldermass window)
 `long [--core] --segments 8 --stop-kittens 130 --cycle-every N` (N = game ticks between script cycles; default 20). priceCache off.
