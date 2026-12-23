@@ -195,3 +195,7 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 ## 2026-12-23 seed racing results
 - Perf plan Step 3 approved, although the old winner `storageBoosters=false` placed 4th.
 - Check `storageMaxSec=20000` and `storageOtherShare=0.03` in the real game only after the main optimization round is closed; defaults unchanged until then.
+
+## 2026-12-23 perf order and 2-Rhythm architecture
+- 2026-12-23 (user): 2-Rhythm refactor (light layer every 20 ticks + heavy layer on events) rejected as a speed optimization: ceiling ~1.3x, close cousin `--wake` moved T(130) 605.8 -> 583.5/569.5, and it would break L5/L6 comparability. May return only as a game-quality experiment (flag off, real-game test).
+- 2026-12-23 (user): Perf order is now 1a -> 1b -> 4 -> 2 reduced (skip 2c `bldPrices`) -> re-profile `chooseTarget`. Plan: `docs/plans/perf-throughput.md`.

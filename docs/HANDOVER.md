@@ -11,7 +11,7 @@ Do NOT: change script decisions or defaults; run `gate --update`; merge PR #19.
 Ask me before: long real runs; changing gate baselines.
 
 ## After that
-- Perf plan, one chat each (user 2026-12-23): after Step 1: Step 2 (log/screen off in harness, `planHousing`, `bldPrices`; one item per commit) -> Step 4 (`--load` y200 save).
+- Perf plan, one chat each (user 2026-12-23): order revised 2026-12-23: 1a fastcore -> 1b dedupe `refresh` (separate commit) -> Step 4 (`--load` y200 save) -> Step 2 reduced (log/screen off, `planHousing` memo; SKIP `bldPrices`) -> re-profile. 2-Rhythm refactor rejected (plan, 'Não fazer').
 - Year-0 starvation (BACKLOG 0): 6 deaths at interval 20, `gate.py` FAILs, so it must be fixed before any main merge.
 - DATE-FIX (ignore the Dec 15-31 Eldermass bonus), then redo fixtures and `refs/` (their fingerprint and death counts are stale), then P7d (user 2026-12-22).
 - Why fewer script runs reach 130 sooner in the core (BACKLOG 1d; real game showed no gain at interval 100).
