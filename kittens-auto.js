@@ -1569,6 +1569,12 @@
       return { rate, stock, cap, tpt: tiPerTrade(res('ship') ? res('ship').value : 0), tradeIn, cr: {}, mpPerFur: 100 / (40 + 32.5 * hr), ws,
         pool: Math.max(1, kittenCount() - farmers) };
     }
+    // Storage caps only: all addPrices needs before a what-if (a full snap() costs much more).
+    function capsNow() {
+      const cap = {};
+      for (const r of game.resPool.resources) cap[r.name] = r.maxValue;
+      return { cap };
+    }
     function expand(sn, top) {
       const need = Object.assign({}, top), used = {};
       for (let g = 0, ch = true; ch && g < 25; g++) {
@@ -1689,7 +1695,7 @@
       const b0 = T0();
       const chain = chainOf(c);
       const capRes = new Set(); const cost = {};
-      const sn0 = snap(); addPrices(cost, c.prices, sn0, capRes);
+      addPrices(cost, c.prices, capsNow(), capRes);
       const undo = applyChain(chain);
       let Ta;
       try { refresh(chain); Ta = plan(snap(), cost, capRes); }
@@ -1699,13 +1705,14 @@
       cache[key] = { day: now, d };
       return d;
     }
-    // P2: delta-T of a whole milestone chain (steps [{type,item[,n]}], prices = all steps' prices), cached by key.
+    // P2: delta-T of a whole milestone chain (steps [{type,item[,n]}], prices = all steps' prices, as an array or a
+    // function returning it, called only on a cache miss), cached by key.
     function chainDelta(key, chain, prices) {
       const now = dayNow(), hit = cache['chain:' + key];
       if (hit && now - hit.day < (Number(S.t130EveryDays) || 20)) return hit.d;
       const b0 = T0();
       const capRes = new Set(), cost = {};
-      addPrices(cost, prices, snap(), capRes);
+      addPrices(cost, typeof prices === 'function' ? prices() : prices, capsNow(), capRes);
       const undo = applyChain(chain);
       let Ta;
       try { refresh(chain); Ta = plan(snap(), cost, capRes); }
@@ -2004,9 +2011,10 @@
     for (const k in done) { if (ms[k] !== undefined) continue; try { if (done[k]()) ms[k] = y; } catch (e) { /* ignore */ } }
   }
   const chainStoreCache = {};
-  function chainStorage(id, prices) {
+  function chainStorage(id, prices) { // prices: array, or a function returning it (called only on a cache miss)
     const day = game.calendar.year * 400 + game.calendar.day, hit = chainStoreCache[id];
     if (hit && day - hit.day < (Number(S.t130EveryDays) || 20)) return hit;
+    if (typeof prices === 'function') prices = prices();
     const need = {};
     for (const q of prices) need[q.name] = Math.max(need[q.name] || 0, q.val);
     let sec = 0, ok = true, bad = '';
@@ -2028,13 +2036,16 @@
     for (const m of S.milestones || []) {
       const steps = chainSteps(m);
       if (!steps) continue;
-      const all = [];
-      for (const s of steps) for (const q of stepPrices(s)) all.push({ name: q.name, val: q.val });
+      let all = null; // every step's prices, built only if a cache below misses
+      const allPrices = () => {
+        if (!all) { all = []; for (const s of steps) for (const q of stepPrices(s)) all.push({ name: q.name, val: q.val }); }
+        return all;
+      };
       let dT;
-      try { dT = T130.chainDelta(m.id, steps.map((s) => ({ type: s.type, item: s.item, n: s.n })), all); } catch (e) { continue; }
+      try { dT = T130.chainDelta(m.id, steps.map((s) => ({ type: s.type, item: s.item, n: s.n })), allPrices); } catch (e) { continue; }
       // Storage the chain needs (science 115k, culture 15k...) is part of its cost: the storage mix's work time;
       // a chain whose storage is out of reach is skipped. Cached like the chain delta.
-      const st = chainStorage(m.id, all);
+      const st = chainStorage(m.id, allPrices);
       if (!st.ok) { opts.push({ m, steps, dT: -Infinity, why: 'storage out of reach: ' + st.res }); continue; }
       dT -= st.sec;
       const t1 = (S.msTier1 || []).includes(m.id);
