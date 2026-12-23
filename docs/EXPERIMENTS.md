@@ -90,7 +90,7 @@ Without s6: base 624.2, A 633.8, B 628.8, C 620.2. A, B and C all got seed 6 to 
 - Rejected: nonJobShare including furs (Electricity late), maxShips 250 alone, bare-Node harness, offline catch-up; storageChain showed no effect up to y450.
 - Pace gap: user's reset 1 implies ~130 kittens by about year 325-430; ours is still well behind.
 - Runner jobs/saves named below: tooling-speed (read: bash tools/runner/wait.sh tooling-speed), long-s1, long-s2; full output in tools/harness/out/.
-- Entry order: sections from 2026-12-11 on are kept here; the 2026-12-04..12-10 bodies moved on 2026-12-22 to docs/archive/EXPERIMENTS-2026-12.md (one-line verdicts left in place). 2026-12-22 entries are appended at the bottom.
+- Entry order: sections from 2026-12-11 on are kept here; the 2026-12-04..12-10 bodies moved on 2026-12-22 to docs/archive/EXPERIMENTS-2026-12.md (one-line verdicts left in place). 2026-12-11 bodies moved on 2026-12-23 to the same archive file (verdicts left in place). 2026-12-22 entries are appended at the bottom.
 
 ## 2026-12-15 CMA-ES night run (0.10.9 pw, `night_t130.bat`)
 88 generations, 3182 games, stopped on time. Base T(130) train 634.0 (sd 10.3), unseen 646.8 (sd 16.7). Gain per generation +28..+41 y (train); UNSEEN gen 88: +32.8 y (+-10.7), seeds [56,14,15,46], 0 deaths. Weights: tools/harness/saves/local/tune/cma-2f0eae44b578-p12s6/best.json (now the 0.10.10 defaults). Still rising at stop. Gate 0.10.10 PASS 32.5 / 62.5.
@@ -99,7 +99,7 @@ Without s6: base 624.2, A 633.8, B 628.8, C 620.2. A, B and C all got seed 6 to 
 `tune --t130 --pop 4 --seeds 1 2 3 --unseen 11 12`: 10 gens, 129 games, 0 deaths; base 631.7 (sd 11.2); unseen +28.5 y (+-11.5, 2 seeds): not conclusive.
 
 ## 2026-12-11 Sim day batching (dev 2c777a4, script 0.10.6)
-`kg.py --sim --ticks 200000 --log 0` (simday20) and `--jump 100` (simday100), y0→y50, script on. N=20: 22,507 ticks/s (was 9.5k; real 4.8k = 4.7x), 33 kittens (real 32), 0 deaths, 43 observes. N=100: 57,274 ticks/s (~12x), 34 kittens, 0 deaths. Conclusion: §8 done-when met; next Phase 1 simdiff.
+- Moved to archive 2026-12-23. Verdict: batching gives ~4.7x (N=20) and ~12x (N=100) real speed, 0 deaths; Phase 0 batching step done.
 
 ## Pace reference
 User finished reset 1 within 3–4 real days of casual play ≈ 1.3–1.7M ticks ≈ game year 325–430 for 130 kittens.
@@ -144,80 +144,46 @@ our waste meter shows we never sit at caps, so copying it wouldn't help.
 - Moved to archive 2026-12-22. Verdict: big average win (T(130) 604.3 vs 741.7 base, s2 +21 y); flags stayed off at that time; gate PASS.
 
 ## chainPlanner on 0.10.4 defaults (2026-12-11, job `chainp`)
-`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`, chainPlanner ON vs base `ffhuts`.
-T(130) (k130 year): s1 606/584 (+22), s2 576/607 (-31), s3 570/622 (-52); avg 584 vs 604 (-20 y). 0 deaths.
-Fascism y603/567/557; Mechanization y494/513/459; y550 kittens 111/119/122. Log tools/harness/out/long-1211-090136.txt.
-Verdict: helps on avg (2 of 3 seeds); default change = user decision.
+- Moved to archive 2026-12-23. Verdict: T(130) avg 584 vs 604 base (-20 y, helps 2 of 3 seeds); chainPlanner ON by default later (2026-12-11, see DECISIONS).
 
 ## P5 planJobs + cultureGoalDT on current dev defaults (2026-12-11, jobs `p5off`/`p5on`/`cgdt`)
-`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`; base = `p5off` (current defaults, chainPlanner ON).
-Base T(130) 606/576/570 (avg 584), y400 kittens 101.0, idle% 14.4, 0 deaths (long-1211-094509).
-planJobs ON: T(130) 640/613/563 (avg 605, +21 y), y400 101.3, idle% 4.5, 0 deaths (long-1211-095927).
-cultureGoalDT ON: T(130) 611/599/615 (avg 608, +24 y); Fascism y607/582/611; 0 deaths (long-1211-094436). Gate PASS.
-Verdict: both rejected as defaults. planJobs cuts idle kittens 14%->4.5% but slows T(130): less idle != faster.
-Fascism earlier doesn't help T(130) (s2 Fascism y582 still slower). Probe: storage step scored ~0 vs mansions.
+- Moved to archive 2026-12-23. Verdict: planJobs (+21 y) and cultureGoalDT (+24 y) rejected as defaults; less idle is not faster.
 
 ## P4 fullValue (2026-12-11, jobs `p4on`/`p4b`/`p4c`)
-Same long: `long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000`. Base p5off: T(130) 606/576/570 avg 584, y400 101.0, idle 14.4%.
-p4on (fullValue=true): T(130) 573/589/598 avg 587, y400 101.3, idle 20.5%, 0 deaths, Fascism y566/569/579 (long-1211-103832).
-p4b (+fullValueT130Needs=false): T(130) 606/574/586 avg 589, y400 98.7, idle 14.9%, 0 deaths, Fascism y599/568/567 (long-1211-105255).
-p4c (fullValueFloor=0.02): T(130) 580/593/589 avg 587, y400 102.3, idle 16.3%, 0 deaths, Fascism y567/570/587 (long-1211-105600).
-Gate (job p4gate, gate.py): PASS, version 0.10.5, 0 deaths. Baselines not touched.
-Verdict: neither p4b (589) nor p4c (587) beats base 584 avg; fullValue stays off.
+- Moved to archive 2026-12-23. Verdict: fullValue stays off (avg 587-589 vs base 584); gate PASS.
 
 ## Fast simulator Phase 0 spike (2026-12-11, script 0.10.6, commit fe45bff)
-Fresh y0->y50 (200k ticks, seed 1): real 4.8k ticks/s, 32 kittens; `--sim` N=20 9.5k (~2.0x), 33 kittens, 0 deaths; N=100 12.8k, 34 kittens;
-`--sim --no-script` N=20 14.5k. Profile (~y10): calendar.tick 0.058 ms (onNewDay policy refresh rebuilds effect cache twice), update 0.107, updateCaches 0.276, jump(20) 1.47 ms.
-Verdict: works; ceiling ~3.5x until daily refresh is batched (SIMULATOR_PLAN §8, est. ~4x N=20, ~30x N=200).
+- Moved to archive 2026-12-23. Verdict: sim works; ceiling ~3.5x until the daily refresh is batched (SIMULATOR_PLAN section 8).
+
 ## Fast simulator Phase 1 simdiff (2026-12-11, script 0.10.6, commit 0c0305e)
-`ka.py simdiff --load y100|y300|y600` (1 year, no script, N=20, 10 seeds): every resource/building/kitten mean <1% off on all three; sim 7-8x faster.
-3-seed misses were noise: y100 catnip +1.5% = one seed's winter weather roll (not cold); star events OK at 10 seeds. Meteors (game formula ~0.4/yr):
-y600 50 seeds real 13 vs sim 24 (expected ~20), noise. Verdict: no jump.js fix; ±10% on 3 seeds is impossible for rare events (use 10+ seeds).
+- Moved to archive 2026-12-23. Verdict: sim 7-8x faster, every mean within 1% at 10 seeds; no jump.js fix; 3-seed +-10% is noise for rare events (use 10+ seeds).
 
 ## Simulator Phase 2 (2026-12-11)
-- Fresh y0->y600 `--sim --jump J`, script on, 3 seeds, 0 deaths in all runs: J=100 no shim 22.3k ticks/s (~6x real avg 3.8k), y600 kittens 118/126/125; J=100 shim 22-25k, y600 115.7 avg; J=200 shim 31k (~8x), y400 94, y600 123.7; J=300 shim 39k (~10x), y400 102.3, y600 122.7. Script cycle ~3.4 ms is ~75% of sim time.
-- From y300 save (same as real p5off), J=300, 3 seeds, 0 deaths: y400 kittens 100-103 vs real 101.0; y600 shim 129/133/132, no-shim 127/127/126 vs real ~125-134; T(130) shim ~y590 on 2 of 3 seeds (none by y600 on the third and on all no-shim) vs real avg 584; speed 34-39k ticks/s (~10x vs real y300 3.4k). Shim better than no-shim.
-- simdiff y300 N=100, 10 seeds: wood -1.18%, minerals -1.44%, manpower -1.99% (N=20 gave -0.2..-0.4%, so error grows with N; first-jump priming did not change it; cause unknown); meteor 0.3 vs 0.6 (rare event, noise).
-- Jobs simp2*, simp2y3*.
+- Moved to archive 2026-12-23. Verdict: shim beats no-shim; J=300 shim ~10x; simdiff error grows with N (-1..-2% at N=100, cause unknown).
 
 ## Simulator Phase 3 simcheck (2026-12-11, job `simp3`, commit 244720a)
-`long --load y300 --seeds 1 2 3 --segments 9 --ticks 200000 --sim --jump 300 --sim-shim` (76 s for 27 segments, 0 deaths) vs real `p5off`; `ka.py simcheck --real p5off.txt --sim simp3.txt` = **PASS**.
-- Kittens per 50-y mark within -2.0..+1.8% (limit 8%); techs within 0.7 (limit 2); mansion within 4% (limit 15%).
-- Milestone avgs sim/real: indu 459/457, mech 495/489, fact 511/507, conc 547/542, fasc 576/576, k130 588/584 (limit 25 y). Per seed spread is wider (k130 567/589/608 vs 606/576/570): same seeds do not match one-to-one, compare means only.
-- NOT done: the §5 ranking test (replay 5 past A/B pairs, same winner in >=4/5). That is the test that matters for screening; Phase 3 is not fully closed until it runs.
+- Moved to archive 2026-12-23. Verdict: simcheck PASS (kittens -2.0..+1.8%, limit 8%); section 5 ranking test still open at that time (next entry).
 
 ## Sim ranking test (2026-12-11, jobs simrk_*)
-Sim = `long --load y300 --sim --sim-shim`, seeds 1/2/3, T(130) = k130 year. Pass = same winner as real AND |sim delta - real delta| <= 20 y.
-- 1 chainPlanner: off(chain0) 613/598/610 avg 607.0 vs on(base) 567/589/608 avg 588.0; delta +19 (real +20); winner on=real. PASS
-- 2 planJobs: pj 587/572/545 avg 568.0 vs base 588.0; delta -20 (real +21); winner pj, real base. FAIL
-- 3 cultureGoalDT: cg 605/599/599 avg 601.0 vs base 588.0; delta +13 (real +24); winner base=real. PASS
-- 4 fullValue: fv 605/589/589 avg 594.3 vs base 588.0; delta +6.3 (real +3); winner base=real (tie-ish). PASS
-- 5 ff0 vs chain0: ff0 did NOT reach 130 by y750 (128/126/124 kittens), censored; chain0 avg 607.0; winner chain0=real; delta >=143 (real +137), exact not measurable. INDETERMINATE
-- Deaths 0 in all jobs. Verdict: 3 PASS, 1 FAIL, 1 indeterminate -> 4/5 NOT confirmed (needs ff0 run to y800+).
+- Moved to archive 2026-12-23. Verdict: 3 PASS, 1 FAIL, 1 indeterminate: 4/5 not confirmed.
 
 ## 2026-12-11 Opening book flags (BACKLOG 1), sim --jump 100, seeds 1-4, y50 kittens
-Ref 32.25 (jump 300 calibration FAILED at y50: 30.5, use jump 100). A openingWoodFirst 31.00; B constructionEarly 32.25 (tie); C openingFoodCap 30.00; A+B+C 31.50. 0 deaths all. No gain; flags stay OFF (commit d3dd77c). Libraries take 47% of wood by y10 but penalising them did not help.
+- Moved to archive 2026-12-23. Verdict: no gain; flags stay OFF (commit d3dd77c).
 
 ## 2026-12-11 Gold measured + goldValue flag matrix (BACKLOG 4, plan docs/plans/gold-and-flag-matrix.md)
-- Ledger/probe y300->y400: gold stock 6.98 vs cap 2725, 0.0455/tick, trade cost 15, Geodesy not researched, 6 geologists => gold binds.
-- Sim screen (3 seeds, `--sim --jump 300`, load y300; `--set` needs k=v): base 588.0 (567/589/608); goldValue (commit 9b7693b) 620.0 (+32); fullValue+shipInvest 594.3; fullValue+planJobs 604.3; fullValue+cultureGoalDT 589.3; all four 594.7. Deaths 0. None beats base by >=10 y.
-- Opening flags not retested (user decision). User declined the real runs. Conclusion: all flags stay OFF.
+- Moved to archive 2026-12-23. Verdict: gold binds; no goldValue/fullValue combo beats base by >=10 y in sim; all flags stay OFF; user declined real runs.
 
 ## B5 chainPlanner 6-seed retest (2026-12-11, jobs `b5_on`/`b5_off`, sim)
-`long --load y300 --sim --sim-shim --jump 300 --seeds 1 2 3 4 5 6` ON (default) vs `--set chainPlanner=false`. T(130) per seed s1..s6: ON 586/598/606/586/591/576 avg 590.5; OFF 660/>700(s2 124 kittens at y700, censored)/632/630/633/613. Delta >=55 y (ON better, lower bound; s2 OFF not measured). Deaths 0 both. Logs tools/harness/out/long-1211-163405-32816.txt (ON), long-1211-163701-36084.txt (OFF). No decision made here.
+- Moved to archive 2026-12-23. Verdict: sim: chainPlanner ON better, delta >=55 y (lower bound); no decision made in that entry.
 
 ## B1 from-scratch baseline v0.10.7 (2026-12-11, job `b1_baseline`, sim)
-- `long --sim --sim-shim --jump 300 --seeds 1..6 --segments 15 --ticks 200000` (from scratch, not y300 load). Result: `tools/runner/results/b1_baseline.txt`; full output `tools/harness/out/long-1211-163356-28884.txt`.
-- T(130) (year kittens hit 130) per seed s1..s6: 645/633/642/616/632/613, mean 630.2. Deaths 0 all seeds.
-- Kittens mean at y100 47.0 (46/48/48/46/48/46), y200 67.7, y300 78.8 (73/82/82/84/75/77).
-- Not comparable to B5 ON (590.5, loaded from y300 save). No y300 save of v0.10.7 exists in saves/local (dir absent); make one with `ka.py fixture y300` via runner.
+- Moved to archive 2026-12-23. Verdict: from-scratch v0.10.7 baseline T(130) mean 630.2 (s1..s6), 0 deaths.
 
 ## leaderTrait 6-seed sim (2026-12-11, sim only, dev after 5fc7a14)
-- T(130) from y300 saves: y300:1 off 641.7 / wise 616.2 / merchant 621.2 / metallurgist 623.3 / scientist 662.3. y300:2 off 640.5 / wise 625.8 / merchant 631.5.
-- Deaths 0 in all variants. Leader election not directly verified; indirect evidence only (results differ from off; scientist seeds 2,4,6 identical to off = no such kitten). Real runner skipped by user; default set to wise (DECISIONS 2026-12-11).
+- Moved to archive 2026-12-23. Verdict: default 'wise' (DECISIONS 2026-12-11); sim-only, real runner skipped by user.
 
 ## 2026-12-11 tuner --t130 smoke (0.5 h, seeds 1-3, par 3)
-26 variants, 0 deaths, 0 crash, 58 s/game. Base T(130) 631.7 (629/622/644); unseen 11-14 base 662/650/623/652. Best so far t130K=6.4, t130MinKittens=50, t130ScaleYears=12.5: +12 y on s1-3 (noise, below the 15 y bar). Only a smoke test; the 8 h night is not run.
+- Moved to archive 2026-12-23. Verdict: +12 y on s1-3 is noise (below 15 y bar); smoke only, 8 h night not run.
 
 ## 2026-12-22 P0 profile spike, part 1 (Chromium; native-sim plan P0)
 Tool: `tools/harness/p0.py SAVE --ticks 10000` (one cycle every 20 ticks, CPU profiler 100 us sampling, so absolute numbers include some profiler overhead). Runner jobs p0-y100/150/200/300.
