@@ -2,13 +2,14 @@
 // Same arguments and JSON output as `kg.py --json`; one process = one game.
 // Usage: node tools/core/corerun.js [--ticks N] [--seed S] [--load SAVE] [--save-out F] [--settings JSON]
 //        [--eval JS] [--log N] [--cycle-every 20] [--no-script] [--engine fast|ref]
+//        [--scenario NAME]  (tools/harness/scenarios/NAME.js, run after load and before the script, as in kg.py)
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
 const KEY = 'com.nuclearunicorn.kittengame.savedata';
 const write = process.stdout.write.bind(process.stdout);
 
 function parse(argv) {
-  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast' };
+  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast', scenario: '' };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--') || !(k in a)) throw new Error('unknown argument ' + argv[i]);
@@ -16,6 +17,25 @@ function parse(argv) {
     else a[k] = typeof a[k] === 'number' ? Number(argv[++i]) : argv[++i];
   }
   return a;
+}
+
+// runner progress bar: the same <pid>.json that progress.Writer writes for kg.py
+function progress(seed, ticks) {
+  const dir = process.env.KA_PROGRESS;
+  if (!dir) return () => {};
+  const file = path.join(dir, process.pid + '.json'), start = Date.now() / 1000;
+  let last = 0;
+  return (done, year, end) => {
+    const now = Date.now() / 1000;
+    if (!end && now - last < 3) return;
+    last = now;
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      if (end && !fs.existsSync(path.join(dir, 'plan.json'))) { fs.rmSync(file, { force: true }); return; }
+      fs.writeFileSync(file + '.tmp', JSON.stringify({ seed, part: process.env.KA_PART || '', ticks, done, year, start, updated: now }));
+      fs.renameSync(file + '.tmp', file);
+    } catch (e) { /* the bar is cosmetic */ }
+  };
 }
 
 // same fields as kg.py __kgSnapshot
@@ -48,7 +68,9 @@ async function main() {
   load(a.load || '-');
   cap.settleLoad(game);
   cap.installDom(game);
+  game.checkEldermass();                  // the browser's UI does this: Dec 15-31 a free elderBox = +10 happiness
   game.save = () => {};
+  if (a.scenario) new Function('game', fs.readFileSync(path.join(ROOT, 'tools', 'harness', 'scenarios', a.scenario + '.js'), 'utf8'))(game);
   const startDeaths = snapshot(game).deaths;
 
   let ka = null;
@@ -65,12 +87,15 @@ async function main() {
   const every = a['cycle-every'];
   let cycleMs = 0;
   const start = Date.now();
+  const prog = progress(a.seed, a.ticks);
   for (let i = 0; i < a.ticks;) {
     const step = Math.min(every - (i % every), a.ticks - i);
     if (integ) integ.run(step); else for (let n = 0; n < step; n++) game.tick();
     i += step;
     if (ka && i % every === 0) { const c = process.hrtime.bigint(); ka.cycle(); cycleMs += Number(process.hrtime.bigint() - c) / 1e6; }
+    if (i % 2000 < every) prog(i, game.calendar.year);
   }
+  prog(a.ticks, game.calendar.year, true);
   const ticksMs = Date.now() - start;
 
   const out = snapshot(game, ka);
