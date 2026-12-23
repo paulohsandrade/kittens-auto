@@ -1,6 +1,31 @@
 # Changelog
 
 Summary (newest first):
+- perf 2026-12-23: `chooseTarget` Part A: A1 caps-only before what-ifs + lazy milestone prices (823bbb8), A3 titanium loop/`expand` copies (1c4bf57); A2, A4 rejected. 152 -> 159 games/h, same saves, L5 2000/2000. Not released (gate FAILs on deaths).
+- docs 2026-12-23: `chooseTarget` review done (planner; `docs/plans/choosetarget-review.md`): no rewrite; A = same-decision speedups, B = behaviour fixes. Approved by user. Script untouched.
+- perf 2026-12-23: 2b `planHousing` reuses building costs within a call (same saves, 147 -> 157 games/h at 11 workers); 2a (headless log) discarded, step 4 (y200 reuse) dropped; `tune --core` uses `--fast-core`.
+- perf 2026-12-23: 1a `tools/core/fastcore.js` (`--fast-core`) + 1b no repeated recalc in `refresh`: same saves, 78 -> 93 games/h; core runs default to 11 workers (690892b, 4ce63b0, 9ca89ed).
+- docs 2026-12-23: perf order revised (1a -> 1b -> 4 -> 2 reduced, skip 2c); 2-Rhythm refactor rejected for speed (ceiling ~1.3x, breaks L5/L6) (22f2cff). Script untouched.
+- harness 2026-12-23: perf plan Step 3 done, `ka.py tune --core` (seed racing, `tools/harness/race.py`; 8952ebc, e916ffd). First search: `storageMaxSec=20000` -42.1 y, core only. Script untouched.
+- harness 2026-12-23: throughput plan (`docs/plans/perf-throughput.md`, `tools/harness/perfsplit.py`): profiled a t130 run, plan approved (600+ equivalent games/h). Script untouched.
+- harness 2026-12-23: death counter fixed (`game.deadKittens`), `--stop-kittens` / `--cycle-every` added, `priceCache` flag (off, no gain) (f62a1fb). Real finding: 6 kittens starve in year 0; gate FAILs, nothing released to main.
+- harness 2026-12-23: native-sim P7c done (91d5c02): `ka.py coretest L6` added; L6 PASS 5/5, core ranks A/B pairs like the real game (ratios 0.75-1.17). Next DATE-FIX. Script untouched.
+- harness 2026-12-23: native-sim P8 done (dca123c): sim-only `--wake N` added, off by default; result FAIL (2-3x speed, T130 moves -22/-36 y). Next P7c.
+- harness 2026-12-22: native-sim P7b2 done (5c4183d): the core gap was the Dec 15-31 elderBox; L6 T(130) PASS (605.8 vs 608.7 y, 0 deaths). `tools/harness/diverge.py`; `long --stop130` / `--reuse` with saved games in `tools/harness/refs/` (95fa6fb). Script untouched.
+- harness 2026-12-22: native-sim P7b run: `ka.py long --core` added (bf166b9); L6 T(130) FAIL (core 661.8 vs real 608.7 y, 0 deaths); P7b2 opened.
+- harness (2026-12-22): native-sim P7a done (e9ab542): full game on the Node core with the real script (`ka.py bench/run --core`); kittens equal the real game at y50 (32.9) and y250 (62.0), 0 new deaths, 0 errors; L2, L4, L5 PASS. Script untouched.
+- harness (2026-12-22): native-sim P6 done (8dc1e4f): L5 2000/2000 identical (100%, was 98.70%); recorder now saves the script's caches and kitten "moved" stamps, replayer recomputes resource caps. Script untouched.
+- harness (2026-12-22): native-sim P6 (1/2) (e8152d5): L5 recorder + replayer (`ka.py coretest L5`), first report 1974/2000 identical (98.70%, goal 99.5%). Script untouched.
+- harness (2026-12-22): native-sim P5b done (c72925f), L4 complete: `tools/core/l4.js` calendar + player actions PASS 300/300 (means off 0/94 and 0/194); the integrator now refreshes caches after actions between runs. L3 13/13, L2 24/24 + 11/11, median ~327k. Script untouched.
+- harness (2026-12-22): native-sim P5a done (3fc6685): calendar test `tools/core/l4.js` PASS, 300 seeds x 1 year, event dates exact 300/300, means off 0/92; fixed observe countdown, map regen and event refresh in the integrator. L3 13/13, L2 24/24 + 11/11, median ~301k. Script untouched.
+- harness (2026-12-22): native-sim P4 done (a32cf1c): village test `tools/core/l3.js` PASS 13/13 (max err 1.3e-12, 32 arrivals, 113 deaths); L2 PASS 24/24 + 11/11; median ~305k ticks/s. Script untouched.
+- harness (2026-12-22): native-sim P3c-3 done (P3 complete): calciner/mint/magneto/reactor in the flat kernel, fresh-game fast path, fewer refreshes. L2 PASS 24/24 + 11/11; median ~210k -> ~320k ticks/s, slowest 17k -> ~261k. Script untouched.
+- harness (2026-12-22): native-sim P3c-2b done (547fe22): one cache refresh per season/year, rarer UI timers, cheaper change check. L2 PASS 24/24 + 5/5; median 113k -> ~210k ticks/s (slowest 17k). Script untouched.
+- harness (2026-12-22): native-sim P3c-2a done: flat per-tick kernel in `tools/core/integrate.js`, `l2.js speed` mode. L2 PASS 24/24 + 5/5; median 123k ticks/s (slowest 16k; warm s1y300 was 13.6k). Script untouched (main 0.10.10).
+- harness (2026-12-22): native-sim P3b + P3c-1 done: event-driven integrator passes L2; daily cache refresh skipped (2.2x). Script untouched.
+- harness (2026-12-22): native-sim P3a done: `ka.py coretest L2` = live reference in Node (`tools/core/l2.js`), identical on repeat and after a used game, 24/24. P3 split; spec `docs/plans/native-sim-p3.md`. Script untouched.
+- harness (2026-12-22): native-sim P2 done: `ka.py coretest L1` PASS 116883/116883 (rel. error <=1e-9, 24 states, incl. the fields P1 left out of meta.json). Node runs the real game core (no hand ports). Script untouched, main = 0.10.10.
+- harness (2026-12-22): native-sim P1 done: `ka.py coregen` -> `tools/core/meta.json` (static game data), `tools/core/{dump,coregen,loadgame,facade}.js` (Node game loader, Proxy facade: unported `game.*` throws). L0 PASS 5649/5649 vs live game. Script untouched, main = 0.10.10.
 - harness (2026-12-22): native-sim P0 done: `tools/harness/p0node.js` loads the real game core + unchanged script in plain Node (no new dependency), `p0.py`, `cpuprof_top.js`. Script cycle 1.1-2.5 ms (own code ~52%, `getEffect` 14.5%); verdict conditional GO, script is the wall (EXPERIMENTS 2026-12-22). Owner answered all 5 plan §7 questions yes. No change to `kittens-auto.js` (main = 0.10.10).
 - harness (2026-12-17): `ka.py --set pw.x=v` now nests dotted keys (before, the script ignored them on the real runner). ML Phase 0 closed: real-runner T(130) 0.10.9 585.3 -> 0.10.10 570.7 (-14.6 y, 0 deaths); night-2 weights 571.3 (no gain, not applied). Script unchanged (main 0.10.10).
 - 0.10.10 (2026-12-15): default `pw` weights = CMA-ES night result (88 gens, 3182 games): unseen T(130) -32.8 y (+-10.7), 0 deaths. Gate PASS (fresh 32.5, late 62.5, 0 deaths). Real-runner T(130) check still open.

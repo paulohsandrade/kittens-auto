@@ -22,6 +22,7 @@
 
   const DEFAULTS = {
     enabled: false,
+    priceCache: false,             // EXP: memoise building prices inside one cycle; same decisions, but no speed gain measured
     intervalMs: 4000,  // = 20 ticks at 5 ticks/s (user decision 2026-12-04)
     modules: {
       observe: true,   // click astronomical events
@@ -103,6 +104,9 @@
     storageBasilica: true,         // P2b (only with storageBoosters): Basilica may be bought as culture storage (user 2026-12-10)
     cultureGoalDT: false,          // BACKLOG 10 (t130): culture storage taken for a goal (Fascism) carries that goal's delta-T
                                    // minus the storage mix's village time; else it is scored as a plain building (dT ~0)
+    msTier1: [],                   // EXP (user 2026-12-22): milestone ids whose next chain step is tier 1 (ahead of economy), e.g. ['concreteHuts','fascism']
+    msSlackYears: 0,               // EXP: extra slack (years) for the msTier1 milestones' delta-T test
+    shipBatchMin: 0,               // EXP: >0 = t130 ships only as one committed batch up to this many ships (no partial investing); 0 = old per-ship scoring
     chainSlackYears: 0,            // a chain is pursued while its delta-T >= -this many years (0 = must pay before 130)
     milestones: [
       { id: 'fascism', goal: { type: 'pol', name: 'fascism' }, also: [{ type: 'bld', name: 'factory', n: 1 }] },
@@ -228,6 +232,18 @@
   // Game-time clock (ms). Keeps throttles correct when the game runs fast (offline catch-up, test harness).
   const gameNow = () => (game.ticks || 0) * 1000 / tps();
   const eff = (name) => { try { return game.getEffect(name) || 0; } catch (e) { return 0; } };
+  // Building prices, memoised inside one cycle (cleared by cycle()). Valid while the effect table is the same object
+  // (updateCaches builds a new one) and the building count/stage did not change. Callers must not modify the result.
+  const priceMemo = { effects: null, map: new Map() };
+  function bldPrices(name, extra) {
+    if (S.priceCache === false) return game.bld.getPrices(name, extra);
+    if (priceMemo.effects !== game.globalEffectsCached) { priceMemo.effects = game.globalEffectsCached; priceMemo.map.clear(); }
+    const b = game.bld.get(name);
+    const key = name + '|' + (extra || 0) + '|' + b.val + '|' + (b.stage || 0);
+    let p = priceMemo.map.get(key);
+    if (!p) { p = game.bld.getPrices(name, extra); priceMemo.map.set(key, p); }
+    return p;
+  }
   const fmt = (n) => (!isFinite(n) ? '∞' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : n.toFixed(n < 10 ? 1 : 0));
   const fmtTime = (s) => (!isFinite(s) ? 'never' : s < 60 ? Math.ceil(s) + 's' : s < 3600 ? Math.round(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h');
 
@@ -389,7 +405,7 @@
     const bld = game.bld.get(name);
     if (!bld) return false;
     const before = bld.val;
-    const pricesBefore = game.bld.getPrices(name);
+    const pricesBefore = bldPrices(name);
     try {
       const Cls = STAGED.has(name)
         ? resolveClass(['classes.ui.btn.StagingBldBtnController', 'com.nuclearunicorn.game.ui.StagingBldBtnController'])
@@ -561,7 +577,7 @@
       if (!b || !b.unlocked) return;
       const gain = before - foodShortfall(m, Object.assign({ extraKittens }, extra));
       if (gain <= 1) return;
-      const prices = game.bld.getPrices(name);
+      const prices = bldPrices(name);
       if (storageBlock(prices)) return;
       const eta = Math.max(1, etaFor(prices));
       options.push({ name, prices, eta, score: gain / eta });
@@ -629,7 +645,7 @@
   function bootstrapFields() {
     const b = game.bld.get('field');
     if (!b || !b.unlocked) return false;
-    const prices = game.bld.getPrices('field');
+    const prices = bldPrices('field');
     const cost = prices[0].val;
     const perSec = 0.125 * (1 + eff('catnipRatio')) * tps();
     if (cost / perSec > S.bootstrapFieldPayback || !canAfford(prices)) return false;
@@ -659,33 +675,41 @@
     let capacity = maxKittens();
     const extra = { hut: 0, logHouse: 0, mansion: 0 };
     const steps = [];
+    // Seconds-per-price of each building's next copy: only the chosen building's count moves, the others are reused.
+    // Lives for this call only (nothing in the loop changes game state).
+    const known = {};
     let guard = 0;
     while (capacity < target && guard++ < 400) {
       let best = null;
       for (const name of Object.keys(HOUSING)) {
         const b = game.bld.get(name);
         if (!b || !b.unlocked) continue;
-        let prices;
-        try { prices = game.bld.getPrices(name, extra[name]); } catch (e) { continue; }
-        if (ratioEffects[name]) {
-          const k = Math.pow(ratioWith(name, ratioEffects[name]) / game.bld.getPriceRatio(name), b.val + extra[name]);
-          prices = prices.map((p) => ({ name: p.name, val: p.val * k }));
-        }
-        // Production-seconds per kitten, ignoring what we already hold (plan-level cost).
-        let secs = 0;
-        for (const p of prices) {
-          const rate = Math.max(ratePerSec(p.name), 2 * perWorkerSec(p.name));
-          const r = res(p.name);
-          let s;
-          if (CRAFTED.has(p.name)) s = secondsFor(p.name, p.val + (r ? r.value : 0));
-          else s = rate > 0 ? p.val / rate : Infinity;
-          if (r && r.maxValue > 0 && p.val > r.maxValue) s *= 1.5; // needs storage first
-          secs = Math.max(secs, s);
+        let secs = known[name];
+        if (secs === undefined) {
+          let prices;
+          try { prices = bldPrices(name, extra[name]); } catch (e) { continue; }
+          if (ratioEffects[name]) {
+            const k = Math.pow(ratioWith(name, ratioEffects[name]) / game.bld.getPriceRatio(name), b.val + extra[name]);
+            prices = prices.map((p) => ({ name: p.name, val: p.val * k }));
+          }
+          // Production-seconds per kitten, ignoring what we already hold (plan-level cost).
+          secs = 0;
+          for (const p of prices) {
+            const rate = Math.max(ratePerSec(p.name), 2 * perWorkerSec(p.name));
+            const r = res(p.name);
+            let s;
+            if (CRAFTED.has(p.name)) s = secondsFor(p.name, p.val + (r ? r.value : 0));
+            else s = rate > 0 ? p.val / rate : Infinity;
+            if (r && r.maxValue > 0 && p.val > r.maxValue) s *= 1.5; // needs storage first
+            secs = Math.max(secs, s);
+          }
+          known[name] = secs;
         }
         const perKitten = secs / HOUSING[name];
         if (!best || perKitten < best.perKitten) best = { name, perKitten };
       }
       if (!best || !isFinite(best.perKitten)) break;
+      delete known[best.name];
       totalSecs += best.perKitten * HOUSING[best.name];
       extra[best.name]++;
       capacity += HOUSING[best.name];
@@ -889,7 +913,7 @@
   function housingPayback(name) {
     const b = game.bld.get(name);
     if (!b || !b.unlocked) return null;
-    const prices = game.bld.getPrices(name);
+    const prices = bldPrices(name);
     let feed = wsRate('catnip') > 0 ? 0.85 * tps() / wsRate('catnip') : 0;
     // Food already produced in surplus (fields, year average) feeds new kittens for free; only the
     // uncovered part costs farmer time. (Before: every kitten was charged a farmer → huts looked
@@ -910,7 +934,7 @@
       let unlock = 0;
       for (const p of prices) {
         const jb = JOB_BASE[p.name], j = jb && getJob(jb[0]);
-        if (j && !j.unlocked && JOB_UNLOCK[jb[0]]) unlock += costWS(game.bld.getPrices(JOB_UNLOCK[jb[0]]));
+        if (j && !j.unlocked && JOB_UNLOCK[jb[0]]) unlock += costWS(bldPrices(JOB_UNLOCK[jb[0]]));
       }
       perKitten = (costWS(prices, 0, true) + unlock) / HOUSING[name];
     }
@@ -961,7 +985,7 @@
       if (!b.unlocked || HOUSING[b.name] || upkeepTooHigh(b)) continue;
       const v = S.fullValue ? valueFull(b, wanted) : valueWS(b, wanted);
       if (!(v > 0)) continue;
-      const bp = game.bld.getPrices(b.name);
+      const bp = bldPrices(b.name);
       const cost = costWS(bp) + storageCost(bp);
       let pb = cost / v;
       if (opening) {
@@ -1003,7 +1027,7 @@
     const b = game.bld.get(name);
     if (!b || !b.unlocked) return null;
     if (kind !== 'food' && upkeepTooHigh(b)) return null;
-    const prices = game.bld.getPrices(name);
+    const prices = bldPrices(name);
     const block = storageBlock(prices);
     const eta = block ? Infinity : etaFor(prices);
     return { kind, name, label: b.label || name, prices, eta, block, weight, why, score: (eta + 5) / weight };
@@ -1039,7 +1063,7 @@
           // Locked by unlockRatio only (ziggurat): the first step is crafting the missing price items.
           const t = unlockBy().bld[b.name];
           if (!(Number(b.unlockRatio) > 0) || (t && !(game.science.get(t) || {}).researched)) continue;
-          for (const q of game.bld.getPrices(b.name, 0)) {
+          for (const q of bldPrices(b.name, 0)) {
             const have = res(q.name) ? res(q.name).value : 0;
             if (have >= q.val * b.unlockRatio) continue;
             const cr = game.workshop.getCraft(q.name);
@@ -1087,12 +1111,12 @@
     // Next unit of an option: { cost, add } (cost in worker-seconds incl. chained storage), or null.
     const next = (o) => {
       if (o.ru) return o.k ? null : { cost: o.cost, add: o.basilica };
-      if (o.ratio) { const cost = costWS(game.bld.getPrices(o.b.name, o.k), -1); return isFinite(cost) ? { cost, add: o.ratio } : null; }
+      if (o.ratio) { const cost = costWS(bldPrices(o.b.name, o.k), -1); return isFinite(cost) ? { cost, add: o.ratio } : null; }
       if (o.item) {
         const add = craftStorageGain(o.item, resName, (o.k + 1) * o.out) - craftStorageGain(o.item, resName, o.k * o.out);
         return add > 0 ? { cost: o.cost, add } : null;
       }
-      const pr = game.bld.getPrices(o.b.name, o.k);
+      const pr = bldPrices(o.b.name, o.k);
       let cost = costWS(pr);
       if (o.c.block) {
         const val = (pr.find((x) => x.name === o.c.block) || {}).val;
@@ -1286,7 +1310,7 @@
       if (!b.unlocked || HOUSING[b.name]) continue;
       const effects = bldEffects(b);
       if (!((effects[resName + 'PerTickBase'] || 0) > 0 || (effects[resName + 'PerTickAutoprod'] || 0) > 0)) continue;
-      const prices = game.bld.getPrices(b.name);
+      const prices = bldPrices(b.name);
       const inner = missingSource(prices);
       if (inner === resName && ratePerSec(resName) <= 0) continue; // circular only matters with zero income
       const eta = etaFor(prices);
@@ -1545,8 +1569,15 @@
       return { rate, stock, cap, tpt: tiPerTrade(res('ship') ? res('ship').value : 0), tradeIn, cr: {}, mpPerFur: 100 / (40 + 32.5 * hr), ws,
         pool: Math.max(1, kittenCount() - farmers) };
     }
-    function expand(sn, top) {
-      const need = Object.assign({}, top), used = {};
+    // Storage caps only: all addPrices needs before a what-if (a full snap() costs much more).
+    function capsNow() {
+      const cap = {};
+      for (const r of game.resPool.resources) cap[r.name] = r.maxValue;
+      return { cap };
+    }
+    // Expands crafts in `need` into base inputs, in place (the caller passes a throwaway object).
+    function expand(sn, need) {
+      const used = {};
       for (let g = 0, ch = true; ch && g < 25; g++) {
         ch = false;
         for (const n of Object.keys(need)) {
@@ -1563,12 +1594,14 @@
     }
     function T(sn, top, capRes) {
       const ti = Math.max(0, (top.titanium || 0) - (sn.stock.titanium || 0));
-      const rest = Object.assign({}, top); delete rest.titanium;
-      let out = null, Tt = 0;
+      let out = null, Tt = 0, prevLeft;
       for (let it = 0; it < 3; it++) {
         const left = Math.max(0, ti - (sn.rate.titanium || 0) * Tt);
+        if (left === prevLeft) break; // the result depends only on `left`, so `out` is already final
+        prevLeft = left;
         const trades = left > 0 ? (sn.tpt > 0 ? left / sn.tpt : Infinity) : 0;
-        const nd = Object.assign({}, rest);
+        const nd = {}; // `top` without titanium, same key order (float summation order)
+        for (const k in top) if (k !== 'titanium') nd[k] = top[k];
         let tiT = 0;
         if (isFinite(trades)) { if (trades > 0) for (const k in sn.tradeIn) nd[k] = (nd[k] || 0) + trades * sn.tradeIn[k]; }
         else tiT = (sn.rate.titanium > 0) ? ti / sn.rate.titanium : Infinity;
@@ -1600,7 +1633,7 @@
         let best = null;
         for (const n in HOUSING) {
           const b = game.bld.get(n); if (!b || !b.unlocked) continue;
-          let pr; try { pr = game.bld.getPrices(n, extra[n]); } catch (e) { continue; }
+          let pr; try { pr = bldPrices(n, extra[n]); } catch (e) { continue; }
           const nd = Object.assign({}, needs), cr2 = new Set(capRes); addPrices(nd, pr, sn, cr2);
           const r = T(sn, nd, cr2); if (!isFinite(r.T)) continue;
           const sc = ((r.T - cur.T) + 0.001 * (r.sum - cur.sum)) / HOUSING[n];
@@ -1635,9 +1668,16 @@
       }
       return () => { for (let i = undo.length - 1; i >= 0; i--) undo[i](); };
     }
+    // game.upgrade() starts with updateCaches(), which refresh() has just run: skip that one call (same result, less CPU).
+    function upgradeNoRecalc(list) {
+      const own = Object.prototype.hasOwnProperty.call(game, 'updateCaches'), real = game.updateCaches;
+      const restore = () => { if (own) game.updateCaches = real; else delete game.updateCaches; };
+      game.updateCaches = restore;
+      try { game.upgrade(list); } finally { restore(); }
+    }
     function refresh(chain) {
       game.updateCaches(); game.resPool.updateMaxValueAll();
-      for (const c of chain) if (c.item && c.item.upgrades) { try { game.upgrade(c.item.upgrades); } catch (e) { /* ignore */ } }
+      for (const c of chain) if (c.item && c.item.upgrades) { try { upgradeNoRecalc(c.item.upgrades); } catch (e) { /* ignore */ } }
     }
     const cache = {};
     let base = null;
@@ -1658,7 +1698,7 @@
       const b0 = T0();
       const chain = chainOf(c);
       const capRes = new Set(); const cost = {};
-      const sn0 = snap(); addPrices(cost, c.prices, sn0, capRes);
+      addPrices(cost, c.prices, capsNow(), capRes);
       const undo = applyChain(chain);
       let Ta;
       try { refresh(chain); Ta = plan(snap(), cost, capRes); }
@@ -1668,13 +1708,14 @@
       cache[key] = { day: now, d };
       return d;
     }
-    // P2: delta-T of a whole milestone chain (steps [{type,item[,n]}], prices = all steps' prices), cached by key.
+    // P2: delta-T of a whole milestone chain (steps [{type,item[,n]}], prices = all steps' prices, as an array or a
+    // function returning it, called only on a cache miss), cached by key.
     function chainDelta(key, chain, prices) {
       const now = dayNow(), hit = cache['chain:' + key];
       if (hit && now - hit.day < (Number(S.t130EveryDays) || 20)) return hit.d;
       const b0 = T0();
       const capRes = new Set(), cost = {};
-      addPrices(cost, prices, snap(), capRes);
+      addPrices(cost, typeof prices === 'function' ? prices() : prices, capsNow(), capRes);
       const undo = applyChain(chain);
       let Ta;
       try { refresh(chain); Ta = plan(snap(), cost, capRes); }
@@ -1706,6 +1747,26 @@
       if (res('ship') && res('ship').value >= (Number(S.shipCap) || 400)) return null;
       const prices = craft.prices.map((q) => ({ name: q.name, val: q.val }));
       const eta = etaFor(prices), w = Number(S.housingWeight) || 1;
+      if (S.shipBatchMin > 0 && res('ship')) {
+        // Committed batch: decide once whether going to shipBatchMin pays (batch delta-T), then build until reached.
+        const have = res('ship').value, goal = state.shipGoal || 0;
+        if (have < 1) return null;
+        if (!(goal > have)) {
+          state.shipGoal = 0;
+          const nowD = dayNow();
+          if (state.shipBatchDay && nowD - state.shipBatchDay < 100) return null;
+          state.shipBatchDay = nowD;
+          const target = Math.min(Number(S.shipCap) || 400, Math.max(Number(S.shipBatchMin), Math.ceil(have)));
+          const n = Math.ceil(target - have);
+          if (n < 1) return null;
+          const units = n / (1 + game.getResCraftRatio('ship')), bp = [];
+          for (const q of craft.prices) bp.push({ name: q.name, val: q.val * units });
+          let d; try { d = chainDelta('ships' + n, [{ type: 'ship', n }], bp); } catch (e) { return null; }
+          if (!(d > 0)) return null;
+          state.shipGoal = target;
+          log(`Ship batch: +${n} ships to ${target} saves ${Math.round(d)}s of T(130) -> build`);
+        }
+      }
       return { kind: 'craft', name: 'ship', label: 'Trade ship', prices, eta, block: null, weight: w, why: 'more titanium per zebra trade (t130)', tier: 2, score: (eta + 5) / w };
     }
     return { rescore, delta, chainDelta, shipCandidate, T0: () => T0().T, needs: () => (T0().needs || {}), reset: () => { base = null; for (const k in cache) delete cache[k]; } };
@@ -1776,7 +1837,7 @@
     let ti = 0, k = 0;
     for (const step of (state.plan && state.plan.steps) || []) {
       if (step !== 'mansion') continue;
-      try { const p = game.bld.getPrices('mansion', k++).find((q) => q.name === 'titanium'); ti += p ? p.val : 0; } catch (e) { break; }
+      try { const p = bldPrices('mansion', k++).find((q) => q.name === 'titanium'); ti += p ? p.val : 0; } catch (e) { break; }
     }
     ti += (state.goalNeedsAll || {}).titanium || 0;
     ti -= res('titanium') ? res('titanium').value : 0;
@@ -1913,7 +1974,7 @@
     if (s.type === 'tech') return game.science.getPrices(s.item);
     if (s.type === 'upg') return typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(s.item) : s.item.prices;
     if (s.type === 'pol') return policyPrices(s.item);
-    if (s.type === 'bld') { const out = []; for (let k = 0; k < (s.n || 1); k++) for (const q of game.bld.getPrices(s.name, k)) out.push({ name: q.name, val: q.val }); return out; }
+    if (s.type === 'bld') { const out = []; for (let k = 0; k < (s.n || 1); k++) for (const q of bldPrices(s.name, k)) out.push({ name: q.name, val: q.val }); return out; }
     return [];
   }
   // Candidate for the next step of a milestone, or null (step locked, or its storage is out of reach).
@@ -1953,9 +2014,10 @@
     for (const k in done) { if (ms[k] !== undefined) continue; try { if (done[k]()) ms[k] = y; } catch (e) { /* ignore */ } }
   }
   const chainStoreCache = {};
-  function chainStorage(id, prices) {
+  function chainStorage(id, prices) { // prices: array, or a function returning it (called only on a cache miss)
     const day = game.calendar.year * 400 + game.calendar.day, hit = chainStoreCache[id];
     if (hit && day - hit.day < (Number(S.t130EveryDays) || 20)) return hit;
+    if (typeof prices === 'function') prices = prices();
     const need = {};
     for (const q of prices) need[q.name] = Math.max(need[q.name] || 0, q.val);
     let sec = 0, ok = true, bad = '';
@@ -1977,22 +2039,26 @@
     for (const m of S.milestones || []) {
       const steps = chainSteps(m);
       if (!steps) continue;
-      const all = [];
-      for (const s of steps) for (const q of stepPrices(s)) all.push({ name: q.name, val: q.val });
+      let all = null; // every step's prices, built only if a cache below misses
+      const allPrices = () => {
+        if (!all) { all = []; for (const s of steps) for (const q of stepPrices(s)) all.push({ name: q.name, val: q.val }); }
+        return all;
+      };
       let dT;
-      try { dT = T130.chainDelta(m.id, steps.map((s) => ({ type: s.type, item: s.item, n: s.n })), all); } catch (e) { continue; }
+      try { dT = T130.chainDelta(m.id, steps.map((s) => ({ type: s.type, item: s.item, n: s.n })), allPrices); } catch (e) { continue; }
       // Storage the chain needs (science 115k, culture 15k...) is part of its cost: the storage mix's work time;
       // a chain whose storage is out of reach is skipped. Cached like the chain delta.
-      const st = chainStorage(m.id, all);
+      const st = chainStorage(m.id, allPrices);
       if (!st.ok) { opts.push({ m, steps, dT: -Infinity, why: 'storage out of reach: ' + st.res }); continue; }
       dT -= st.sec;
-      if (!(dT >= slack)) continue;
-      opts.push({ m, steps, dT });
+      const t1 = (S.msTier1 || []).includes(m.id);
+      if (!(dT >= slack - (t1 ? (Number(S.msSlackYears) || 0) * year : 0))) continue;
+      opts.push({ m, steps, dT, t1 });
     }
     opts.sort((a, b) => b.dT - a.dT);
     state.milestones = opts.map((o) => `${o.m.id} ${o.why || 'dT ' + (o.dT / year).toFixed(1) + 'y'} next ${o.steps[0].name}`);
     // steps hold only what is missing, in order: step 0 is the next one (prerequisites first)
-    for (const o of opts) { if (!isFinite(o.dT)) continue; const c = stepCandidate(o.m, o.steps, 0, o.dT); if (c) return c; }
+    for (const o of opts) { if (!isFinite(o.dT)) continue; const c = stepCandidate(o.m, o.steps, 0, o.dT); if (c) { if (o.t1) c.tier = 1; return c; } }
     return null;
   }
 
@@ -2048,7 +2114,7 @@
     if (S.economyMode === 'payback') {
       // Best option that is reachable (fits storage, or its storage is reachable); else fall back to the next.
       const best = economyOptions().find((o) => {
-        const prices = game.bld.getPrices(o.name);
+        const prices = bldPrices(o.name);
         const blk = storageBlock(prices);
         return !blk || !!storageFor(blk, (prices.find((x) => x.name === blk) || {}).val);
       });
@@ -2565,6 +2631,7 @@
   // Spare-input ship crafting: legacy cap; with P3 in eta mode only up to the accepted batch (shipPlan decides; free
   // crafting to 400 drained iron from steel and cost mansions, EXPERIMENTS P3 round 1); t130 mode values ships itself.
   function moreShipsCap() {
+    if (S.shipBatchMin > 0 && t130On()) return Math.max(1, state.shipGoal || 0);
     if (!S.shipInvest) return S.maxShips;
     if (p3On()) return Math.max(S.maxShips, state.shipGoal || 0);
     return Number(S.shipCap) || 400;
@@ -2653,7 +2720,7 @@
       if (max === 0) continue;
       const b = game.bld.get(name);
       if (!b || !b.unlocked || (max > 0 && b.val >= max) || upkeepTooHigh(b)) continue;
-      const prices = game.bld.getPrices(name);
+      const prices = bldPrices(name);
       // Surplus = every price resource is either uncapped-and-unreserved or about to overflow.
       if (!canAffordSurplus(prices)) continue;
       if (buyBuilding(name)) { log(`Built ${b.label || name} with spare resources`); bought = true; }
@@ -2875,6 +2942,7 @@
 
   function cycle() {
     if (!S.enabled || !game) return;
+    priceMemo.effects = null; // new cycle: drop the price memo
     let changed = false;
     const m = catnipModel();
     state.m = m;

@@ -47,8 +47,12 @@ Rule: a layer must pass before the next one starts. Old jump sim stays until L6 
 | P5 | Calendar events + actions (craft, trade, hunt, praise, explore, observe); RNG by seed | L4 passes |
 | P6 | Real script in Node through facade; decision recorder/replayer (2 chats) | L5 passes |
 | P7 | End-to-end + `ka.py bench/long/tune --core`, process pool (N workers) | L6 passes; report vs real runner |
-| P8 | Speed: sim-only "wake" switch (script runs only when something it watches changes) | measured speed table in EXPERIMENTS |
+| P8 | Speed: sim-only "wake" switch (script runs only when something it watches changes) | measured speed table in EXPERIMENTS. Result 2026-12-23 (FAIL): 2-3x only; T130 shifts, do not use with it on |
 Total ~12-14 chats before first search result.
+
+**P2 (2026-12-22): L1 PASS, no hand ports.** Node runs the real game core, replacing §1 hand-porting and `facade.js`
+(`ka.py coretest L1`). P3 integrator sits on top; port only what profiling shows is a wall. Trap: after `load()` on a
+used game clear every `BuildingMeta._metaCache` (else base prices).
 
 ## 4. Speed, honestly (reference = 71k ticks/s; a y0-y600 run = 2.4M ticks, today ~34 s)
 - P3 core alone: 50-300x (no script). P6 with script every 20 ticks: ~1-3x (script-bound, 120k cycles/run).
@@ -66,7 +70,7 @@ Total ~12-14 chats before first search result.
 4. **Distil**: fit the planner's priority weights / small decision table in `kittens-auto.js` to the labels; repeat
    2-4 with the new script (2-3 rounds). No neural net unless the table hits a ceiling (ask first: dependency).
 5. **Verify**: each candidate -> core 50 seeds -> real runner 6 seeds T(130) -> `gate.py` PASS, 0 deaths -> release.
-"100% precision" is not possible in a random game; the honest target is: every choice backed by measured rollouts
+Honest target (the game is random): every choice backed by measured rollouts
 with a confidence interval, ties inside noise treated as equal.
 
 ## 6. Risks and kill rules
@@ -77,12 +81,8 @@ with a confidence interval, ties inside noise treated as equal.
 5. Game update changes rules -> rerun `coregen` + L0-L1 (pinned commit; minutes, not chats).
 6. Effort overrun: >18 chats before P7 passes -> owner decides continue/stop.
 
-## 7. Questions for the owner (ALL 5 answered YES 2026-12-22, see DECISIONS)
-1. OK that "native" = standalone Node engine (no browser), not C? C only if P0 shows the game core is the bottleneck.
-2. Count "100x" as runs per hour on your PC (all cores, nights) rather than one run alone?
-3. OK to add a sim-only "wake" switch in `kittens-auto.js`, off by default (open since 2026-12-11)?
-4. Accept ~12-14 chats before the first search result, and the kill rules in §6?
-5. May night runs use all 12 threads (PC unusable meanwhile)?
+## 7. Owner questions (answered)
+All YES on 2026-12-22 (DECISIONS): Node engine, 100x = overnight throughput, wake switch off by default, 12-thread nights, ~12-14 chats + kill rules §6. Text: `docs/archive/native-sim-questions.md`.
 
 ## 8. Long-term: Rust / WASM stage (owner asked 2026-12-17; start only after P7 passes)
 Why later: the live script must stay JS in Tampermonkey; a Rust copy of its logic drifts unless it IS the source. The Node engine's L0-L6 tests become the oracle for a Rust core.

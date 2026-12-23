@@ -4,6 +4,9 @@ Why things are the way they are. Add a dated line when a decision is made or rev
 
 ## Summary
 User decisions still in force (details and reasons in the entries below):
+- chooseTarget (12-23, plan `docs/plans/choosetarget-review.md`): target ~650-800 equivalent games/h (Part A + B3). Order A1 -> A3 -> A2 -> A4 (one commit each, revert at once if a save differs), then B1 (year-0 deaths), then the real-game check of `storageMaxSec=20000` once the gate passes. Keep bar: A1/A3/A4 >= 1% with no regression, identical saves and L5 PASS; A2 >= 3%.
+- Perf step 4 (12-23, planner): DROPPED. Tested flags act before y100 (40 kittens come early), only `ff0` is late; net gain ~0 (<3% rule). `tune --core` now runs `--fast-core` instead.
+- Workers (12-23): `--core` runs and benchmarks use 11 parallel workers by default (PC handles it, ~10-15% more games/h than 6-7). Compare speeds only at the same --par.
 - Run 1 goal (12-01): 130 kittens (>= 60 paragon); goals hardcoded for now. Religion guide below.
 - Options (12-01): reset none (default)/religion only/full; skip Stained Glass & Basilica (toggle); pollution on and off supported.
 - Strategy (12-01): policies reasoned from the run's goal (fallback Monstrous Advice); bootstrap gather+fields+refine, no winter gating; food forecast on events + per-cycle safety net.
@@ -15,6 +18,8 @@ User decisions still in force (details and reasons in the entries below):
 - Sessions (12-04): coordinator + subagents; new chats start from HANDOVER + NEXT_PROMPT.
 
 ## User decisions (binding unless the user changes them)
+- **2026-12-23 — Throughput plan approved** (`docs/plans/perf-throughput.md`): target 600+ equivalent games/h (exact JS speedups + seed racing). Steps 1b and 2 may edit `kittens-auto.js` only with identical decisions (L5 2000/2000, identical saves) and `gate.py` before any main merge. The T130 probe `maxValue` fix comes later as its own behaviour change with its own test. Order, one chat each: 3 (racing) -> 1 -> 2 (one item per commit, validated) -> 4. One heavy job at a time, 6-8 workers max (6 physical cores).
+- **2026-12-22 — Native sim P3 speed goal:** 300-400k ticks/s is the final P3 goal (replaces 2M), since the script will be the main cost from P6/P8. P3c-3 may add L2 cases for calciner/mint/magneto/reactor so they do not fall on the slow path.
 - **2026-12-10 — Model routing & PR release flow:** Single-task chats run on main Sonnet + `quick` (Haiku) for runner jobs, log/source greps, audits, and commits (`worker` Sonnet reserved strictly for parallel `/next auto` tasks; `planner` Opus only for design/unknown bugs). `/finish` ships via one `dev` -> `main` merge PR after `gate.py` passes and `VERSION` bumps.
 - 2026-12-10: backlog is ordered by impact (gain per effort, from the t130 probe); P3 ships/gold first.
 - 2026-12-01 Goal of run 1: 130 kittens (≥ 60 paragon → Engineering, Golden Ratio, Diplomacy at end of run 2).
@@ -186,3 +191,14 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-22 (user): All 5 questions of `docs/plans/native-sim.md` §7 = YES: standalone Node engine (Rust/WASM only later, if P0/P7 show a real bottleneck); "100x" = overnight multi-core throughput; opt-in sim-only wake switch (off by default); night runs may use all 12 threads; the ~12-14 chat budget and the §6 kill rules are accepted.
 - 2026-12-22 (user): Queue order: P0 (profile spike) first; `probe t130` at y150/y250 (plateau diagnosis y100-300) right alongside or right after. Night tuner (item 2b) stays on hold until the Node sim passes L6.
 - 2026-12-22 (user): No live run is active; the user waits to play until the Run 1 script (y0 -> 130 kittens) is optimized and verified. Pre-reset checklist (item 5) is parked until then.
+- 2026-12-22 (user): If native-sim P7b passes (core T(130) within +-15 y of real), reorder to P7b -> P8 wake switch -> P7c -> P7d. Until it passes, the plan order stays.
+- 2026-12-22 (user, replaces the order above): P7b passed -> next is P8 (wake), then P7c, then P7d. Keep the current date behaviour until Dec 31 to reuse the saved games (real 12 seeds 608.7, core 24 seeds 605.8); fix the date outside the Eldermass window only after P8, when core retests are fast. P7c reuses saved seeds, runs only new games, and games end at 130 kittens, not y800.
+- 2026-12-23 (user): next is P7c, run without the wake switch (P8 FAIL, kept off).
+
+## 2026-12-23 seed racing results
+- Perf plan Step 3 approved, although the old winner `storageBoosters=false` placed 4th.
+- Check `storageMaxSec=20000` and `storageOtherShare=0.03` in the real game only after the main optimization round is closed; defaults unchanged until then.
+
+## 2026-12-23 perf order and 2-Rhythm architecture
+- 2026-12-23 (user): 2-Rhythm refactor (light layer every 20 ticks + heavy layer on events) rejected as a speed optimization: ceiling ~1.3x, close cousin `--wake` moved T(130) 605.8 -> 583.5/569.5, and it would break L5/L6 comparability. May return only as a game-quality experiment (flag off, real-game test).
+- 2026-12-23 (user): Perf order is now 1a -> 1b -> 4 -> 2 reduced (skip 2c `bldPrices`) -> re-profile `chooseTarget`. Plan: `docs/plans/perf-throughput.md`.
