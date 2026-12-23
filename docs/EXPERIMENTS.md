@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 `chooseTarget` Part A: A1 + A3 kept, A2 + A4 rejected; 152 -> 159 games/h real (~556 equivalent), saves identical, L5 2000/2000. Details below.
 - 2026-12-23 final profile: 157 games/h real, ~550 equivalent (11 workers); `chooseTarget` 77.6% of script.
 - 2026-12-23 perf 2b planHousing cost reuse: 147 -> 157 games/h (11 par), same saves, L5 2000/2000. Kept.
 - 2026-12-23 perf 2a headless log/panel: 0% gain (147 vs 147 games/h, 11 par); discarded.
@@ -22,6 +23,22 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - 2026-12-15 0.10.10 default `pw` weights (CMA-ES): unseen T(130) -32.8 y (+-10.7), 0 deaths, gate PASS.
 - 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user). Tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 `chooseTarget` Part A (`perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core`, tags A0, A1, A3, Afinal)
+| Step | games/h | script s/game | wall s/game | Verdict |
+|---|---|---|---|---|
+| A0 base | 152 | 162.35 | 246.69 | |
+| A1 caps only before what-ifs, lazy milestone prices (823bbb8) | 154 | 158.83 | 242.75 | kept |
+| A3 titanium loop stops on repeat, `expand` in place (1c4bf57) | 159 | 152.85 | 236.68 | kept |
+| A2 restore state instead of recompute | - | - | - | rejected, not built into the script |
+| A4 memoize `storageFor` | - | - | - | rejected, not built into the script |
+
+A1 and A3: `cmp.py` against A0 only timestamp/guid/lastBackup, L5 2000/2000, 0 deaths, all 11 seeds reach 130 (y534-669). Caveat: the same code measured 157 (tag b_on) and 152 (A0) games/h, so timing noise is ~3% and A1's gain is within it.
+A2: ~2.0-2.5 probes per pass, mostly upgrade chains; a saved state would be used in 3/728, 0/252, 0/415 probes (at best ~40%, ~0%, <3%), below the 3% bar (estimate from short light runs; restore vs recompute 0 mismatches on only ~4 samples).
+A4: cache hit 2-12%, 0.1-0.9% of script time, below the 1% bar; saves matched in short runs. Patch not kept in the repo.
+Final profile (tag Afinal, `--prof`): 136 games/h with profiler; `chooseTarget` 76.2% of cycle, rescore 25.3, delta 25.2, refresh 24.6, milestoneCandidate 23.9, chainDelta 18.5, plan 16.6, storageFor 16.3, economyOptions 12.9. Full list: `tools/harness/out/perf/Afinal/split.txt`.
+Speed with 11 workers: 159 games/h real (tag A3, same code as final), ~556 equivalent (x3.5 with seed racing, estimate); plan expected 180-190 real.
+`gate.py`: FAIL only on deaths (24, as before); fresh y50 32.5, late +50y 62.5, stall OK.
 
 ## 2026-12-23 perf final profile after 1a/1b/2b (`perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core --prof`, tag final)
 Speed (without profiler, tag b_on): 157 games/h at 11 workers (147 before 2b). Equivalent with seed racing (276 games instead of 972, 3.5x): ~550 games/h (estimate). Profiled run 144 games/h.

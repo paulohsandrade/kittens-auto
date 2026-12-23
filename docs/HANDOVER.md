@@ -2,13 +2,13 @@
 Updated: 2026-12-23
 
 ## Next step (read ONLY this section when /next runs)
-Goal: BACKLOG 0, Part A of the `chooseTarget` plan (same decisions, faster), starting with A1 then A3. Target ~650-800 equivalent games/h (Part A + B3, user 2026-12-23).
-Route: main Sonnet implements; `quick` runs the runner jobs and commits.
-Read first: `docs/plans/choosetarget-review.md`; grep `delta`, `chainDelta`, `snap`, `milestoneCandidate`, `expand`, `plan` in `kittens-auto.js`.
-Do: A1, then A3, then A2, then A4, one commit each. Check each: `perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core` before/after, `cmp.py`, `ka.py coretest L5 --fast-core` (2000/2000), `gate.py` (no new failure; it already fails on the year-0 deaths). Revert at once if a save differs. Keep rule (user): A1, A3, A4 need >= 1% gain with no regression, identical saves and L5 PASS; only A2 needs >= 3%.
-Done when: A1-A4 are each kept or reverted, with numbers, and a new profile exists.
-After: B1 (year-0 deaths) at once; then the real-game check of `storageMaxSec=20000` (B4) once B1 gets 0 deaths and `gate.py` passes.
-Do NOT: mix behaviour changes into Part A; run `gate --update`; merge PR #19.
+Goal: B1 (BACKLOG 0b): investigate and fix the year-0 starvation (6 deaths per fresh game at interval 20), BEFORE testing B4 (`storageMaxSec=20000`) in the real game.
+Route: main Sonnet; `quick` runs the runner jobs and commits; `planner` only if the cause stays unknown.
+Read first: `docs/plans/choosetarget-review.md` (B1: unconfirmed suspicion, at bootstrap `chooseTarget` skips the food checks and buys huts without `fcSafe`, ~l.2100-2135).
+Do: trace one seed to the first death, fix, check.
+Done when: 0 deaths at intervals 20, 100 and 150, and `gate.py` PASS.
+After: real-game check of `storageMaxSec=20000` (B4).
+Do NOT: run `gate --update`; merge PR #19 while the gate fails.
 Ask me before: long real runs other than the approved B4 check; changing gate baselines.
 
 ## After that
@@ -22,6 +22,7 @@ Ask me before: long real runs other than the approved B4 check; changing gate ba
 
 ## Now
 (older entries: `CHANGELOG.md`, `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-23: Part A done: A1 (823bbb8) + A3 (1c4bf57) kept, A2 + A4 rejected; 152 -> 159 games/h (~556 equivalent); saves identical, L5 2000/2000; gate FAILs only on the 24 deaths. On dev, not pushed.
 - 2026-12-23: `chooseTarget` reviewed by planner and approved; no code changed. PR #19 (dev -> main) stays open: gate FAILs.
 - 2026-12-23: perf 2b kept (147 -> 157 games/h, 11 workers; L5 2000/2000, saves identical); `tune --core` now `--fast-core`; step 4 dropped; 2a discarded. Pushed on dev (PR #19 open, not merged); `gate.py` not run, nothing released.
 - 2026-12-23: perf 1a + 1b done: saves identical, L1-L5 PASS, 78 -> 93 games/h (3 workers). `--core` default now 11 workers (DECISIONS). `gate.py` not run (nothing released).
