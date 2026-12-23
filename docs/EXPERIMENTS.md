@@ -234,3 +234,9 @@ Jobs t130_y150, t130_y250 (outs `tools/harness/out/probe-t130-1222-160452-24740.
 T(130) mean (sd): real 608.7 (52.0), core 661.8 (41.3); diff +53.2 y (se 17.2), goal +-15. 0 deaths both.
 Techs real/core: y100 15.9/15.2, y300 22.1/21.4, y600 27.8/26.0. Kittens: y100 51.6/49.8, y400 98.2/91.9, y600 127.4/119.0, y800 146.3/143.8.
 Verdict: core is slightly behind from the first century (fewer techs); cause not diagnosed. P7c on hold.
+
+## 2026-12-22 native-sim P7b2: cause of the core gap found and fixed (5c4183d, script unchanged) — PASS
+Cause: Dec 15-31 the browser game grants a free elderBox (Eldermass, +10 happiness); the Node core did not. Fix: `corerun.js` calls `game.checkEldermass()`.
+Method: `tools/harness/diverge.py` (seed 1, same random stream on both sides; `--fine` = per script cycle). After the fix, real with 5-tick cache vs core tick-by-tick is identical for 2 years; the remaining difference to the normal harness is kg.py `--cache-every 25`.
+`long --core --segments 8 --tag _l6core2`, seeds 1-24 (long-1222-223533-22728; 3397 s incl. a user pause): T(130) 605.8 (sd 42.5) vs real 608.7 (sd 52.0, 12 seeds) = -2.9 y (se 17.3), goal +-15. 0 deaths. Techs real/core: y100 15.9/16.0, y300 22.1/21.8, y600 27.8/28.4.
+Warning: every real-game measurement taken Dec 15-31 has the +10 happiness, so it is not comparable with other dates (gate included).
