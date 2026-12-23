@@ -228,3 +228,9 @@ Jobs t130_y150, t130_y250 (outs `tools/harness/out/probe-t130-1222-160452-24740.
 
 ## 2026-12-22 native-sim P7a: full game on Node core with real script
 `ka.py bench/run --core` (tools/core/corerun.js, full game + real script). 12 seeds: fresh y50 kittens core 32.9 = real 32.9 (techs 15/15); late y250 core 62.0 = real 62.0 (techs 18/18); 0 new deaths, 0 script errors. Ticks/s per game core ~8000 (fresh) / ~3200 (late) vs real ~1900 / ~1400. L2 24/24 + 11/11, L4 PASS (event dates 300/300, means off 0/94 and 0/194), L5 2000/2000 PASS. Ref-vs-fast engine side check not run (runner accepts only python).
+
+## 2026-12-22 native-sim P7b: T(130) core vs real (bf166b9, script unchanged) — FAIL
+`long --segments 8 [--core] --tag _l6real|_l6core` (runner). Real seeds 1-12 (long-1222-204347-26012, long-1222-214856-3088), core seeds 1-24 (long-1222-210954-30420, 2318 s; real 6 seeds 1552 s).
+T(130) mean (sd): real 608.7 (52.0), core 661.8 (41.3); diff +53.2 y (se 17.2), goal +-15. 0 deaths both.
+Techs real/core: y100 15.9/15.2, y300 22.1/21.4, y600 27.8/26.0. Kittens: y100 51.6/49.8, y400 98.2/91.9, y600 127.4/119.0, y800 146.3/143.8.
+Verdict: core is slightly behind from the first century (fewer techs); cause not diagnosed. P7c on hold.
