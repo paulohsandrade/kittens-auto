@@ -79,7 +79,6 @@ class Race:
         """field: {name: settings}. Plays the missing games; a death stops the variant's remaining games."""
         keys = {n: json.dumps(s, sort_keys=True) for n, s in field.items()}
         todo = [(n, s) for s in seeds for n in field if (keys[n], s) not in self.games]
-        progress.plan(len(todo))
 
         def one(job):
             n, s = job
@@ -103,6 +102,8 @@ def main(a):
     race = Race(a); t0 = time.time()
     print(f'race: {len(field)} variants, seeds {counts}, keep {keep}, {race.par} games at once, cycle every {race.every}; '
           f'{len(race.games)} games cached', flush=True)
+    sizes = [len(field)] + [min(k, len(field)) for k in keep]   # one plan for the whole race (runner bar)
+    progress.plan(sum(v * (n - m) for v, n, m in zip(sizes, counts, [0] + counts)) - len(race.games))
     for i, n in enumerate(counts):
         seeds = list(range(1, n + 1))
         order, score = race.stage(field, seeds)
