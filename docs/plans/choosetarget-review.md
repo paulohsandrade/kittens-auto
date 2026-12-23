@@ -9,7 +9,7 @@
 - 800 é limite; 1.000+ não é realista só por aqui (núcleo do jogo = 31%).
 - Custos no ciclo (sobrepostos, não somar) [M]: milestoneCandidate 26,6%, rescore 26,4, delta 26,3, refresh 23,2, plan 19,1, chainDelta 19,0, storageFor 15,6, economyOptions 12,0. Fórmula fechada só atacaria o refresh.
 
-## A. Mesmas decisões, mais rápido (um commit cada; manter só se ganhar >= 3%)
+## A. Mesmas decisões, mais rápido (um commit cada; régua de ganho em "Decisões do usuário")
 Ordem: A1, A3, A2, A4, depois novo perfil.
 | # | O quê | Ganho do ciclo [E] | Risco |
 |---|---|---|---|
@@ -39,5 +39,5 @@ Fórmula fechada copiada do jogo; reescrever de uma vez ou portar para Rust; mis
 
 ## Decisões do usuário (2026-12-23, aprovadas)
 1. Meta: ~650-800 partidas/h equivalentes (Parte A + B3).
-2. Parte A primeiro, na ordem A1 -> A3 -> A2 -> A4: 1 commit por passo; reverter na hora se o save diferir ou o ganho for < 3%. Em seguida, B1 (mortes no ano 0). Isto substitui o "A1 pode ir junto com A3" acima.
+2. Parte A primeiro, na ordem A1 -> A3 -> A2 -> A4: 1 commit por passo; reverter na hora se o save diferir. Régua de ganho (ajuste do usuário): A1, A3 e A4 (baixo risco) ficam com qualquer melhoria >= 1% sem regressão, com saves idênticos e L5 passando; só o A2 (risco médio) exige >= 3%. Em seguida, B1 (mortes no ano 0). Isto substitui o "A1 pode ir junto com A3" acima.
 3. Validação real de B4 (`storageMaxSec=20000`) antecipada: logo depois que B1 zerar as mortes e liberar o `gate.py`.

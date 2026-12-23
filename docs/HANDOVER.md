@@ -5,7 +5,7 @@ Updated: 2026-12-23
 Goal: Part A of the `chooseTarget` plan (same decisions, faster), starting with A1 then A3. Target ~650-800 equivalent games/h (Part A + B3, user 2026-12-23).
 Route: main Sonnet implements; `quick` runs the runner jobs and commits.
 Read first: `docs/plans/choosetarget-review.md`; grep `delta`, `chainDelta`, `snap`, `milestoneCandidate`, `expand`, `plan` in `kittens-auto.js`.
-Do: A1, then A3, then A2, then A4, one commit each. Check each: `perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core` before/after, `cmp.py`, `ka.py coretest L5 --fast-core` (2000/2000), `gate.py` (no new failure; it already fails on the year-0 deaths). Revert at once if a save differs or the gain is < 3%.
+Do: A1, then A3, then A2, then A4, one commit each. Check each: `perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core` before/after, `cmp.py`, `ka.py coretest L5 --fast-core` (2000/2000), `gate.py` (no new failure; it already fails on the year-0 deaths). Revert at once if a save differs. Keep rule (user): A1, A3, A4 need >= 1% gain with no regression, identical saves and L5 PASS; only A2 needs >= 3%.
 Done when: A1-A4 are each kept or reverted, with numbers, and a new profile exists.
 After: B1 (year-0 deaths) at once; then the real-game check of `storageMaxSec=20000` (B4) once B1 gets 0 deaths and `gate.py` passes.
 Do NOT: mix behaviour changes into Part A; run `gate --update`; merge PR #19.
