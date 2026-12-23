@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 perf 2b planHousing cost reuse: 147 -> 157 games/h (11 par), same saves, L5 2000/2000. Kept.
 - 2026-12-23 perf 2a headless log/panel: 0% gain (147 vs 147 games/h, 11 par); discarded.
 - 2026-12-23 perf step 4 (y200 reuse) dropped by planner analysis (not built); race.py now `--fast-core`: 85 -> 97 games/h at --par 3, saves identical.
 - 2026-12-23 perf 1b dedupe refresh: 93 games/h (per game 112.1 s, core 33.2, script 74.2) vs 1a 88-93; cmp fc1 vs dd1 only allowed keys; L5 2000/2000 PASS; 0 deaths. Details below.
@@ -20,6 +21,10 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - 2026-12-15 0.10.10 default `pw` weights (CMA-ES): unseen T(130) -32.8 y (+-10.7), 0 deaths, gate PASS.
 - 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user). Tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 perf 2b planHousing reuses building costs within one call (KEPT)
+A whole-result memo never hits (no identical repeat in a cycle, no safe key across cycles); cached each building's seconds for its next copy, invalidated when chosen (49-65% of evaluations skipped after y100).
+`perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core` (tag b_on vs h_off): 147 -> 157 games/h, PER GAME wall 255.80 -> 239.35 s, script 171.76 -> 157.44 s; `cmp.py` only timestamp/guid/lastBackup; `coretest L5 --fast-core` 2000/2000; 0 deaths.
 
 ## 2026-12-23 perf 2a `--headless` (skip log() and plan panel in the core) DISCARDED
 `perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core` with/without `--headless` (tags h_off/h_on): 147 vs 147 games/h, PER GAME wall 255.80 vs 255.82 s (script 171.76 vs 170.61 s); `cmp.py` only timestamp/guid/lastBackup; 0 deaths. Gain 0% (<3% rule): code reverted, not committed. L5 not run.

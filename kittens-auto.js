@@ -675,33 +675,41 @@
     let capacity = maxKittens();
     const extra = { hut: 0, logHouse: 0, mansion: 0 };
     const steps = [];
+    // Seconds-per-price of each building's next copy: only the chosen building's count moves, the others are reused.
+    // Lives for this call only (nothing in the loop changes game state).
+    const known = {};
     let guard = 0;
     while (capacity < target && guard++ < 400) {
       let best = null;
       for (const name of Object.keys(HOUSING)) {
         const b = game.bld.get(name);
         if (!b || !b.unlocked) continue;
-        let prices;
-        try { prices = bldPrices(name, extra[name]); } catch (e) { continue; }
-        if (ratioEffects[name]) {
-          const k = Math.pow(ratioWith(name, ratioEffects[name]) / game.bld.getPriceRatio(name), b.val + extra[name]);
-          prices = prices.map((p) => ({ name: p.name, val: p.val * k }));
-        }
-        // Production-seconds per kitten, ignoring what we already hold (plan-level cost).
-        let secs = 0;
-        for (const p of prices) {
-          const rate = Math.max(ratePerSec(p.name), 2 * perWorkerSec(p.name));
-          const r = res(p.name);
-          let s;
-          if (CRAFTED.has(p.name)) s = secondsFor(p.name, p.val + (r ? r.value : 0));
-          else s = rate > 0 ? p.val / rate : Infinity;
-          if (r && r.maxValue > 0 && p.val > r.maxValue) s *= 1.5; // needs storage first
-          secs = Math.max(secs, s);
+        let secs = known[name];
+        if (secs === undefined) {
+          let prices;
+          try { prices = bldPrices(name, extra[name]); } catch (e) { continue; }
+          if (ratioEffects[name]) {
+            const k = Math.pow(ratioWith(name, ratioEffects[name]) / game.bld.getPriceRatio(name), b.val + extra[name]);
+            prices = prices.map((p) => ({ name: p.name, val: p.val * k }));
+          }
+          // Production-seconds per kitten, ignoring what we already hold (plan-level cost).
+          secs = 0;
+          for (const p of prices) {
+            const rate = Math.max(ratePerSec(p.name), 2 * perWorkerSec(p.name));
+            const r = res(p.name);
+            let s;
+            if (CRAFTED.has(p.name)) s = secondsFor(p.name, p.val + (r ? r.value : 0));
+            else s = rate > 0 ? p.val / rate : Infinity;
+            if (r && r.maxValue > 0 && p.val > r.maxValue) s *= 1.5; // needs storage first
+            secs = Math.max(secs, s);
+          }
+          known[name] = secs;
         }
         const perKitten = secs / HOUSING[name];
         if (!best || perKitten < best.perKitten) best = { name, perKitten };
       }
       if (!best || !isFinite(best.perKitten)) break;
+      delete known[best.name];
       totalSecs += best.perKitten * HOUSING[best.name];
       extra[best.name]++;
       capacity += HOUSING[best.name];
