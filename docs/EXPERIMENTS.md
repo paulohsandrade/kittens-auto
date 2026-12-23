@@ -95,38 +95,11 @@ Caveats: chain0 real effect is noise (-8.1, se 18.2), so its ratio means nothing
 T(130) core, 24 seeds, 24/24 reached 130: off (refs/l6core.txt) 605.8 sd 42.5; wake100 583.5 sd 28.3 (-22.3 y); wake300 569.5 sd 23.9 (-36.2 y). Deaths not checked (harness counter blind, see BACKLOG). Reports: tools/harness/out/long-1223-000013-25352.txt (300), long-1223-001222-25244.txt (100).
 Verdict: 2-3x speed only; the T130 result moves, so the switch stays off and is not used.
 
-## 2026-12-22 native-sim P6 (2/2): L5 2000/2000 identical cycles
-2000/2000 identical cycles (100%, was 98.70%). Causes: script memory outside `state` (food/housing/chain-store caches, __kgaMoved stamp) not recorded; replayer did not recompute resource caps. Leftover, no effect on actions: small load differences in rate:catnip etc. and temporalFlux (938 cycles), target differs in 1 cycle. Runner job l5rec, 119.8 s.
-
-## 2026-12-22 native-sim P6 (1/2): L5 recorder + replayer
-`ka.py coretest L5 --cycles 2000` via runner (l5-2000, 120 s): L5 identical 1974/2000 (98.70%, goal 99.5% FAIL); idle cycles 837; state differed after load in 1946. By segment: fresh 250/250, y50 250/250, y100-y400 250/250, y500 224/250, y600 250/250. Mismatched keys: job:farmer 25, job:scholar 21, job:hunter 2, job:geologist 2, job:miner 1, job:woodcutter 1. Main load diffs: max:kittens 1946, rate:catnip 767, res:temporalFlux 163.
-
-## 2026-12-22 native-sim P5b: actions L4 test
-`node tools/core/l4.js` PASS both parts, event dates exact 300/300; before the fix, 48 seeds: 28/48 exact (integrator missed actions, stale caches up to ~0.1% drift). L3 13/13; L2 24/24 + 11/11; speed median 327k, slowest 272k ticks/s (local).
-
-## 2026-12-22 native-sim P5a: calendar L4 test
-`node tools/core/l4.js` PASS: event dates exact 300/300, means off 0/92. L3 13/13; L2 24/24 + 11/11; `l2.js speed` median 301k, slowest 235k ticks/s. Calendar has its own RNG stream in the test (map fauna draws ~13 numbers per tick).
-
-## 2026-12-22 native-sim P4: village L3 test
-`node tools/core/l3.js` PASS 13/13, max err 1.3e-12, reference arrivals 32, deaths 113; `node tools/core/l2.js` PASS 24/24 + 11/11, speed median 305k ticks/s, slowest 197k (local runs, not PC runner). Only fix: integrate.js run() refreshes happiness at the end. Conclusion: L3 village is accurate; next = P5.
-
-## 2026-12-22 native-sim P3c-3 speed
-`node tools/core/l2.js` + `speed`: L2 PASS 24/24 + 11/11, max err t4000 2.1e-5. Median ~210k -> 320k ticks/s (two runs), slowest 17k -> 261-269k. Cases still on the game path: wintercatnip 995 real ticks (starvation, same before), mint out of manpower is slow but exact.
-
-## 2026-12-22 native-sim P3c-2b speed
-`node tools/core/l2.js` + `speed`: L2 PASS 24/24 + 5/5, realTicks 0, same errors as P3c-2a (t4000 2.1e-5). Speed median 113k (same code, today) -> 204k / 217k ticks/s (two runs), slowest 16k -> 17k. One refresh per season/year + rare timers gave 186k; skipping the signature check on day ticks and a cheaper signature gave the rest.
-
-## 2026-12-22 L2 reference (native-sim P3a)
-`ka.py coretest L2`: PASS 24/24 repeat and used-game; real ticks/s median 1299, slowest 1107.
-
 ## 2026-12-22 t130z: 3 structural flags, from zero (0.10.10 + flags, all default off)
 `long --seeds 1-6 --segments 8 --ticks 400000 --sim --sim-shim --jump 300 --tag _z<V> --set ...` (runner, ~320 s/variant, 0 deaths).
 Flags: A `msTier1=["concreteHuts"],msSlackYears=20`; B `msTier1=["fascism"],msSlackYears=20`; C `shipBatchMin=150` (ships only as one committed batch if its batch delta-T > 0).
 k130 per seed s1..s6 (mean): base 626 578 601 622 694 800* (653.5); A 642 583 613 639 692 626 (632.5); B 669 583 597 612 683 653 (632.8); C 594 592 619 621 675 628 (621.5). *s6 base not reached by y800 (125 kittens), counted 800.
 Without s6: base 624.2, A 633.8, B 628.8, C 620.2. A, B and C all got seed 6 to 130 before y800, but the mean differences (-21/-21/-32 with s6, ~0 without) are inside the ~±40 y seed noise. Not confirmed: needs ~50 seeds in the fast simulator. ABC not run (`--set` splits on commas, lists unsupported). Defaults unchanged; manual tuning stopped (user 2026-12-22), next = native sim P1.
-
-## 2026-12-17 ML Phase 0 real-runner check (0.10.10)
-`long --fixture y300:1 --seeds 1 2 3 --segments 6 --set pw.*` (runner, 0 deaths): 0.10.9 (pw=0) k130 583/592/581 = 585.3; 0.10.10 defaults 557/574/581 = 570.7 (-14.6 y; sim said -32.8); night-2 weights (CMA-ES 106 gens, sim unseen +17.2 y) 571/564/579 = 571.3 (no gain). First attempt invalid: dotted `--set` keys were ignored (fixed). Conclusion: weights tuning gives ~2.5%; sim overstates ~2x; Phase 1 stopped.
 
 ## Summary
 - Released 0.9.5 (ac7d452). Gate baselines (tools/harness/baselines.json): fresh y50 33.25, late +50y 61.5 (from 42), 0 deaths.
@@ -137,12 +110,6 @@ Without s6: base 624.2, A 633.8, B 628.8, C 620.2. A, B and C all got seed 6 to 
 - Pace gap: user's reset 1 implies ~130 kittens by about year 325-430; ours is still well behind.
 - Runner jobs/saves named below: tooling-speed (read: bash tools/runner/wait.sh tooling-speed), long-s1, long-s2; full output in tools/harness/out/.
 - Entry order: sections from 2026-12-11 on are kept here; the 2026-12-04..12-10 bodies moved on 2026-12-22 to docs/archive/EXPERIMENTS-2026-12.md (one-line verdicts left in place). 2026-12-11 bodies moved on 2026-12-23 to the same archive file (verdicts left in place). 2026-12-22 entries are appended at the bottom.
-
-## 2026-12-15 CMA-ES night run (0.10.9 pw, `night_t130.bat`)
-88 generations, 3182 games, stopped on time. Base T(130) train 634.0 (sd 10.3), unseen 646.8 (sd 16.7). Gain per generation +28..+41 y (train); UNSEEN gen 88: +32.8 y (+-10.7), seeds [56,14,15,46], 0 deaths. Weights: tools/harness/saves/local/tune/cma-2f0eae44b578-p12s6/best.json (now the 0.10.10 defaults). Still rising at stop. Gate 0.10.10 PASS 32.5 / 62.5.
-
-## 2026-12-14 CMA-ES smoke (0.10.8 + pw)
-`tune --t130 --pop 4 --seeds 1 2 3 --unseen 11 12`: 10 gens, 129 games, 0 deaths; base 631.7 (sd 11.2); unseen +28.5 y (+-11.5, 2 seeds): not conclusive.
 
 ## 2026-12-11 Sim day batching (dev 2c777a4, script 0.10.6)
 - Moved to archive 2026-12-23. Verdict: batching gives ~4.7x (N=20) and ~12x (N=100) real speed, 0 deaths; Phase 0 batching step done.
@@ -231,16 +198,7 @@ our waste meter shows we never sit at caps, so copying it wouldn't help.
 ## 2026-12-11 tuner --t130 smoke (0.5 h, seeds 1-3, par 3)
 - Moved to archive 2026-12-23. Verdict: +12 y on s1-3 is noise (below 15 y bar); smoke only, 8 h night not run.
 
-## 2026-12-22 P0 profile spike, part 1 (Chromium; native-sim plan P0)
-Tool: `tools/harness/p0.py SAVE --ticks 10000` (one cycle every 20 ticks, CPU profiler 100 us sampling, so absolute numbers include some profiler overhead). Runner jobs p0-y100/150/200/300.
-| save (year) | us per script cycle | script's own JS | game.* / native rest |
-|---|---|---|---|
-| y100 | 998 | 568 us (60%) | 430 us |
-| y150 | 1536 | 772 us (52%) | 764 us |
-| y200 | 1798 | 841 us (48%) | 957 us |
-| y300 | 2234 | 1057 us (48%) | 1177 us |
-Reading: pure script own logic is 0.6-1.1 ms/cycle, above the 300 us kill threshold (plan §6 rule 1), and it grows with game size. A cycle every 20 ticks at 100x (7M ticks/s) would need ~3 us/cycle: impossible, so the core alone cannot reach 100x per process; the wake switch (P8) / fewer cycles is mandatory. Per rule 1 the per-process gain is capped ~5x; continue for multi-core throughput only (this is how the owner defined 100x on 2026-12-22, DECISIONS).
-Not yet done: part 2 (script in Node against a frozen dumped game) and a profiler-free timing; the cycle's heaviest own functions not yet ranked.
+Archived 2026-12-23 (verbatim): entries dated 2026-12-14..12-17 and the native-sim P0 part 1, P2-P6 entries of 2026-12-22 are in `docs/archive/EXPERIMENTS-2026-12.md` (section "Moved from docs/EXPERIMENTS.md on 2026-12-23").
 
 ## 2026-12-22 P0 profile spike, part 2 (real script in plain Node, no profiler) - FINAL go/no-go
 Tools: `tools/harness/p0node.js SAVE --cycles N` (loads the real game core in plain Node with stubbed DOM/jQuery/React/dojo, no jsdom, no new dependency; loads a real save; runs 20 game ticks + the unchanged `kittens-auto.js` cycle(), timed with hrtime), `tools/harness/cpuprof_top.js` (ranks functions under cycle() from `node --cpu-prof`), `p0.py --no-prof` (Chromium without profiler, runner jobs p0np-*).
@@ -271,18 +229,6 @@ Jobs t130_y150, t130_y250 (outs `tools/harness/out/probe-t130-1222-160452-24740.
 - y150: baseline T(130) 6074 y (65 kittens, bind wood, mansion locked). Biggest delta-T (y saved if done now): architecture tech 4690 (acoustics 4677, drama 4670 follow via architecture), concreteHuts chain 3458, fascism chain 1792, titaniumSaw 712, titaniumAxe 685, steelSaw 506, lumberMill 106, mine 35.
 - y250: baseline 424.7 y (80 kittens, 101 ships, bind minerals). Biggest: fascism chain 54.5, concreteHuts 47.4, ships +150 46.1, zebraRelationsAppeasement 26.4, ships +10 10.3, quarry 7.2, titaniumSaw 3.9. Ships +50 is -662.6 (harmful).
 - Read: slack is huge at y150 (research/hut chain not taken), small at y250. Structural idea candidates: earlier architecture + concreteHuts + fascism chain; ship count tuning (+50 hurts, +150 helps: non-monotone).
-
-## 2026-12-22 native-sim P2: L1 differential test
-`ka.py coretest L1` (Chromium vs Node, fresh + y50..y600, seeds 1-3 = 24 states): PASS 116883/116883 values within 1e-9 (prices bld/tech/upg/policy/craft/space/religion/time, every effect key, caps, perTick, converters, meta effects/effectsCalculated incl. stages, job modifiers, togglable, shortTitle, terraformingMaxKittensRatio). Fixed on the way: Node stub lacked $.extend (tech prices empty); stale BuildingMeta._metaCache after load() (base prices for staged buildings).
-
-## 2026-12-22 native-sim P3b: L2 accuracy (event-driven integrator)
-`ka.py coretest L2` via runner (coretest-l2-p3b): L2 PASS: states 24/24, cases 5/5; max err t10 6.4e-9 t1000 5.3e-4 t4000 2.2e-4; ticks/s median 2390 (real 1290).
-
-## 2026-12-22 native-sim P3c-1: skip the daily cache refresh
-`node tools/core/l2.js` (PC, direct): L2 PASS 24/24 + 5/5; max err t10 6.4e-9 t1000 5.9e-4 t4000 2.5e-4; realTicks 0; ticks/refresh 17.5 (was ~3.9); ticks/s median 5256 (was 2390; real 1279). KG_GAP=40 FAILS (2 states, t1000 2.7e-3), gap stays 20. Still ~400x from 2M: needs closed-form jumps (P3c-2).
-
-## 2026-12-22 native-sim P3c-2a: flat per-tick kernel
-`node tools/core/l2.js` (PC, direct): L2 PASS 24/24 + 5/5; max err t10 3.4e-9 t1000 3.0e-8 t4000 2.1e-5; realTicks 0. `l2.js speed` (new mode): median 122992 ticks/s, slowest 15826, 64.9 ticks/refresh (before: 13596 on s1y300 warm). The 3 failures of the prototype were a luxury running out not flagged as a change. Planner: 2M not realistic in JS, ~300-400k expected.
 
 ## 2026-12-22 native-sim P7a: full game on Node core with real script
 `ka.py bench/run --core` (tools/core/corerun.js, full game + real script). 12 seeds: fresh y50 kittens core 32.9 = real 32.9 (techs 15/15); late y250 core 62.0 = real 62.0 (techs 18/18); 0 new deaths, 0 script errors. Ticks/s per game core ~8000 (fresh) / ~3200 (late) vs real ~1900 / ~1400. L2 24/24 + 11/11, L4 PASS (event dates 300/300, means off 0/94 and 0/194), L5 2000/2000 PASS. Ref-vs-fast engine side check not run (runner accepts only python).
