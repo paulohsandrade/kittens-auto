@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- docs 2026-12-23: perf order revised (1a -> 1b -> 4 -> 2 reduced, skip 2c); 2-Rhythm refactor rejected for speed (ceiling ~1.3x, breaks L5/L6) (22f2cff). Script untouched.
 - harness 2026-12-23: perf plan Step 3 done, `ka.py tune --core` (seed racing, `tools/harness/race.py`; 8952ebc, e916ffd). First search: `storageMaxSec=20000` -42.1 y, core only. Script untouched.
 - harness 2026-12-23: throughput plan (`docs/plans/perf-throughput.md`, `tools/harness/perfsplit.py`): profiled a t130 run, plan approved (600+ equivalent games/h). Script untouched.
 - harness 2026-12-23: death counter fixed (`game.deadKittens`), `--stop-kittens` / `--cycle-every` added, `priceCache` flag (off, no gain) (f62a1fb). Real finding: 6 kittens starve in year 0; gate FAILs, nothing released to main.

@@ -2,10 +2,10 @@
 Updated: 2026-12-23
 
 ## Next step (read ONLY this section when /next runs)
-Goal: perf plan Step 1 (BACKLOG 0b): faster core in the harness (`fastcore.js`) + no duplicate `refresh` in the script.
+Goal: perf plan Step 1a (BACKLOG 0b): faster core in the harness (`fastcore.js`) only; 1b (dedupe `refresh` in the script) goes in a separate commit after 1a passes.
 Route: sonnet+quick
 Read first: `docs/plans/perf-throughput.md` step 1; `tools/harness/out/perf/proto/lib.js` (option `core`), `proto/cmp.py`; grep `tools/core/corerun.js` and `kittens-auto.js` for `refresh`.
-Do: 1) create `tools/core/fastcore.js`, enabled by `--fast-core` in `corerun.js`. 2) dedupe `refresh` in `kittens-auto.js`. 3) via the PC runner: `python tools/harness/perfsplit.py --seeds 1 2 3 --segments 8` with and without; compare with `proto/cmp.py`; L1-L5.
+Do: 1) create `tools/core/fastcore.js`, enabled by `--fast-core` in `corerun.js`. 2) only after 1a passes, in a SEPARATE commit: dedupe `refresh` in `kittens-auto.js`. 3) via the PC runner: `python tools/harness/perfsplit.py --seeds 1 2 3 --segments 8` with and without; compare with `proto/cmp.py`; L1-L5.
 Done when: `cmp.py` flags only `timestamp`, `guid`, `lastBackup` and resource 18; L1-L5 PASS; games/h recorded in EXPERIMENTS.
 Do NOT: change script decisions or defaults; run `gate --update`; merge PR #19.
 Ask me before: long real runs; changing gate baselines.
@@ -22,6 +22,7 @@ Ask me before: long real runs; changing gate baselines.
 
 ## Now
 (older entries: `CHANGELOG.md`, `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-23: planner review: 2-Rhythm refactor rejected for speed (ceiling ~1.3x; `--wake` moved T(130) 605.8 -> 583.5/569.5); perf order revised to 1a -> 1b -> 4 -> 2 reduced (skip 2c) (22f2cff, DECISIONS).
 - 2026-12-23: seed racing `ka.py tune --core` done (8952ebc, e916ffd), approved. 109-122 games/h at 7 parallel; `storageMaxSec=20000` -42.1 y, `storageOtherShare=0.03` -34.2 y (core only, 36 seeds).
 - 2026-12-23: throughput plan approved (08c0fed, 3499a89): t130 run = script 65%, core 31%; target 600+ equivalent games/h (`docs/plans/perf-throughput.md`). Step 3 built; 1, 2, 4 open.
 - 2026-12-23: native-sim P7c PASS (91d5c02): `ka.py coretest L6` 5/5, core/real effect ratios 0.75-1.17. `storageBoosters=false` looks 32-38 y faster (~2 se), unconfirmed.
