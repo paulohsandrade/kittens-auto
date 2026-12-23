@@ -2,6 +2,7 @@
 // Same arguments and JSON output as `kg.py --json`; one process = one game.
 // Usage: node tools/core/corerun.js [--ticks N] [--seed S] [--load SAVE] [--save-out F] [--settings JSON]
 //        [--eval JS] [--log N] [--cycle-every 20] [--no-script] [--engine fast|ref]
+//        [--wake N]  (P8: run the script only on change, at least every N ticks; 0 = off)
 //        [--scenario NAME]  (tools/harness/scenarios/NAME.js, run after load and before the script, as in kg.py)
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
@@ -9,7 +10,7 @@ const KEY = 'com.nuclearunicorn.kittengame.savedata';
 const write = process.stdout.write.bind(process.stdout);
 
 function parse(argv) {
-  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast', scenario: '' };
+  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast', scenario: '', wake: 0 };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--') || !(k in a)) throw new Error('unknown argument ' + argv[i]);
@@ -85,14 +86,15 @@ async function main() {
 
   const integ = a.engine === 'ref' ? null : require('./integrate').createIntegrator(game);
   const every = a['cycle-every'];
-  let cycleMs = 0;
+  let cycleMs = 0, cycles = 0;
+  const waker = ka && a.wake > 0 ? require('./wake').createWaker(game, ka, a.wake) : null;
   const start = Date.now();
   const prog = progress(a.seed, a.ticks);
   for (let i = 0; i < a.ticks;) {
     const step = Math.min(every - (i % every), a.ticks - i);
     if (integ) integ.run(step); else for (let n = 0; n < step; n++) game.tick();
     i += step;
-    if (ka && i % every === 0) { const c = process.hrtime.bigint(); ka.cycle(); cycleMs += Number(process.hrtime.bigint() - c) / 1e6; }
+    if (ka && i % every === 0 && (!waker || waker.wake(i))) { const c = process.hrtime.bigint(); ka.cycle(); cycleMs += Number(process.hrtime.bigint() - c) / 1e6; cycles++; if (waker) waker.done(); }
     if (i % 2000 < every) prog(i, game.calendar.year);
   }
   prog(a.ticks, game.calendar.year, true);
@@ -106,6 +108,7 @@ async function main() {
     scriptVersion: ka ? ka.VERSION : null, startDeaths, errors: errors.slice(0, 5), log, eval: evald,
     timing: { ticksMs, cycleMs: Math.round(cycleMs), totalMs: Date.now() - t0, ticksPerS: Math.round(a.ticks * 1000 / Math.max(1, ticksMs)) },
   });
+  if (waker) Object.assign(out, { wake: { max: a.wake, cycles, why: waker.why, deadKittens: game.deadKittens } });
   write(JSON.stringify(out) + '\n', () => process.exit(0));
 }
 

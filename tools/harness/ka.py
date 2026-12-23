@@ -192,7 +192,7 @@ def cmd_bench(a):
     start = start_args(a, rep)
     jobs = [(n, s, sd) for n, s in variants.items() for sd in range(1, a.seeds + 1)]
     rep.full(f'start {start} ticks {a.ticks} seeds {a.seeds} variants {json.dumps(variants)}')
-    run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])] + (['--core'] if a.core else []))
+    run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])] + (['--core'] if a.core else []) + wake_args(a))
     progress.plan(len(jobs))
     with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
         res = list(ex.map(run, jobs))
@@ -232,13 +232,20 @@ def sim_args(a):
     return ['--sim', '--jump', str(a.jump)] + (['--sim-shim'] if a.sim_shim else [])
 
 
+def wake_args(a):
+    """--wake N -> corerun.js (P8: script runs only on change, at least every N ticks)."""
+    if not a.wake: return []
+    if not a.core: sys.exit('--wake needs --core')
+    return ['--wake', str(a.wake)]
+
+
 def eldermass():
     """Dec 15-31: the game grants +10 happiness, so measurements only compare inside the same window."""
     t = time.localtime(); return int(t.tm_mon == 12 and t.tm_mday >= 15)
 
 
 def ref_header(a):
-    return f"# ref side={'core' if a.core else 'real'} fp={fingerprint(parse_set(a.set))} eldermass={eldermass()} ticks={a.ticks}"
+    return f"# ref side={'core' if a.core else 'real'} fp={fingerprint(parse_set(a.set))} eldermass={eldermass()} ticks={a.ticks}" + (f' wake={a.wake}' if a.wake else '')
 
 
 def load_ref(a):
@@ -265,7 +272,7 @@ def cmd_long(a):
         prev, out = first, []
         for i in range(1, a.segments + 1):
             year = y0 + i * a.ticks // 4000
-            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a) + (['--core'] if a.core else []),
+            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a) + (['--core'] if a.core else []) + wake_args(a),
                    part=f'seg {i}/{a.segments}')
             if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
             ev = json.loads(r.get('eval') or '{}')
@@ -370,6 +377,7 @@ def cmd_run(a):
     if a.no_script: args.append('--no-script')
     if a.save_out: args += ['--save-out', a.save_out]
     if a.core: args.append('--core')
+    args += wake_args(a)
     r = kg(args)
     if 'crash' in r: rep.say('CRASH ' + r['crash'][-300:]); rep.end(); return
     rep.full(json.dumps(r))
@@ -379,7 +387,7 @@ def cmd_run(a):
     rep.say('bld ' + ' '.join(f'{k}:{v}' for k, v in sorted(b.items(), key=lambda x: -x[1])[:14]))
     for l in (r.get('log') or [])[:a.log]: rep.say('  ' + l[:150])
     for e in r.get('errors', [])[:2]: rep.say('ERROR ' + e[:150])
-    t = r['timing']; rep.end(f"| {a.ticks / max(1, t['ticksMs']) * 1000:.0f} ticks/s, boot {t['launchMs'] + t['bootMs']} ms, script {t['cycleMs']} ms")
+    t = r['timing']; rep.end(f"| {a.ticks / max(1, t['ticksMs']) * 1000:.0f} ticks/s, boot {t.get('launchMs', 0) + t.get('bootMs', 0)} ms, script {t['cycleMs']} ms")
 
 
 def cmd_coregen(a):
@@ -534,10 +542,12 @@ def main():
     b = sp.add_parser('bench'); add_start(b); b.add_argument('variants', nargs='*')
     b.add_argument('--ticks', type=int, default=200000); b.add_argument('--seeds', type=int, default=4)
     b.add_argument('--core', action='store_true', help='plain-Node core instead of the real game in Chrome')
+    b.add_argument('--wake', type=int, default=0, help='--core: max ticks the script may sleep (0 = off)')
     l = sp.add_parser('long'); add_start(l); l.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     l.add_argument('--segments', type=int, default=4); l.add_argument('--ticks', type=int, default=400000)
     l.add_argument('--start-year', type=int); l.add_argument('--set', default='', help='k=v,k=v settings'); l.add_argument('--tag', default='', help='suffix for the save folder (long-s<seed><tag>), keeps variants apart')
     l.add_argument('--core', action='store_true', help='plain-Node core instead of the real game in Chrome')
+    l.add_argument('--wake', type=int, default=0, help='--core: max ticks the script may sleep (0 = off)')
     l.add_argument('--stop130', action='store_true', help='end a seed after the segment where it reaches 130 kittens')
     l.add_argument('--reuse', help='saved reference (tools/harness/refs/*.txt): its seeds are not run again')
     l.add_argument('--sim', action='store_true'); l.add_argument('--jump', type=int, default=300); l.add_argument('--sim-shim', action='store_true')
@@ -548,6 +558,7 @@ def main():
     r = sp.add_parser('run'); add_start(r); r.add_argument('--ticks', type=int, default=40000); r.add_argument('--seed', type=int, default=1)
     r.add_argument('--set', default=''); r.add_argument('--log', type=int, default=5); r.add_argument('--no-script', action='store_true')
     r.add_argument('--save-out'); r.add_argument('--core', action='store_true')
+    r.add_argument('--wake', type=int, default=0, help='--core: max ticks the script may sleep (0 = off)')
     f = sp.add_parser('fixture'); f.add_argument('years', nargs='*'); f.add_argument('--seeds', type=int, nargs='+', default=[1, 2])
     sd = sp.add_parser('simdiff'); add_start(sd); sd.add_argument('--ticks', type=int, default=4000); sd.add_argument('--seeds', type=int, nargs='+', default=[1, 2, 3])
     sd.add_argument('--jump', type=int, default=20); sd.add_argument('--tol', type=float, default=0.01); sd.add_argument('--ev-tol', type=float, default=0.10)
