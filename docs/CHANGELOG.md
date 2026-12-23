@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness 2026-12-23: native-sim P7c done (91d5c02): `ka.py coretest L6` added; L6 PASS 5/5, core ranks A/B pairs like the real game (ratios 0.75-1.17). Next DATE-FIX. Script untouched.
 - harness 2026-12-23: native-sim P8 done (dca123c): sim-only `--wake N` added, off by default; result FAIL (2-3x speed, T130 moves -22/-36 y). Next P7c.
 - harness 2026-12-22: native-sim P7b2 done (5c4183d): the core gap was the Dec 15-31 elderBox; L6 T(130) PASS (605.8 vs 608.7 y, 0 deaths). `tools/harness/diverge.py`; `long --stop130` / `--reuse` with saved games in `tools/harness/refs/` (95fa6fb). Script untouched.
 - harness 2026-12-22: native-sim P7b run: `ka.py long --core` added (bf166b9); L6 T(130) FAIL (core 661.8 vs real 608.7 y, 0 deaths); P7b2 opened.
