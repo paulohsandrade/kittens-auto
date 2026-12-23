@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 perf 1a fastcore (`perfsplit --seeds 1 2 3 --segments 8 --par 3 --fast-core`): 88 games/h vs 78 baseline (per game 119.3 s, core 34.4, script 80.2 vs 134.0/41.3/87.9); L1-L5 PASS; cmp fc0 vs fc1 only allowed keys differ. Details below.
 - 2026-12-23 seed racing (`tune --core`, 276 games, 0 deaths): storageMaxSec=20000 -42.1 y, storageOtherShare=0.03 -34.2 y, t130MinKittens=20 -16.4 y vs 607.0 (core only, selection bias; not in real game; defaults unchanged).
 - 2026-12-23 profile (seed 1, interval 100, 25,413 cycles, 124.5 s): script 65%, core 31%, Node boot/load/save 4%, IPC 0.4%; 11 parallel run ~2.4x slower each. Fast core + refresh dedupe 1.14x. y100/y200 kittens do not predict T(130). Details: `docs/plans/perf-throughput.md`.
 - 2026-12-23 throughput/interval: core to 130 kittens runs 53 games/h at interval 20, 119 at 100, 143 at 150 (11 threads). Real game (6 seeds) does NOT confirm the gain at 100. Fresh games starve ~6 kittens in year 0 at interval 20.
@@ -16,6 +17,11 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - 2026-12-15 0.10.10 default `pw` weights (CMA-ES): unseen T(130) -32.8 y (+-10.7), 0 deaths, gate PASS.
 - 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user). Tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 perf 1a fastcore (`perfsplit.py --seeds 1 2 3 --segments 8 --par 3 --fast-core`, tag fc1)
+Layers (`ka.py coretest Ln --fast-core`): L1 116883/116883 PASS, L2 24/24 + 11/11 PASS, L3 13/13 PASS, L4 calendar 300/300 + actions 300/300 PASS, L5 2000/2000 identical PASS (goal 99.5%). Same saves: `tools/harness/out/perf/proto/cmp.py fc0 fc1` shows only /time/timestamp, /telemetry/guid, /game/lastBackup differ (no resource 18 diff).
+Speed: fc1 88 games/h, PER GAME wall 119.32 s (core 34.42 s, script 80.19 s, boot 4.28 s); baseline fc0 78 games/h, 133.96 s (core 41.31, script 87.90).
+End state (3 seeds, all reached 130 kittens): seed 1 year 635, seed 2 year 577, seed 3 year 569. Deaths not measured (death counter blind, BACKLOG 1c).
 
 ## 2026-12-23 seed racing (`ka.py tune --core`, commit 8952ebc/e916ffd)
 2026-12-23 seed racing (`ka.py tune --core`, commit 8952ebc/e916ffd): 27 variants, fresh game to 130 kittens, cycle-every 100, 27x4 -> 9x12 -> 3x36 + current as reference; 276 games, 0 deaths; 109-122 games/h at 7 parallel (first session about 70). Paired vs current (607.0, 36 seeds): storageMaxSec=20000 -42.1 y (se 7.4), storageOtherShare=0.03 -34.2 (se 6.9), t130MinKittens=20 -16.4 (se 10.0). Known winner storageBoosters=false placed 4th after stage 2 (-7.0 y, 12 seeds; -21.8 on 4), so it did NOT reach the top 3. Core only, best of 26 (selection bias), not confirmed in the real game; defaults unchanged.

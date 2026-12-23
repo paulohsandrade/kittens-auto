@@ -6,6 +6,8 @@ const SAVE = null;
 const log = () => {};
 // Chainable no-op stub for DOM / jQuery / React
 const noop = () => stub;
+const fast = process.env.KG_FAST_CORE ? require('./fastcore') : null;   // perf 1a; must hook before game.js loads
+if (fast) fast.hook();
 const stub = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : stub), apply: () => stub, construct: () => stub, set: () => true });
 const store = {};
 global.window = global; global.self = global;
@@ -48,6 +50,7 @@ try { req('js/ui'); } catch (e) { log('ui.js failed, using stub'); }
 game.setUI(classes.ui && classes.ui.UISystem ? new classes.ui.UISystem('gameContainerId') : stub);
 game.resetState();
 log('resetState OK, year', game.calendar.year);
+if (fast) fast.patch(game);
 
 // --- load save, load the real script, time cycles (tick x20 then cycle, like RUN_JS) ---
 

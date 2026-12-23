@@ -482,7 +482,10 @@ def cmd_coretest(a):
         rep = Report('coretest-l6')
         l6_run(a, rep); l6_report(a, rep); rep.end()
         return
+    if a.fast_core: os.environ['KG_FAST_CORE'] = '1'   # inherited by every node child (loadgame.js)
     cmd = ['node', str(ROOT / 'tools' / 'core' / 'l2.js')] if a.layer == 'L2' else [sys.executable, str(ROOT / 'tools' / 'core' / 'l1.py')]
+    if a.layer == 'L3':
+        cmd = ['node', str(ROOT / 'tools' / 'core' / 'l3.js')]
     if a.layer == 'L4':
         cmd = ['node', str(ROOT / 'tools' / 'core' / 'l4.js')]
     if a.layer == 'L5':
@@ -622,7 +625,8 @@ def main():
     sp = ap.add_subparsers(dest='cmd', required=True)
     sp.add_parser('status')
     sp.add_parser('coregen')
-    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2', 'L4', 'L5', 'L6'])
+    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2', 'L3', 'L4', 'L5', 'L6'])
+    ct.add_argument('--fast-core', action='store_true', help='test the faster core (tools/core/fastcore.js)')
     ct.add_argument('--side', choices=['core', 'real', 'both', 'none'], default='none', help='L6: which side B games to run (none = report only)')
     ct.add_argument('--pairs', nargs='+', default=list(L6_PAIRS), choices=list(L6_PAIRS))
     ct.add_argument('--seeds', type=int, nargs='+', default=list(range(1, 13)), help='L6')

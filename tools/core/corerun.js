@@ -1,7 +1,7 @@
 // native-sim P7a: one full game on the plain-Node core with the real, unpatched kittens-auto.js.
 // Same arguments and JSON output as `kg.py --json`; one process = one game.
 // Usage: node tools/core/corerun.js [--ticks N] [--seed S] [--load SAVE] [--save-out F] [--settings JSON]
-//        [--eval JS] [--log N] [--cycle-every 20] [--no-script] [--engine fast|ref]
+//        [--eval JS] [--log N] [--cycle-every 20] [--no-script] [--engine fast|ref] [--fast-core]
 //        [--stop-kittens N]  (end the game at the first cycle boundary with N or more kittens; 0 = off)
 //        [--wake N]  (P8: run the script only on change, at least every N ticks; 0 = off)
 //        [--scenario NAME]  (tools/harness/scenarios/NAME.js, run after load and before the script, as in kg.py)
@@ -11,7 +11,7 @@ const KEY = 'com.nuclearunicorn.kittengame.savedata';
 const write = process.stdout.write.bind(process.stdout);
 
 function parse(argv) {
-  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast', scenario: '', wake: 0, 'stop-kittens': 0 };
+  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast', scenario: '', wake: 0, 'stop-kittens': 0, 'fast-core': false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--') || !(k in a)) throw new Error('unknown argument ' + argv[i]);
@@ -63,6 +63,7 @@ async function main() {
   const errors = [];
   console.log = console.info = console.warn = () => {};
   console.error = (...x) => { const s = x.map(y => (y && y.stack) || String(y)).join(' '); if (s.includes('[KG Auto]')) errors.push(s.slice(0, 300)); };
+  if (a['fast-core']) process.env.KG_FAST_CORE = '1';   // read by loadgame.js
   const { boot } = require('./l2'), cap = require('./l5cap');
   const { game, load } = boot();
   Math.random = cap.rng(a.seed);          // one stream for game and script, as in kg.py

@@ -11,6 +11,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--seeds', type=int, nargs='+', default=[1]); ap.add_argument('--every', type=int, default=100)
 ap.add_argument('--par', type=int, default=1); ap.add_argument('--segments', type=int, default=8); ap.add_argument('--ticks', type=int, default=400000)
 ap.add_argument('--prof', action='store_true'); ap.add_argument('--node-args', default=''); ap.add_argument('--load', default=''); ap.add_argument('--set', default='')
+ap.add_argument('--fast-core', action='store_true')
 ap.add_argument('--top', type=int, default=30); ap.add_argument('--tag', default='p')
 a = ap.parse_args()
 D = H / 'out' / 'perf' / a.tag; shutil.rmtree(D, ignore_errors=True); D.mkdir(parents=True)
@@ -21,7 +22,7 @@ def game(seed):
         sv = D / f's{seed}-{i}.txt'
         cmd = ['node'] + a.node_args.split() + (['--cpu-prof', '--cpu-prof-interval', '1000', '--cpu-prof-dir', str(D / f'prof{seed}')] if a.prof else []) + \
               [str(ka.ROOT / 'tools/core/corerun.js')] + prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(sv),
-               '--eval', ka.EVAL_LONG, '--settings', json.dumps(ka.parse_set(a.set)), '--stop-kittens', '130', '--cycle-every', str(a.every)]
+               '--eval', ka.EVAL_LONG, '--settings', json.dumps(ka.parse_set(a.set)), '--stop-kittens', '130', '--cycle-every', str(a.every)] + (['--fast-core'] if a.fast_core else [])
         t = time.time(); r = subprocess.run(cmd, capture_output=True, text=True); w = time.time() - t
         if r.returncode: rows.append(None); print('CRASH', r.stderr[-300:]); break
         t = time.time(); j = json.loads(r.stdout.strip().splitlines()[-1]); js = time.time() - t; T = j['timing']
