@@ -1651,9 +1651,16 @@
       }
       return () => { for (let i = undo.length - 1; i >= 0; i--) undo[i](); };
     }
+    // game.upgrade() starts with updateCaches(), which refresh() has just run: skip that one call (same result, less CPU).
+    function upgradeNoRecalc(list) {
+      const own = Object.prototype.hasOwnProperty.call(game, 'updateCaches'), real = game.updateCaches;
+      const restore = () => { if (own) game.updateCaches = real; else delete game.updateCaches; };
+      game.updateCaches = restore;
+      try { game.upgrade(list); } finally { restore(); }
+    }
     function refresh(chain) {
       game.updateCaches(); game.resPool.updateMaxValueAll();
-      for (const c of chain) if (c.item && c.item.upgrades) { try { game.upgrade(c.item.upgrades); } catch (e) { /* ignore */ } }
+      for (const c of chain) if (c.item && c.item.upgrades) { try { upgradeNoRecalc(c.item.upgrades); } catch (e) { /* ignore */ } }
     }
     const cache = {};
     let base = null;
