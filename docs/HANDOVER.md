@@ -2,15 +2,17 @@
 Updated: 2026-12-23
 
 ## Next step (read ONLY this section when /next runs)
-Goal: stop the 6 year-0 starvation deaths in fresh games (BACKLOG item 0).
-Route: sonnet+quick (planner only if the cause is not found)
-Read first: `docs/BACKLOG.md` item 0; grep `kittens-auto.js` for `starv`, `food`, `catnip`, `farmer`, `winter`; `tools/harness/ka.py` `run`.
-Do: 1) reproduce via PC runner: `python tools/harness/ka.py run --core --ticks 4000` (also `--cycle-every 100`, which has 0 deaths). 2) find when and why they die (`--log`). 3) fix. 4) `gate.py`, then a real run `long --segments 1 --seeds 1 2 3`. 5) bump `VERSION`.
-Done when: 0 deaths core and real, `gate.py` PASS, T(130) not worse.
-Do NOT: run `gate --update`; hide deaths by raising the interval; merge PR #19.
+Goal: perf plan Step 3 — seed racing in `ka.py tune --core` (27 variants x 4 seeds -> best 9 x 12 -> best 3 x 36).
+Route: sonnet+quick
+Read first: `docs/plans/perf-throughput.md` step 3; `docs/BACKLOG.md` item 0b; grep `tools/harness/tune.py` and `ka.py` for `t130`, `--core`, `seeds`.
+Do: 1) add `tune --t130 --core` with a process pool (6-8 workers max) and the 3 racing stages; any death disqualifies; use `--cycle-every 100`. 2) repeat an already known search via the PC runner, one heavy job at a time.
+Done when: the known winner reaches the final; games/h recorded in EXPERIMENTS.
+Do NOT: change script defaults or decisions; run `gate --update`; merge PR #19.
 Ask me before: long real runs; changing gate baselines.
 
 ## After that
+- Perf plan, one chat each (user 2026-12-23): Step 1 (`fastcore.js` + `refresh` dedupe) -> Step 2 (log/screen off in harness, `planHousing`, `bldPrices`; one item per commit) -> Step 4 (`--load` y200 save).
+- Year-0 starvation (BACKLOG 0): 6 deaths at interval 20, `gate.py` FAILs, so it must be fixed before any main merge.
 - DATE-FIX (ignore the Dec 15-31 Eldermass bonus), then redo fixtures and `refs/` (their fingerprint and death counts are stale), then P7d (user 2026-12-22).
 - Why fewer script runs reach 130 sooner in the core (BACKLOG 1d; real game showed no gain at interval 100).
 - Core passed L6, so it can judge A/B changes: 50-seed flag test (1a); night tuner (1b). Check `storageBoosters` default. Live run (BACKLOG 3) parked.

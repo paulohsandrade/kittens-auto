@@ -15,6 +15,7 @@ User decisions still in force (details and reasons in the entries below):
 - Sessions (12-04): coordinator + subagents; new chats start from HANDOVER + NEXT_PROMPT.
 
 ## User decisions (binding unless the user changes them)
+- **2026-12-23 — Throughput plan approved** (`docs/plans/perf-throughput.md`): target 600+ equivalent games/h (exact JS speedups + seed racing). Steps 1b and 2 may edit `kittens-auto.js` only with identical decisions (L5 2000/2000, identical saves) and `gate.py` before any main merge. The T130 probe `maxValue` fix comes later as its own behaviour change with its own test. Order, one chat each: 3 (racing) -> 1 -> 2 (one item per commit, validated) -> 4. One heavy job at a time, 6-8 workers max (6 physical cores).
 - **2026-12-22 — Native sim P3 speed goal:** 300-400k ticks/s is the final P3 goal (replaces 2M), since the script will be the main cost from P6/P8. P3c-3 may add L2 cases for calciner/mint/magneto/reactor so they do not fall on the slow path.
 - **2026-12-10 — Model routing & PR release flow:** Single-task chats run on main Sonnet + `quick` (Haiku) for runner jobs, log/source greps, audits, and commits (`worker` Sonnet reserved strictly for parallel `/next auto` tasks; `planner` Opus only for design/unknown bugs). `/finish` ships via one `dev` -> `main` merge PR after `gate.py` passes and `VERSION` bumps.
 - 2026-12-10: backlog is ordered by impact (gain per effort, from the t130 probe); P3 ships/gold first.

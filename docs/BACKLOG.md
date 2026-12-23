@@ -8,7 +8,7 @@ Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by e
 numbers in brackets (details in the archive).
 Source: strategic review 2026-12-11 (before the first reset; main 0.10.7 is safe: 0 deaths, gate PASS). Do in this order.
 0. **ACTIVE FIRST: year-0 starvation (S, bug; blocks release to main).** 6 kittens starve in year 0 per fresh game at interval 20 (core and real; 0 at interval 100, 11 at 150). `gate.py` FAILs on 2026-12-23 (24 deaths, only failing check). Metric: 0 deaths, gate PASS. After it: DATE-FIX.
-0b. **(user 2026-12-23) More games/hour for searches** (plan `docs/plans/perf-throughput.md`; waiting for user approval; start with step 1 or 3).
+0b. **(user 2026-12-23) More games/hour for searches** (plan `docs/plans/perf-throughput.md`; approved 2026-12-23; order 3 -> 1 -> 2 -> 4, one chat each; DECISIONS). Step 3 first: `ka.py tune --core` racing 27x4 -> 9x12 -> 3x36 (needs the `tune --core` + process pool part of P7d); done when a known winner reaches the final.
 1. **(user 2026-12-17) Native fast simulator + decision search** (plan `docs/plans/native-sim.md`; Node engine, Rust/WASM later §8; wake switch + all-core runs approved). P0-P2 DONE 2026-12-22 (L0 + L1 PASS, Node runs the real game core). P6 DONE 2026-12-22 (8dc1e4f, L5 2000/2000 = 100%). P8 wake switch DONE 2026-12-23 = FAIL (kept off, dca123c; EXPERIMENTS). After item 0: DATE-FIX, then P7d.
    - Open: check storageBoosters default (L6: off looks 32-38 y faster, ~2 se).
    Done: P7a (core = real game), P7b + P7b2 (L6 T(130) 605.8 vs real 608.7, 2026-12-22, 5c4183d), P7c (L6 PASS 5/5 on 2026-12-23; chainPlanner pair swapped for nonJobShare=0, user approved).
