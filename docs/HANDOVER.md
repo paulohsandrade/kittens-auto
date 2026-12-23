@@ -22,7 +22,7 @@ Ask me before: long real runs; changing gate baselines.
 
 ## Now
 (older entries: `CHANGELOG.md`, `docs/archive/HANDOVER-2026-12.md`)
-- 2026-12-23: perf 2b kept (147 -> 157 games/h, 11 workers; L5 2000/2000, saves identical); `tune --core` now `--fast-core`; step 4 dropped; 2a discarded. Commits on dev, not pushed; `gate.py` not run.
+- 2026-12-23: perf 2b kept (147 -> 157 games/h, 11 workers; L5 2000/2000, saves identical); `tune --core` now `--fast-core`; step 4 dropped; 2a discarded. Pushed on dev (PR #19 open, not merged); `gate.py` not run, nothing released.
 - 2026-12-23: perf 1a + 1b done: saves identical, L1-L5 PASS, 78 -> 93 games/h (3 workers). `--core` default now 11 workers (DECISIONS). `gate.py` not run (nothing released).
 - 2026-12-23: planner review: 2-Rhythm refactor rejected for speed (ceiling ~1.3x; `--wake` moved T(130) 605.8 -> 583.5/569.5); perf order revised to 1a -> 1b -> 4 -> 2 reduced (skip 2c) (22f2cff, DECISIONS).
 - 2026-12-23: seed racing `ka.py tune --core` done (8952ebc, e916ffd), approved. 109-122 games/h at 7 parallel; `storageMaxSec=20000` -42.1 y, `storageOtherShare=0.03` -34.2 y (core only, 36 seeds).
