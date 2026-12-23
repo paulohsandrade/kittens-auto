@@ -2,23 +2,24 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: native-sim P7b2 (BACKLOG 1): find why the Node core trails the real game and fix it.
-Route: sonnet+quick (planner only if the first pass finds no cause)
-Read first: `tools/core/corerun.js`; grep `tools/harness/kg.py` for `def |cycle|__kgSnapshot|SIM_RUN_JS`; EXPERIMENTS entry "native-sim P7b" (bottom).
-Do: 1) compare how kg.py and corerun.js drive a game (cycle cadence, settings, DOM-only actions such as observing astronomical events: unverified guess). 2) via quick + runner: `python tools/harness/ka.py run --ticks 400000 --seed 1` and the same with `--core` (several seeds; shorter ticks to find where techs diverge; spent science via `kgAuto.state.spent`). 3) fix in `tools/core/`, re-run `python tools/harness/ka.py long --core --seeds 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 --segments 8 --tag _l6core2` (~40 min).
-Done when: core T(130) mean within +-15 y of real 608.7 (12 seeds), 0 deaths, numbers in EXPERIMENTS.
-Do NOT: change `kittens-auto.js` behaviour; rerun the real side unless the harness changes it; drop the old jump sim.
-Ask me before: any release to main (PR #19 dev -> main stays open), installing Rust.
+Goal: native-sim P7c (BACKLOG 1): 5 A/B pairs, real vs core, via a new `ka.py coretest L6`. Real runs must finish by Dec 31.
+Route: sonnet+quick
+Read first: `tools/harness/ka.py` (`cmd_long`, `load_ref`, `cmd_coretest`, `parse_long`, `first_year`); `docs/plans/native-sim.md` line 36.
+Do: 1) pick 5 setting changes (`--set`) with a clear effect on T(130) from EXPERIMENTS and show me the list and run time before any long real run. 2) side A = saved games, never rerun: `long --stop130 --reuse tools/harness/refs/l6real.txt --seeds 1 ... 12 --segments 8` (core: `--core`, `refs/l6core.txt`). Only side B and seeds not in the file are run. 3) side B = same with `--set k=v --tag _b<n>`, no `--reuse`.
+Done when: ranking 5/5, effect sizes 0.7-1.4x of real, numbers in EXPERIMENTS.
+Do NOT: change `kittens-auto.js` or `kg.py` (voids the saved games); run games to y800 (stop at 130); start DATE-FIX (after P8).
+Ask me before: long real runs, any release to main (PR #19 dev -> main stays open), installing Rust.
 
 ## After that
-- If P7b2 passes: wake switch P8 -> P7c -> P7d (user 2026-12-22); before P7c re-check the core with wake on. P7c real runs are long: ask first (reuse `_l6real` as side A, stop games at 130, large-effect pairs).
-- Progress bar stuck for `--core` jobs (no `KA_PART` reporting). 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
+- P8 wake switch -> DATE-FIX (BACKLOG) -> P7d (user 2026-12-22).
+- 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
 - Manual tuning stopped (user 2026-12-22). Flags msTier1/msSlackYears/shipBatchMin default OFF, dev only.
 - Phase 1 ML stopped (user 2026-12-17).
 - Parked, revisit only with a new idea: P5 jobs, opening book, culture storage, goldValue (all off).
 
 ## Now
 (older entries: `CHANGELOG.md`, `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-22: native-sim P7b2 PASS: core T(130) 605.8 vs real 608.7 (cause: Dec 15-31 elderBox, 5c4183d). `long --stop130 --reuse` added; saved games in `tools/harness/refs/`.
 - 2026-12-22: native-sim P7b FAIL: T(130) real 608.7 (12 seeds) vs core 661.8 (24 seeds), 0 deaths. `ka.py long --core` added (bf166b9). Core 24 seeds x y800 takes ~39 min.
 - 2026-12-22: native-sim P7a done (e9ab542): `ka.py bench/run --core` equals the real game at y50/y250, 0 deaths; core ~8000/3200 ticks/s per game vs real ~1900/1400. Script untouched.
 - 2026-12-22: native-sim P0-P6 done (L5 2000/2000 at 8dc1e4f).

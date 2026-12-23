@@ -232,10 +232,34 @@ def sim_args(a):
     return ['--sim', '--jump', str(a.jump)] + (['--sim-shim'] if a.sim_shim else [])
 
 
+def eldermass():
+    """Dec 15-31: the game grants +10 happiness, so measurements only compare inside the same window."""
+    t = time.localtime(); return int(t.tm_mon == 12 and t.tm_mday >= 15)
+
+
+def ref_header(a):
+    return f"# ref side={'core' if a.core else 'real'} fp={fingerprint(parse_set(a.set))} eldermass={eldermass()} ticks={a.ticks}"
+
+
+def load_ref(a):
+    """--reuse FILE: {seed: report lines} of saved games, refused unless they match this run's conditions."""
+    lines = Path(a.reuse).read_text(encoding='utf-8-sig').splitlines()
+    want = ref_header(a)
+    if lines[0] != want or a.load or a.fixture or a.start_year is not None or a.sim:
+        sys.exit(f'--reuse refused: file has "{lines[0]}", this run needs "{want}" from a fresh game without --sim')
+    out = {}
+    for l in lines[1:]:
+        m = re.match(r's(\d+) y\d+ kittens ', l)
+        if m: out.setdefault(int(m[1]), []).append(l)
+    return out
+
+
 def cmd_long(a):
     rep = Report('long')
     first = start_args(a, rep)
     y0 = a.start_year if a.start_year is not None else (int(re.search(r'y(\d+)', first[1]).group(1)) if first and re.search(r'y(\d+)\.txt$', first[1]) else 0)
+    ref = load_ref(a) if a.reuse else {}
+    new = [s for s in a.seeds if s not in ref]
     def seed_run(seed):
         d = H / 'saves' / 'local' / f'long-s{seed}{a.tag}'; d.mkdir(parents=True, exist_ok=True)
         prev, out = first, []
@@ -249,11 +273,16 @@ def cmd_long(a):
                        + (' ms ' + ','.join(f'{k[:4]}:{v}' for k, v in (ev.get('ms') or {}).items()) if ev.get('ms') else ''))
             rep.full(f's{seed} y{year} ' + json.dumps(ev))
             prev = ['--load', str(d / f'y{year}.txt')]
+            if a.stop130 and ((ev.get('ms') or {}).get('k130') or r['kittens'] >= 130): break
         return out
-    progress.plan(len(a.seeds) * a.segments)
-    with ThreadPoolExecutor(min(PAR, len(a.seeds))) as ex:
-        for lines in ex.map(seed_run, a.seeds):
-            for l in lines: rep.say(l)
+    for seed in a.seeds:
+        for l in ref.get(seed, []): rep.say(l)
+    if a.reuse: rep.say(f'reused seeds {sorted(set(a.seeds) & set(ref))} from {a.reuse}; new: {new}')
+    if new:
+        progress.plan(len(new) * a.segments)
+        with ThreadPoolExecutor(min(PAR, len(new))) as ex:
+            for lines in ex.map(seed_run, new):
+                for l in lines: rep.say(l)
     rep.end()
 
 
@@ -509,6 +538,8 @@ def main():
     l.add_argument('--segments', type=int, default=4); l.add_argument('--ticks', type=int, default=400000)
     l.add_argument('--start-year', type=int); l.add_argument('--set', default='', help='k=v,k=v settings'); l.add_argument('--tag', default='', help='suffix for the save folder (long-s<seed><tag>), keeps variants apart')
     l.add_argument('--core', action='store_true', help='plain-Node core instead of the real game in Chrome')
+    l.add_argument('--stop130', action='store_true', help='end a seed after the segment where it reaches 130 kittens')
+    l.add_argument('--reuse', help='saved reference (tools/harness/refs/*.txt): its seeds are not run again')
     l.add_argument('--sim', action='store_true'); l.add_argument('--jump', type=int, default=300); l.add_argument('--sim-shim', action='store_true')
     sc = sp.add_parser('simcheck'); sc.add_argument('--real', required=True, help='long report (real game)'); sc.add_argument('--sim', required=True, help='long --sim report')
     p = sp.add_parser('probe'); p.add_argument('name'); add_start(p); p.add_argument('--ticks', type=int, default=4000)
