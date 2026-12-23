@@ -1575,8 +1575,9 @@
       for (const r of game.resPool.resources) cap[r.name] = r.maxValue;
       return { cap };
     }
-    function expand(sn, top) {
-      const need = Object.assign({}, top), used = {};
+    // Expands crafts in `need` into base inputs, in place (the caller passes a throwaway object).
+    function expand(sn, need) {
+      const used = {};
       for (let g = 0, ch = true; ch && g < 25; g++) {
         ch = false;
         for (const n of Object.keys(need)) {
@@ -1593,12 +1594,14 @@
     }
     function T(sn, top, capRes) {
       const ti = Math.max(0, (top.titanium || 0) - (sn.stock.titanium || 0));
-      const rest = Object.assign({}, top); delete rest.titanium;
-      let out = null, Tt = 0;
+      let out = null, Tt = 0, prevLeft;
       for (let it = 0; it < 3; it++) {
         const left = Math.max(0, ti - (sn.rate.titanium || 0) * Tt);
+        if (left === prevLeft) break; // the result depends only on `left`, so `out` is already final
+        prevLeft = left;
         const trades = left > 0 ? (sn.tpt > 0 ? left / sn.tpt : Infinity) : 0;
-        const nd = Object.assign({}, rest);
+        const nd = {}; // `top` without titanium, same key order (float summation order)
+        for (const k in top) if (k !== 'titanium') nd[k] = top[k];
         let tiT = 0;
         if (isFinite(trades)) { if (trades > 0) for (const k in sn.tradeIn) nd[k] = (nd[k] || 0) + trades * sn.tradeIn[k]; }
         else tiT = (sn.rate.titanium > 0) ? ti / sn.rate.titanium : Infinity;
