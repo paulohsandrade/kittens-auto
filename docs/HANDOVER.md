@@ -28,6 +28,8 @@ Deadline: P7c comes right after and must run by Dec 31.
 - Setup: `python tools/harness/ka.py status`; simulations via the PC runner (user starts `tools\runner\start_runner.bat`); game source `D:\claude-projects\nuclear-unicorn\kittensgame`. Tools: `docs/TOOLS.md`.
 
 ## Gotchas
+- Dec 15-31 the game gives +10 happiness (Eldermass): measurements in that window do not compare with other dates, gate included.
+- `long --reuse` refuses saved games if `kittens-auto.js`, `kg.py` or `fresh.js` changed (a VERSION bump counts).
 - The script keeps memory outside `state` (food/housing/chain-store caches, `__kgaMoved` on kittens); snapshot/restore tools must include it (`l5cap.js` `packMem`).
 - The PC runner accepts only `python tools/harness/*.py` (a node test needs a `ka.py coretest` layer).
 - Script log keeps only 80 lines: use spending ledger (`kgAuto.state.spent`) or probes instead.

@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness 2026-12-22: native-sim P7b2 done (5c4183d): the core gap was the Dec 15-31 elderBox; L6 T(130) PASS (605.8 vs 608.7 y, 0 deaths). `tools/harness/diverge.py`; `long --stop130` / `--reuse` with saved games in `tools/harness/refs/` (95fa6fb). Script untouched.
 - harness 2026-12-22: native-sim P7b run: `ka.py long --core` added (bf166b9); L6 T(130) FAIL (core 661.8 vs real 608.7 y, 0 deaths); P7b2 opened.
 - harness (2026-12-22): native-sim P7a done (e9ab542): full game on the Node core with the real script (`ka.py bench/run --core`); kittens equal the real game at y50 (32.9) and y250 (62.0), 0 new deaths, 0 errors; L2, L4, L5 PASS. Script untouched.
 - harness (2026-12-22): native-sim P6 done (8dc1e4f): L5 2000/2000 identical (100%, was 98.70%); recorder now saves the script's caches and kitten "moved" stamps, replayer recomputes resource caps. Script untouched.
