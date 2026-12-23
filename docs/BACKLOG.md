@@ -8,6 +8,8 @@ Goal: shortest total time to 130 kittens, T(130) (user 2026-12-10). Ordered by e
 numbers in brackets (details in the archive).
 Source: strategic review 2026-12-11 (before the first reset; main 0.10.7 is safe: 0 deaths, gate PASS). Do in this order.
 1. **ACTIVE FIRST (user 2026-12-17): Native fast simulator + decision search** (plan `docs/plans/native-sim.md`; Node engine, Rust/WASM later §8; wake switch + all-core runs approved). P0-P2 DONE 2026-12-22 (L0 + L1 PASS, Node runs the real game core). P6 DONE 2026-12-22 (8dc1e4f, L5 2000/2000 = 100%). P8 wake switch DONE 2026-12-23 = FAIL (kept off, dca123c; EXPERIMENTS). Top item now P7c, then P7d.
+   P7c run 2026-12-23: FAIL 4/5 (chain0 noise); waiting for user decision.
+   - Open: check storageBoosters default (L6: off looks 32-38 y faster, ~2 se).
    Done: P7a (core = real game), P7b + P7b2 (L6 T(130) 605.8 vs real 608.7, 2026-12-22, 5c4183d).
    P7 split (2026-12-22, `big`; in order, one chat each; old jump sim stays until P7c passes):
    - P7c (M, overnight, TOP ITEM now, must run by Dec 31) `ka.py coretest L6` (not built yet): 5 A/B pairs with clear real effect, real vs core. Games run with `long --stop130` (end at 130 kittens, not y800). Side A = saved games `tools/harness/refs/l6real.txt` (12 seeds) and `l6core.txt` (24) via `--reuse`; run only side B and new seeds. Done when: ranking 5/5, effect sizes 0.7-1.4x, report in EXPERIMENTS.
