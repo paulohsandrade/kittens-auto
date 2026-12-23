@@ -37,7 +37,7 @@ Platô y100-y300: não diagnosticado (ler o commit 75d4276 antes).
 ## Não fazer
 Fórmula fechada copiada do jogo; reescrever de uma vez ou portar para Rust; misturar A e B no mesmo commit; podar variantes por y100/y200; `gate --update`.
 
-## Decisões em aberto (usuário)
-1. ~650 equivalentes (até ~800 com B3) bastam? Recomendado: sim.
-2. B1 logo depois da parte A? Recomendado: sim.
-3. Antecipar o teste real de B4 para depois de B1? Recomendado: sim.
+## Decisões do usuário (2026-12-23, aprovadas)
+1. Meta: ~650-800 partidas/h equivalentes (Parte A + B3).
+2. Parte A primeiro, na ordem A1 -> A3 -> A2 -> A4: 1 commit por passo; reverter na hora se o save diferir ou o ganho for < 3%. Em seguida, B1 (mortes no ano 0). Isto substitui o "A1 pode ir junto com A3" acima.
+3. Validação real de B4 (`storageMaxSec=20000`) antecipada: logo depois que B1 zerar as mortes e liberar o `gate.py`.

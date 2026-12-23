@@ -2,17 +2,18 @@
 Updated: 2026-12-23
 
 ## Next step (read ONLY this section when /next runs)
-Goal: architecture review of `chooseTarget` (77.6% of script time) with `planner` (Opus), for speed with identical decisions. Do it BEFORE fixing the 6 year-0 deaths (user 2026-12-23).
-Route: quick (gather lines) + planner
-Read first: `tools/harness/out/perf/final/split.txt`; `docs/plans/perf-throughput.md`; grep `chooseTarget`, `T(`, `expand`, `storageFor` in `kittens-auto.js`.
-Do: planner returns a ranked plan (expected gain, risk, how to verify); no code before the user sees it.
-Done when: plan saved in `docs/plans/` and the user picked what to do.
-Do NOT: change script decisions or defaults; run `gate --update`; merge PR #19.
-Ask me before: long real runs; changing gate baselines.
+Goal: Part A of the `chooseTarget` plan (same decisions, faster), starting with A1 then A3. Target ~650-800 equivalent games/h (Part A + B3, user 2026-12-23).
+Route: main Sonnet implements; `quick` runs the runner jobs and commits.
+Read first: `docs/plans/choosetarget-review.md`; grep `delta`, `chainDelta`, `snap`, `milestoneCandidate`, `expand`, `plan` in `kittens-auto.js`.
+Do: A1, then A3, then A2, then A4, one commit each. Check each: `perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core` before/after, `cmp.py`, `ka.py coretest L5 --fast-core` (2000/2000), `gate.py` (no new failure; it already fails on the year-0 deaths). Revert at once if a save differs or the gain is < 3%.
+Done when: A1-A4 are each kept or reverted, with numbers, and a new profile exists.
+After: B1 (year-0 deaths) at once; then the real-game check of `storageMaxSec=20000` (B4) once B1 gets 0 deaths and `gate.py` passes.
+Do NOT: mix behaviour changes into Part A; run `gate --update`; merge PR #19.
+Ask me before: long real runs other than the approved B4 check; changing gate baselines.
 
 ## After that
 - Perf plan: Step 4 DROPPED, 2a DISCARDED (0%), 2b kept (2026-12-23). ~157 games/h at 11 workers, ~550/h equivalent with seed racing. 2-Rhythm refactor stays rejected (plan, 'Não fazer').
-- Year-0 starvation (BACKLOG 0): 6 deaths at interval 20, `gate.py` FAILs, so it must be fixed before any main merge.
+- Year-0 starvation (BACKLOG 0, plan step B1): 6 deaths at interval 20, `gate.py` FAILs; comes right after Part A, before any main merge.
 - DATE-FIX (ignore the Dec 15-31 Eldermass bonus), then redo fixtures and `refs/` (their fingerprint and death counts are stale), then P7d (user 2026-12-22).
 - Why fewer script runs reach 130 sooner in the core (BACKLOG 1d; real game showed no gain at interval 100).
 - Core passed L6, so it can judge A/B changes: 50-seed flag test (1a); night tuner (1b). Check `storageBoosters` default. `storageMaxSec`/`storageOtherShare` real-game check waits for the end of the optimization round (1e). Live run (BACKLOG 3) parked.
