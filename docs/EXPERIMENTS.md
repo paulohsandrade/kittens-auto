@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 final profile: 157 games/h real, ~550 equivalent (11 workers); `chooseTarget` 77.6% of script.
 - 2026-12-23 perf 2b planHousing cost reuse: 147 -> 157 games/h (11 par), same saves, L5 2000/2000. Kept.
 - 2026-12-23 perf 2a headless log/panel: 0% gain (147 vs 147 games/h, 11 par); discarded.
 - 2026-12-23 perf step 4 (y200 reuse) dropped by planner analysis (not built); race.py now `--fast-core`: 85 -> 97 games/h at --par 3, saves identical.
@@ -21,6 +22,10 @@ Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 - 2026-12-15 0.10.10 default `pw` weights (CMA-ES): unseen T(130) -32.8 y (+-10.7), 0 deaths, gate PASS.
 - 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user). Tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
 - Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
+## 2026-12-23 perf final profile after 1a/1b/2b (`perfsplit.py --seeds 1..11 --segments 8 --par 11 --fast-core --prof`, tag final)
+Speed (without profiler, tag b_on): 157 games/h at 11 workers (147 before 2b). Equivalent with seed racing (276 games instead of 972, 3.5x): ~550 games/h (estimate). Profiled run 144 games/h.
+Time: script 65.8%, core 31.8%, boot 1.9%. `chooseTarget` 77.6% of script cycle (inclusive); self: getEffect 9.5%, updateEffectCached 8.6%, `T` 7.9%. Full list: `tools/harness/out/perf/final/split.txt`.
 
 ## 2026-12-23 perf 2b planHousing reuses building costs within one call (KEPT)
 A whole-result memo never hits (no identical repeat in a cycle, no safe key across cycles); cached each building's seconds for its next copy, invalidated when chosen (49-65% of evaluations skipped after y100).

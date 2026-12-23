@@ -2,16 +2,16 @@
 Updated: 2026-12-23
 
 ## Next step (read ONLY this section when /next runs)
-Goal: perf plan Step 4 (BACKLOG 0b): reuse the y200 save (`--load`) so searches on late-game flags skip years 0-200.
-Route: sonnet+quick
-Read first: `docs/plans/perf-throughput.md` step 4; grep `tools/harness/race.py` and `ka.py` (`cmd_long`, `--load`, `--reuse`).
-Do: 1) add the option to `ka.py tune --core` (same seed + settings; only flags that do nothing before y200; `pw*` act from the start). 2) use `--fast-core` there. 3) verify via the PC runner that the resumed y300 save equals the full run (`tools/harness/out/perf/proto/cmp.py`).
-Done when: y300 saves differ only in `timestamp`, `guid`, `lastBackup`, resource 18; games/h before/after (same --par) in EXPERIMENTS.
+Goal: architecture review of `chooseTarget` (77.6% of script time) with `planner` (Opus), for speed with identical decisions. Do it BEFORE fixing the 6 year-0 deaths (user 2026-12-23).
+Route: quick (gather lines) + planner
+Read first: `tools/harness/out/perf/final/split.txt`; `docs/plans/perf-throughput.md`; grep `chooseTarget`, `T(`, `expand`, `storageFor` in `kittens-auto.js`.
+Do: planner returns a ranked plan (expected gain, risk, how to verify); no code before the user sees it.
+Done when: plan saved in `docs/plans/` and the user picked what to do.
 Do NOT: change script decisions or defaults; run `gate --update`; merge PR #19.
 Ask me before: long real runs; changing gate baselines.
 
 ## After that
-- Perf plan, one chat each (user 2026-12-23): after Step 4 comes Step 2 reduced (log/screen off, `planHousing` memo; SKIP `bldPrices`) -> re-profile. 2-Rhythm refactor rejected (plan, 'Não fazer').
+- Perf plan: Step 4 DROPPED, 2a DISCARDED (0%), 2b kept (2026-12-23). ~157 games/h at 11 workers, ~550/h equivalent with seed racing. 2-Rhythm refactor stays rejected (plan, 'Não fazer').
 - Year-0 starvation (BACKLOG 0): 6 deaths at interval 20, `gate.py` FAILs, so it must be fixed before any main merge.
 - DATE-FIX (ignore the Dec 15-31 Eldermass bonus), then redo fixtures and `refs/` (their fingerprint and death counts are stale), then P7d (user 2026-12-22).
 - Why fewer script runs reach 130 sooner in the core (BACKLOG 1d; real game showed no gain at interval 100).
@@ -22,6 +22,7 @@ Ask me before: long real runs; changing gate baselines.
 
 ## Now
 (older entries: `CHANGELOG.md`, `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-23: perf 2b kept (147 -> 157 games/h, 11 workers; L5 2000/2000, saves identical); `tune --core` now `--fast-core`; step 4 dropped; 2a discarded. Commits on dev, not pushed; `gate.py` not run.
 - 2026-12-23: perf 1a + 1b done: saves identical, L1-L5 PASS, 78 -> 93 games/h (3 workers). `--core` default now 11 workers (DECISIONS). `gate.py` not run (nothing released).
 - 2026-12-23: planner review: 2-Rhythm refactor rejected for speed (ceiling ~1.3x; `--wake` moved T(130) 605.8 -> 583.5/569.5); perf order revised to 1a -> 1b -> 4 -> 2 reduced (skip 2c) (22f2cff, DECISIONS).
 - 2026-12-23: seed racing `ka.py tune --core` done (8952ebc, e916ffd), approved. 109-122 games/h at 7 parallel; `storageMaxSec=20000` -42.1 y, `storageOtherShare=0.03` -34.2 y (core only, 36 seeds).
