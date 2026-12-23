@@ -20,7 +20,7 @@
 START = --load SAVE | --fixture yNNN[:SEED] | nothing (fresh game). Short form: --load y300 = saves/local/long-s1/y300.txt
 """
 import argparse, hashlib, json, os, re, subprocess, sys, time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import progress
 from pathlib import Path
 
@@ -261,34 +261,36 @@ def load_ref(a):
     return out
 
 
+def seed_run(a, rep, first, y0, seed):
+    d = H / 'saves' / 'local' / f'long-s{seed}{a.tag}'; d.mkdir(parents=True, exist_ok=True)
+    prev, out = first, []
+    for i in range(1, a.segments + 1):
+        year = y0 + i * a.ticks // 4000
+        r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a) + (['--core'] if a.core else []) + wake_args(a),
+               part=f'seg {i}/{a.segments}')
+        if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
+        ev = json.loads(r.get('eval') or '{}')
+        out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} mansion {ev.get('mansion')} ship {ev.get('ship')} tiy {ev.get('tiy')} target {ev.get('target')} idle% {ev.get('idle')}"
+                   + (' ms ' + ','.join(f'{k[:4]}:{v}' for k, v in (ev.get('ms') or {}).items()) if ev.get('ms') else ''))
+        rep.full(f's{seed} y{year} ' + json.dumps(ev))
+        prev = ['--load', str(d / f'y{year}.txt')]
+        if a.stop130 and ((ev.get('ms') or {}).get('k130') or r['kittens'] >= 130): break
+    return out
+
+
 def cmd_long(a):
     rep = Report('long')
     first = start_args(a, rep)
     y0 = a.start_year if a.start_year is not None else (int(re.search(r'y(\d+)', first[1]).group(1)) if first and re.search(r'y(\d+)\.txt$', first[1]) else 0)
     ref = load_ref(a) if a.reuse else {}
     new = [s for s in a.seeds if s not in ref]
-    def seed_run(seed):
-        d = H / 'saves' / 'local' / f'long-s{seed}{a.tag}'; d.mkdir(parents=True, exist_ok=True)
-        prev, out = first, []
-        for i in range(1, a.segments + 1):
-            year = y0 + i * a.ticks // 4000
-            r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a) + (['--core'] if a.core else []) + wake_args(a),
-                   part=f'seg {i}/{a.segments}')
-            if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
-            ev = json.loads(r.get('eval') or '{}')
-            out.append(f"s{seed} y{year} kittens {r['kittens']} techs {len(r['techs'])} dead {r['deaths']} mansion {ev.get('mansion')} ship {ev.get('ship')} tiy {ev.get('tiy')} target {ev.get('target')} idle% {ev.get('idle')}"
-                       + (' ms ' + ','.join(f'{k[:4]}:{v}' for k, v in (ev.get('ms') or {}).items()) if ev.get('ms') else ''))
-            rep.full(f's{seed} y{year} ' + json.dumps(ev))
-            prev = ['--load', str(d / f'y{year}.txt')]
-            if a.stop130 and ((ev.get('ms') or {}).get('k130') or r['kittens'] >= 130): break
-        return out
     for seed in a.seeds:
         for l in ref.get(seed, []): rep.say(l)
     if a.reuse: rep.say(f'reused seeds {sorted(set(a.seeds) & set(ref))} from {a.reuse}; new: {new}')
     if new:
         progress.plan(len(new) * a.segments)
         with ThreadPoolExecutor(min(PAR, len(new))) as ex:
-            for lines in ex.map(seed_run, new):
+            for lines in ex.map(lambda s: seed_run(a, rep, first, y0, s), new):
                 for l in lines: rep.say(l)
     rep.end()
 
@@ -397,7 +399,82 @@ def cmd_coregen(a):
     rep.end()
 
 
+# native-sim P7c: A/B pairs, side B = default settings + one change (side A = saved games refs/l6<side>.txt)
+L6_PAIRS = {'ff0': 'firstFactory=false', 'chain0': 'chainPlanner=false', 'eta': 'valueMode=eta',
+            'store0': 'storageBoosters=false', 'legacy': 'economyMode=legacy'}
+L6_END = 800  # a seed without 130 kittens by here counts as y800 (censored)
+
+
+def l6_args(name, side):
+    return argparse.Namespace(core=side == 'core', set=L6_PAIRS.get(name, ''), wake=0, ticks=400000, segments=8,
+                              stop130=True, sim=False, tag=f'_l6{name}{side}')
+
+
+def l6_t130(path, a):
+    """saved games file -> {seed: (year of 130 kittens, censored)}; wrong header -> exit."""
+    if not path.exists(): return {}
+    lines = path.read_text(encoding='utf-8-sig').splitlines()
+    if lines[0] != ref_header(a): sys.exit(f'{path.name} has "{lines[0]}", this run needs "{ref_header(a)}"')
+    out = {}
+    for l in lines[1:]:
+        m = re.match(r's(\d+) y(\d+) kittens ', l)
+        if not m: continue
+        sd, y, k = int(m[1]), int(m[2]), re.search(r'k130:(\d+)', l)
+        if k: out[sd] = (int(k[1]), False)
+        elif y >= L6_END: out.setdefault(sd, (L6_END, True))
+    return out
+
+
+def l6_run(a, rep):
+    refs = H / 'refs'
+    sides = {'both': ['core', 'real'], 'none': []}.get(a.side, [a.side])
+    jobs = []
+    for side in sides:
+        for name in a.pairs:
+            args, path = l6_args(name, side), refs / f'l6b-{name}-{side}.txt'
+            have = l6_t130(path, args)
+            if not path.exists(): path.write_text(ref_header(args) + '\n', encoding='utf-8')
+            jobs += [(args, path, s) for s in a.seeds if s not in have]
+    if not jobs: return
+    progress.plan(len(jobs) * 8)
+    with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
+        fut = {ex.submit(seed_run, args, rep, [], 0, s): (path, s) for args, path, s in jobs}
+        for f in as_completed(fut):  # saved per finished game: an interrupted run resumes where it stopped
+            path, s, lines = *fut[f], f.result()
+            if any(' CRASH ' in l for l in lines): rep.say(f'{path.stem}: {lines[-1]}'); continue
+            with open(path, 'a', encoding='utf-8') as out: out.write(''.join(l + '\n' for l in lines))
+            rep.full(f'{path.stem} done s{s}')
+
+
+def l6_report(a, rep):
+    A = {side: l6_t130(H / 'refs' / f'l6{side}.txt', l6_args('', side)) for side in ('core', 'real')}
+    good = full = 0
+    for name in L6_PAIRS:
+        d, txt = {}, []
+        for side in ('real', 'core'):
+            B = l6_t130(H / 'refs' / f'l6b-{name}-{side}.txt', l6_args(name, side))
+            seeds = sorted(set(A[side]) & set(B) & set(a.seeds))
+            if len(seeds) < 2: txt.append(f'{side} -'); continue
+            diff = [B[s][0] - A[side][s][0] for s in seeds]
+            m = sum(diff) / len(diff)
+            se = (sum((x - m) ** 2 for x in diff) / (len(diff) - 1) / len(diff)) ** 0.5
+            d[side] = m
+            txt.append(f'{side} {m:+.1f} y (se {se:.1f}, n {len(seeds)}, censored {sum(B[s][1] for s in seeds)})' + (' WEAK' if abs(m) < 2 * se else ''))
+        if len(d) == 2:
+            full += 1
+            ratio = d['core'] / d['real'] if d['real'] else 0
+            ok = 0.7 <= ratio <= 1.4  # a negative ratio = wrong winner
+            good += ok
+            txt.append(f'ratio {ratio:.2f} ' + ('OK' if ok else 'BAD RANK' if ratio <= 0 else 'BAD SIZE'))
+        rep.say(f'{name} ({L6_PAIRS[name]}): ' + ' | '.join(txt))
+    rep.say(f'L6: {"PASS" if good == len(L6_PAIRS) else "FAIL" if full == len(L6_PAIRS) else "incomplete"} ({good} good of {full} compared, {len(L6_PAIRS)} pairs)')
+
+
 def cmd_coretest(a):
+    if a.layer == 'L6':
+        rep = Report('coretest-l6')
+        l6_run(a, rep); l6_report(a, rep); rep.end()
+        return
     cmd = ['node', str(ROOT / 'tools' / 'core' / 'l2.js')] if a.layer == 'L2' else [sys.executable, str(ROOT / 'tools' / 'core' / 'l1.py')]
     if a.layer == 'L4':
         cmd = ['node', str(ROOT / 'tools' / 'core' / 'l4.js')]
@@ -535,7 +612,10 @@ def main():
     sp = ap.add_subparsers(dest='cmd', required=True)
     sp.add_parser('status')
     sp.add_parser('coregen')
-    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2', 'L4', 'L5'])
+    ct = sp.add_parser('coretest'); ct.add_argument('layer', choices=['L1', 'L2', 'L4', 'L5', 'L6'])
+    ct.add_argument('--side', choices=['core', 'real', 'both', 'none'], default='none', help='L6: which side B games to run (none = report only)')
+    ct.add_argument('--pairs', nargs='+', default=list(L6_PAIRS), choices=list(L6_PAIRS))
+    ct.add_argument('--seeds', type=int, nargs='+', default=list(range(1, 13)), help='L6')
     ct.add_argument('--cycles', type=int, default=2000, help='L5: recorded script cycles')
     ct.add_argument('--replay-only', action='store_true', help='L5: reuse the last recording')
     g = sp.add_parser('gate'); g.add_argument('--update', action='store_true')
