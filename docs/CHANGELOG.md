@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- harness 2026-12-23: perf plan Step 3 done, `ka.py tune --core` (seed racing, `tools/harness/race.py`; 8952ebc, e916ffd). First search: `storageMaxSec=20000` -42.1 y, core only. Script untouched.
 - harness 2026-12-23: throughput plan (`docs/plans/perf-throughput.md`, `tools/harness/perfsplit.py`): profiled a t130 run, plan approved (600+ equivalent games/h). Script untouched.
 - harness 2026-12-23: death counter fixed (`game.deadKittens`), `--stop-kittens` / `--cycle-every` added, `priceCache` flag (off, no gain) (f62a1fb). Real finding: 6 kittens starve in year 0; gate FAILs, nothing released to main.
 - harness 2026-12-23: native-sim P7c done (91d5c02): `ka.py coretest L6` added; L6 PASS 5/5, core ranks A/B pairs like the real game (ratios 0.75-1.17). Next DATE-FIX. Script untouched.

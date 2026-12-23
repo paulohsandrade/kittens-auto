@@ -191,3 +191,7 @@ Wiki (apocrypha page): order is Transcend → Adore → Praise; manual adore giv
 - 2026-12-22 (user): If native-sim P7b passes (core T(130) within +-15 y of real), reorder to P7b -> P8 wake switch -> P7c -> P7d. Until it passes, the plan order stays.
 - 2026-12-22 (user, replaces the order above): P7b passed -> next is P8 (wake), then P7c, then P7d. Keep the current date behaviour until Dec 31 to reuse the saved games (real 12 seeds 608.7, core 24 seeds 605.8); fix the date outside the Eldermass window only after P8, when core retests are fast. P7c reuses saved seeds, runs only new games, and games end at 130 kittens, not y800.
 - 2026-12-23 (user): next is P7c, run without the wake switch (P8 FAIL, kept off).
+
+## 2026-12-23 seed racing results
+- Perf plan Step 3 approved, although the old winner `storageBoosters=false` placed 4th.
+- Check `storageMaxSec=20000` and `storageOtherShare=0.03` in the real game only after the main optimization round is closed; defaults unchanged until then.

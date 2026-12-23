@@ -2,27 +2,28 @@
 Updated: 2026-12-23
 
 ## Next step (read ONLY this section when /next runs)
-Goal: perf plan Step 3 — seed racing in `ka.py tune --core` (27 variants x 4 seeds -> best 9 x 12 -> best 3 x 36).
+Goal: perf plan Step 1 (BACKLOG 0b): faster core in the harness (`fastcore.js`) + no duplicate `refresh` in the script.
 Route: sonnet+quick
-Read first: `docs/plans/perf-throughput.md` step 3; `docs/BACKLOG.md` item 0b; grep `tools/harness/tune.py` and `ka.py` for `t130`, `--core`, `seeds`.
-Do: 1) add `tune --t130 --core` with a process pool (6-8 workers max) and the 3 racing stages; any death disqualifies; use `--cycle-every 100`. 2) repeat an already known search via the PC runner, one heavy job at a time.
-Done when: the known winner reaches the final; games/h recorded in EXPERIMENTS.
-Do NOT: change script defaults or decisions; run `gate --update`; merge PR #19.
+Read first: `docs/plans/perf-throughput.md` step 1; `tools/harness/out/perf/proto/lib.js` (option `core`), `proto/cmp.py`; grep `tools/core/corerun.js` and `kittens-auto.js` for `refresh`.
+Do: 1) create `tools/core/fastcore.js`, enabled by `--fast-core` in `corerun.js`. 2) dedupe `refresh` in `kittens-auto.js`. 3) via the PC runner: `python tools/harness/perfsplit.py --seeds 1 2 3 --segments 8` with and without; compare with `proto/cmp.py`; L1-L5.
+Done when: `cmp.py` flags only `timestamp`, `guid`, `lastBackup` and resource 18; L1-L5 PASS; games/h recorded in EXPERIMENTS.
+Do NOT: change script decisions or defaults; run `gate --update`; merge PR #19.
 Ask me before: long real runs; changing gate baselines.
 
 ## After that
-- Perf plan, one chat each (user 2026-12-23): Step 1 (`fastcore.js` + `refresh` dedupe) -> Step 2 (log/screen off in harness, `planHousing`, `bldPrices`; one item per commit) -> Step 4 (`--load` y200 save).
+- Perf plan, one chat each (user 2026-12-23): after Step 1: Step 2 (log/screen off in harness, `planHousing`, `bldPrices`; one item per commit) -> Step 4 (`--load` y200 save).
 - Year-0 starvation (BACKLOG 0): 6 deaths at interval 20, `gate.py` FAILs, so it must be fixed before any main merge.
 - DATE-FIX (ignore the Dec 15-31 Eldermass bonus), then redo fixtures and `refs/` (their fingerprint and death counts are stale), then P7d (user 2026-12-22).
 - Why fewer script runs reach 130 sooner in the core (BACKLOG 1d; real game showed no gain at interval 100).
-- Core passed L6, so it can judge A/B changes: 50-seed flag test (1a); night tuner (1b). Check `storageBoosters` default. Live run (BACKLOG 3) parked.
+- Core passed L6, so it can judge A/B changes: 50-seed flag test (1a); night tuner (1b). Check `storageBoosters` default. `storageMaxSec`/`storageOtherShare` real-game check waits for the end of the optimization round (1e). Live run (BACKLOG 3) parked.
 - Manual tuning stopped (user 2026-12-22). Flags msTier1/msSlackYears/shipBatchMin default OFF, dev only.
 - Phase 1 ML stopped (user 2026-12-17).
 - Parked, revisit only with a new idea: P5 jobs, opening book, culture storage, goldValue (all off).
 
 ## Now
 (older entries: `CHANGELOG.md`, `docs/archive/HANDOVER-2026-12.md`)
-- 2026-12-23: throughput plan approved (08c0fed, 3499a89): t130 run = script 65%, core 31%; target 600+ equivalent games/h (`docs/plans/perf-throughput.md`). No step built yet.
+- 2026-12-23: seed racing `ka.py tune --core` done (8952ebc, e916ffd), approved. 109-122 games/h at 7 parallel; `storageMaxSec=20000` -42.1 y, `storageOtherShare=0.03` -34.2 y (core only, 36 seeds).
+- 2026-12-23: throughput plan approved (08c0fed, 3499a89): t130 run = script 65%, core 31%; target 600+ equivalent games/h (`docs/plans/perf-throughput.md`). Step 3 built; 1, 2, 4 open.
 - 2026-12-23: native-sim P7c PASS (91d5c02): `ka.py coretest L6` 5/5, core/real effect ratios 0.75-1.17. `storageBoosters=false` looks 32-38 y faster (~2 se), unconfirmed.
 - 2026-12-23: native-sim P8 FAIL: `--wake N` (dca123c, off by default) is 2-3x faster, but core T(130) moves 605.8 -> 583.5 (N=100) / 569.5 (N=300), 24/24 seeds. Switch stays off. Off is identical to before.
 - 2026-12-23: death counter fixed (f62a1fb). Fresh games lose 6 kittens in year 0 (core and real); gate FAIL (24 deaths). Nothing released; main = 0.10.10.
