@@ -2,16 +2,17 @@
 Updated: 2026-12-22
 
 ## Next step (read ONLY this section when /next runs)
-Goal: native-sim P7c (BACKLOG 1): 5 A/B pairs, real vs core, via a new `ka.py coretest L6`. Real runs must finish by Dec 31.
-Route: sonnet+quick
-Read first: `tools/harness/ka.py` (`cmd_long`, `load_ref`, `cmd_coretest`, `parse_long`, `first_year`); `docs/plans/native-sim.md` line 36.
-Do: 1) pick 5 setting changes (`--set`) with a clear effect on T(130) from EXPERIMENTS and show me the list and run time before any long real run. 2) side A = saved games, never rerun: `long --stop130 --reuse tools/harness/refs/l6real.txt --seeds 1 ... 12 --segments 8` (core: `--core`, `refs/l6core.txt`). Only side B and seeds not in the file are run. 3) side B = same with `--set k=v --tag _b<n>`, no `--reuse`.
-Done when: ranking 5/5, effect sizes 0.7-1.4x of real, numbers in EXPERIMENTS.
-Do NOT: change `kittens-auto.js` or `kg.py` (voids the saved games); run games to y800 (stop at 130); start DATE-FIX (after P8).
+Goal: native-sim P8 wake switch (BACKLOG 1): sim-only option, off by default, so the script runs only when something it watches changes.
+Route: planner for the design (via quick for file/line paths), then sonnet+quick
+Read first: `docs/plans/native-sim.md` lines 45-90; `tools/core/corerun.js`; grep `kittens-auto.js` for the cycle entry point.
+Do: 1) design the switch. 2) implement. 3) measure speed (switch off/on) and compare results with `ka.py long --core --stop130` (switch on vs `tools/harness/refs/l6core.txt`). 4) prove switch off is identical to today (same seeds, same report lines); only then update `fp=` in `refs/l6core.txt` and `l6real.txt`, or `--reuse` rejects the saved games.
+Done when: speed table in EXPERIMENTS; switch off identical; switch on keeps core T(130) within +-15 y, 0 deaths.
+Do NOT: change behaviour with the switch off; change `kg.py`; start DATE-FIX.
 Ask me before: long real runs, any release to main (PR #19 dev -> main stays open), installing Rust.
+Deadline: P7c comes right after and must run by Dec 31.
 
 ## After that
-- P8 wake switch -> DATE-FIX (BACKLOG) -> P7d (user 2026-12-22).
+- P7c right after P8 (real runs by Dec 31) -> DATE-FIX (BACKLOG) -> P7d (user 2026-12-22).
 - 50-seed flag test (1a) after P7/P8; night tuner (1b) waits for L6. Live run (BACKLOG 3) parked.
 - Manual tuning stopped (user 2026-12-22). Flags msTier1/msSlackYears/shipBatchMin default OFF, dev only.
 - Phase 1 ML stopped (user 2026-12-17).
