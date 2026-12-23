@@ -4,6 +4,7 @@ Why things are the way they are. Add a dated line when a decision is made or rev
 
 ## Summary
 User decisions still in force (details and reasons in the entries below):
+- chooseTarget (12-23, plan `docs/plans/choosetarget-review.md`): target ~650-800 equivalent games/h (Part A + B3). Order A1 -> A3 -> A2 -> A4 (one commit each, revert at once if a save differs), then B1 (year-0 deaths), then the real-game check of `storageMaxSec=20000` once the gate passes. Keep bar: A1/A3/A4 >= 1% with no regression, identical saves and L5 PASS; A2 >= 3%.
 - Perf step 4 (12-23, planner): DROPPED. Tested flags act before y100 (40 kittens come early), only `ff0` is late; net gain ~0 (<3% rule). `tune --core` now runs `--fast-core` instead.
 - Workers (12-23): `--core` runs and benchmarks use 11 parallel workers by default (PC handles it, ~10-15% more games/h than 6-7). Compare speeds only at the same --par.
 - Run 1 goal (12-01): 130 kittens (>= 60 paragon); goals hardcoded for now. Religion guide below.

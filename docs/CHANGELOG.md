@@ -1,6 +1,7 @@
 # Changelog
 
 Summary (newest first):
+- docs 2026-12-23: `chooseTarget` review done (planner; `docs/plans/choosetarget-review.md`): no rewrite; A = same-decision speedups, B = behaviour fixes. Approved by user. Script untouched.
 - perf 2026-12-23: 2b `planHousing` reuses building costs within a call (same saves, 147 -> 157 games/h at 11 workers); 2a (headless log) discarded, step 4 (y200 reuse) dropped; `tune --core` uses `--fast-core`.
 - perf 2026-12-23: 1a `tools/core/fastcore.js` (`--fast-core`) + 1b no repeated recalc in `refresh`: same saves, 78 -> 93 games/h; core runs default to 11 workers (690892b, 4ce63b0, 9ca89ed).
 - docs 2026-12-23: perf order revised (1a -> 1b -> 4 -> 2 reduced, skip 2c); 2-Rhythm refactor rejected for speed (ceiling ~1.3x, breaks L5/L6) (22f2cff). Script untouched.
