@@ -3,6 +3,17 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## Summary (key results, newest first; details below)
+- 2026-12-23 native-sim P8 wake switch: FAIL. 2-3x speed, but T(130) moves -22 y (wake 100) and -36 y (wake 300) vs off 605.8 (24 seeds). Switch stays off; P7c next.
+- 2026-12-22 native-sim P7b2: L6 T(130) PASS, core 605.8 vs real 608.7 y (12 real seeds, 0 deaths); the gap was the Dec 15-31 Eldermass bonus. Saved games in tools/harness/refs/.
+- 2026-12-22 native-sim P6: L5 recorder/replayer 2000/2000 identical cycles (100%).
+- 2026-12-22 native-sim P0-P5: Node runs the real game core. L0 5649/5649, L1 116883/116883, L2 24/24 + 11/11, L3 13/13, L4 300/300; median ~300k ticks/s, no script.
+- 2026-12-17 ML Phase 0: real-runner T(130) 585.3 -> 570.7 y (0.10.10), 0 deaths. Phase 1 not started (sim overstates gains ~2x).
+- 2026-12-15 0.10.10 default `pw` weights (CMA-ES): unseen T(130) -32.8 y (+-10.7), 0 deaths, gate PASS.
+- 2026-12-11 `leaderTrait` default 'wise': sim T(130) -20 y, 0 deaths (real-runner check waived by user).
+- 2026-12-11 tried, no gain, flags stay OFF: planJobs (+21 y), cultureGoalDT (+24 y), opening-book flags.
+- Known bug: death counter is blind (`totalKittensDied` does not exist), so harness always shows 0 deaths (BACKLOG 1c).
+
 ## 2026-12-23 native-sim P8 wake switch: FAIL (T130 moves > +-15 y)
 `corerun.js` / `ka.py --wake N` (off by default, commit dca123c). Switch off = identical to before (6/6 games, fresh and y300; log clock times ignored). Speed (seed 1, 200k ticks, ticks/s off / wake100 / wake300): fresh 22175/40185/52896; y100 9803/17743/23926; y300 7875/14507/22180; y500 7907/18932/26504.
 T(130) core, 24 seeds, 24/24 reached 130: off (refs/l6core.txt) 605.8 sd 42.5; wake100 583.5 sd 28.3 (-22.3 y); wake300 569.5 sd 23.9 (-36.2 y). Deaths not checked (harness counter blind, see BACKLOG). Reports: tools/harness/out/long-1223-000013-25352.txt (300), long-1223-001222-25244.txt (100).
