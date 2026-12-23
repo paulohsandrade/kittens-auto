@@ -47,7 +47,7 @@ Rule: a layer must pass before the next one starts. Old jump sim stays until L6 
 | P5 | Calendar events + actions (craft, trade, hunt, praise, explore, observe); RNG by seed | L4 passes |
 | P6 | Real script in Node through facade; decision recorder/replayer (2 chats) | L5 passes |
 | P7 | End-to-end + `ka.py bench/long/tune --core`, process pool (N workers) | L6 passes; report vs real runner |
-| P8 | Speed: sim-only "wake" switch (script runs only when something it watches changes) | measured speed table in EXPERIMENTS |
+| P8 | Speed: sim-only "wake" switch (script runs only when something it watches changes) | measured speed table in EXPERIMENTS. Result 2026-12-23 (FAIL): 2-3x only; T130 shifts, do not use with it on |
 Total ~12-14 chats before first search result.
 
 **P2 (2026-12-22): L1 PASS, no hand ports.** Node runs the real game core, replacing §1 hand-porting and `facade.js`

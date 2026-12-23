@@ -3,6 +3,11 @@
 One entry per experiment: date, version, command (short), result in one or two lines, conclusion.
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
+## 2026-12-23 native-sim P8 wake switch: FAIL (T130 moves > +-15 y)
+`corerun.js` / `ka.py --wake N` (off by default, commit dca123c). Switch off = identical to before (6/6 games, fresh and y300; log clock times ignored). Speed (seed 1, 200k ticks, ticks/s off / wake100 / wake300): fresh 22175/40185/52896; y100 9803/17743/23926; y300 7875/14507/22180; y500 7907/18932/26504.
+T(130) core, 24 seeds, 24/24 reached 130: off (refs/l6core.txt) 605.8 sd 42.5; wake100 583.5 sd 28.3 (-22.3 y); wake300 569.5 sd 23.9 (-36.2 y). Deaths not checked (harness counter blind, see BACKLOG). Reports: tools/harness/out/long-1223-000013-25352.txt (300), long-1223-001222-25244.txt (100).
+Verdict: 2-3x speed only; the T130 result moves, so the switch stays off and is not used.
+
 ## 2026-12-22 native-sim P6 (2/2): L5 2000/2000 identical cycles
 2000/2000 identical cycles (100%, was 98.70%). Causes: script memory outside `state` (food/housing/chain-store caches, __kgaMoved stamp) not recorded; replayer did not recompute resource caps. Leftover, no effect on actions: small load differences in rate:catnip etc. and temporalFlux (938 cycles), target differs in 1 cycle. Runner job l5rec, 119.8 s.
 
