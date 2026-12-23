@@ -22,6 +22,7 @@ Ask me before: long real runs; changing gate baselines.
 
 ## Now
 (older entries: `CHANGELOG.md`, `docs/archive/HANDOVER-2026-12.md`)
+- 2026-12-23: throughput plan approved (08c0fed, 3499a89): t130 run = script 65%, core 31%; target 600+ equivalent games/h (`docs/plans/perf-throughput.md`). No step built yet.
 - 2026-12-23: native-sim P7c PASS (91d5c02): `ka.py coretest L6` 5/5, core/real effect ratios 0.75-1.17. `storageBoosters=false` looks 32-38 y faster (~2 se), unconfirmed.
 - 2026-12-23: native-sim P8 FAIL: `--wake N` (dca123c, off by default) is 2-3x faster, but core T(130) moves 605.8 -> 583.5 (N=100) / 569.5 (N=300), 24/24 seeds. Switch stays off. Off is identical to before.
 - 2026-12-23: death counter fixed (f62a1fb). Fresh games lose 6 kittens in year 0 (core and real); gate FAIL (24 deaths). Nothing released; main = 0.10.10.

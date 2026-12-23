@@ -4,6 +4,7 @@ One entry per experiment: date, version, command (short), result in one or two l
 Newest first. Benchmarks are deterministic per seed (seeded Math.random).
 
 ## Summary (key results, newest first; details below)
+- 2026-12-23 profile (seed 1, interval 100, 25,413 cycles, 124.5 s): script 65%, core 31%, Node boot/load/save 4%, IPC 0.4%; 11 parallel run ~2.4x slower each. Fast core + refresh dedupe 1.14x. y100/y200 kittens do not predict T(130). Details: `docs/plans/perf-throughput.md`.
 - 2026-12-23 throughput/interval: core to 130 kittens runs 53 games/h at interval 20, 119 at 100, 143 at 150 (11 threads). Real game (6 seeds) does NOT confirm the gain at 100. Fresh games starve ~6 kittens in year 0 at interval 20.
 - 2026-12-23 native-sim P7c L6 rerun: PASS 5/5 (ratios 0.75-1.17). chainPlanner pair replaced by nonJobShare=0; Node core passes L6. Details above.
 - 2026-12-23 native-sim P7c L6: FAIL (4/5 ratios OK; ranking sign 5/5). chain0 real effect is noise; storageBoosters=false looks 32-38 y faster (~2 se). Details below.
