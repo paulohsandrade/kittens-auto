@@ -329,7 +329,7 @@ class Tuner:
             y1 = min(T130_END, y0 + T130_CHUNK); sv = sdir / f's{seed}-y{y1}.txt'
             args = [sys.executable, str(H / 'kg.py'), '--json', '--seed', str(seed), '--ticks', str((y1 - y0) * 4000), '--log', '0',
                     '--settings', json.dumps(self.settings(v)), '--sim', '--sim-shim', '--jump', '300', '--eval', T130_EVAL,
-                    '--save-out', str(sv)] + start
+                    '--save-out', str(sv), '--stop-kittens', '130'] + start
             p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             with self.lock: self.procs.add(p)
             try: out, err = p.communicate(timeout=1800)
@@ -338,7 +338,7 @@ class Tuner:
             if self.stopping: return task, None, 0
             try: r = json.loads(out.strip().splitlines()[-1])
             except Exception: return task, {'crash': ((err or out or 'no output').strip().splitlines() or ['?'])[-1][-160:]}, time.time() - t0
-            deaths += r.get('deaths', 0)
+            deaths += r.get('deaths', 0) - r.get('startDeaths', 0)
             ev = json.loads(r.get('eval') or '{}'); k = (ev.get('ms') or {}).get('k130')
             if deaths: break
             if isinstance(k, int): year = k; break

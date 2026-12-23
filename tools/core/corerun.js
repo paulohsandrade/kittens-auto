@@ -2,6 +2,7 @@
 // Same arguments and JSON output as `kg.py --json`; one process = one game.
 // Usage: node tools/core/corerun.js [--ticks N] [--seed S] [--load SAVE] [--save-out F] [--settings JSON]
 //        [--eval JS] [--log N] [--cycle-every 20] [--no-script] [--engine fast|ref]
+//        [--stop-kittens N]  (end the game at the first cycle boundary with N or more kittens; 0 = off)
 //        [--wake N]  (P8: run the script only on change, at least every N ticks; 0 = off)
 //        [--scenario NAME]  (tools/harness/scenarios/NAME.js, run after load and before the script, as in kg.py)
 const fs = require('fs'), path = require('path');
@@ -10,7 +11,7 @@ const KEY = 'com.nuclearunicorn.kittengame.savedata';
 const write = process.stdout.write.bind(process.stdout);
 
 function parse(argv) {
-  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast', scenario: '', wake: 0 };
+  const a = { ticks: 10000, seed: 1, load: '', 'save-out': '', settings: '{}', eval: '', log: 15, 'cycle-every': 20, 'no-script': false, engine: 'fast', scenario: '', wake: 0, 'stop-kittens': 0 };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!argv[i].startsWith('--') || !(k in a)) throw new Error('unknown argument ' + argv[i]);
@@ -45,10 +46,9 @@ function snapshot(game, ka) {
   const bld = {}, jobs = {};
   for (const b of game.bld.buildingsData) if (b.val > 0) bld[b.name] = b.val;
   for (const j of game.village.jobs) if (j.value > 0) jobs[j.name] = j.value;
-  const died = game.stats.getStat('totalKittensDied');
   return {
     year: game.calendar.year, season: game.calendar.season, day: Math.floor(game.calendar.day),
-    kittens: game.village.getKittens(), maxKittens: game.village.maxKittens, deaths: (died && died.val) || 0,
+    kittens: game.village.getKittens(), maxKittens: game.village.maxKittens, deaths: game.deadKittens,
     catnip: r('catnip'), catnipMax: Math.round(game.resPool.get('catnip').maxValue),
     wood: r('wood'), minerals: r('minerals'), science: r('science'), iron: r('iron'),
     techs: game.science.techs.filter(t => t.researched).map(t => t.name),
@@ -90,12 +90,16 @@ async function main() {
   const waker = ka && a.wake > 0 ? require('./wake').createWaker(game, ka, a.wake) : null;
   const start = Date.now();
   const prog = progress(a.seed, a.ticks);
+  const stopAt = a['stop-kittens'];
+  let done = 0;
   for (let i = 0; i < a.ticks;) {
     const step = Math.min(every - (i % every), a.ticks - i);
     if (integ) integ.run(step); else for (let n = 0; n < step; n++) game.tick();
     i += step;
+    done = i;
     if (ka && i % every === 0 && (!waker || waker.wake(i))) { const c = process.hrtime.bigint(); ka.cycle(); cycleMs += Number(process.hrtime.bigint() - c) / 1e6; cycles++; if (waker) waker.done(); }
     if (i % 2000 < every) prog(i, game.calendar.year);
+    if (stopAt && game.village.getKittens() >= stopAt) break;
   }
   prog(a.ticks, game.calendar.year, true);
   const ticksMs = Date.now() - start;
@@ -106,7 +110,8 @@ async function main() {
   if (a['save-out']) { delete game.save; game.save(); fs.writeFileSync(a['save-out'], global.LCstorage[KEY]); }
   Object.assign(out, {
     scriptVersion: ka ? ka.VERSION : null, startDeaths, errors: errors.slice(0, 5), log, eval: evald,
-    timing: { ticksMs, cycleMs: Math.round(cycleMs), totalMs: Date.now() - t0, ticksPerS: Math.round(a.ticks * 1000 / Math.max(1, ticksMs)) },
+    timing: { ticksMs, cycleMs: Math.round(cycleMs), totalMs: Date.now() - t0, ticksPerS: Math.round(done * 1000 / Math.max(1, ticksMs)) },
+    ticksRun: done,
   });
   if (waker) Object.assign(out, { wake: { max: a.wake, cycles, why: waker.why, deadKittens: game.deadKittens } });
   write(JSON.stringify(out) + '\n', () => process.exit(0));

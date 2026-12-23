@@ -192,7 +192,7 @@ def cmd_bench(a):
     start = start_args(a, rep)
     jobs = [(n, s, sd) for n, s in variants.items() for sd in range(1, a.seeds + 1)]
     rep.full(f'start {start} ticks {a.ticks} seeds {a.seeds} variants {json.dumps(variants)}')
-    run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])] + (['--core'] if a.core else []) + wake_args(a))
+    run = lambda j: kg(start + ['--ticks', str(a.ticks), '--seed', str(j[2]), '--log', '0', '--settings', json.dumps(j[1])] + (['--core'] if a.core else []) + wake_args(a) + run_args(a))
     progress.plan(len(jobs))
     with ThreadPoolExecutor(min(PAR, len(jobs))) as ex:
         res = list(ex.map(run, jobs))
@@ -239,13 +239,19 @@ def wake_args(a):
     return ['--wake', str(a.wake)]
 
 
+def run_args(a):
+    """--stop-kittens / --cycle-every -> kg.py and corerun.js args (nothing when unset)."""
+    s, c = getattr(a, 'stop_kittens', 0), getattr(a, 'cycle_every', 20)
+    return (['--stop-kittens', str(s)] if s else []) + (['--cycle-every', str(c)] if c != 20 else [])
+
+
 def eldermass():
     """Dec 15-31: the game grants +10 happiness, so measurements only compare inside the same window."""
     t = time.localtime(); return int(t.tm_mon == 12 and t.tm_mday >= 15)
 
 
 def ref_header(a):
-    return f"# ref side={'core' if a.core else 'real'} fp={fingerprint(parse_set(a.set))} eldermass={eldermass()} ticks={a.ticks}" + (f' wake={a.wake}' if a.wake else '')
+    return f"# ref side={'core' if a.core else 'real'} fp={fingerprint(parse_set(a.set))} eldermass={eldermass()} ticks={a.ticks}" + (f' wake={a.wake}' if a.wake else '') + (f" every={a.cycle_every}" if getattr(a, 'cycle_every', 20) != 20 else '')
 
 
 def load_ref(a):
@@ -266,7 +272,7 @@ def seed_run(a, rep, first, y0, seed):
     prev, out = first, []
     for i in range(1, a.segments + 1):
         year = y0 + i * a.ticks // 4000
-        r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a) + (['--core'] if a.core else []) + wake_args(a),
+        r = kg(prev + ['--seed', str(seed), '--ticks', str(a.ticks), '--log', '0', '--save-out', str(d / f'y{year}.txt'), '--eval', EVAL_LONG, '--settings', json.dumps(parse_set(a.set))] + sim_args(a) + (['--core'] if a.core else []) + wake_args(a) + run_args(a),
                part=f'seg {i}/{a.segments}')
         if 'crash' in r: out.append(f's{seed} y{year} CRASH {r["crash"][-150:]!r}'); break
         ev = json.loads(r.get('eval') or '{}')
@@ -274,7 +280,7 @@ def seed_run(a, rep, first, y0, seed):
                    + (' ms ' + ','.join(f'{k[:4]}:{v}' for k, v in (ev.get('ms') or {}).items()) if ev.get('ms') else ''))
         rep.full(f's{seed} y{year} ' + json.dumps(ev))
         prev = ['--load', str(d / f'y{year}.txt')]
-        if a.stop130 and ((ev.get('ms') or {}).get('k130') or r['kittens'] >= 130): break
+        if (a.stop130 or getattr(a, 'stop_kittens', 0)) and ((ev.get('ms') or {}).get('k130') or r['kittens'] >= 130): break
     return out
 
 
@@ -379,7 +385,7 @@ def cmd_run(a):
     if a.no_script: args.append('--no-script')
     if a.save_out: args += ['--save-out', a.save_out]
     if a.core: args.append('--core')
-    args += wake_args(a)
+    args += wake_args(a) + run_args(a)
     r = kg(args)
     if 'crash' in r: rep.say('CRASH ' + r['crash'][-300:]); rep.end(); return
     rep.full(json.dumps(r))
@@ -389,7 +395,7 @@ def cmd_run(a):
     rep.say('bld ' + ' '.join(f'{k}:{v}' for k, v in sorted(b.items(), key=lambda x: -x[1])[:14]))
     for l in (r.get('log') or [])[:a.log]: rep.say('  ' + l[:150])
     for e in r.get('errors', [])[:2]: rep.say('ERROR ' + e[:150])
-    t = r['timing']; rep.end(f"| {a.ticks / max(1, t['ticksMs']) * 1000:.0f} ticks/s, boot {t.get('launchMs', 0) + t.get('bootMs', 0)} ms, script {t['cycleMs']} ms")
+    t = r['timing']; rep.end(f"| {r.get('ticksRun', a.ticks) / max(1, t['ticksMs']) * 1000:.0f} ticks/s, boot {t.get('launchMs', 0) + t.get('bootMs', 0)} ms, script {t['cycleMs']} ms")
 
 
 def cmd_coregen(a):
@@ -566,7 +572,7 @@ SIMDIFF_JS = """(() => { const g = game, o = {};
   for (const r of g.resPool.resources) if (r.value) o['res.' + r.name] = r.value;
   for (const b of g.bld.buildingsData) if (b.val) o['bld.' + b.name] = b.val;
   o['max.catnip'] = g.resPool.get('catnip').maxValue;
-  o['kittens'] = g.village.getKittens(); o['deaths'] = (g.stats.getStat('totalKittensDied') || {}).val || 0;
+  o['kittens'] = g.village.getKittens(); o['deaths'] = g.deadKittens || 0;
   o['ticks'] = g.ticks; o['day'] = g.calendar.year * 400 + g.calendar.season * 100 + g.calendar.day;
   const ev = {}; for (const [k, v] of Object.entries(window.__kgMsg || {})) ev['ev.' + k] = v;
   return {v: o, ev}; })()"""
@@ -635,7 +641,10 @@ def main():
     p = sp.add_parser('probe'); p.add_argument('name'); add_start(p); p.add_argument('--ticks', type=int, default=4000)
     p.add_argument('--seed', type=int, default=1); p.add_argument('--lines', type=int, default=8); p.add_argument('--width', type=int, default=160)
     d = sp.add_parser('ledger'); add_start(d); d.add_argument('--ticks', type=int, default=40000); d.add_argument('--res', default='wood')
-    r = sp.add_parser('run'); add_start(r); r.add_argument('--ticks', type=int, default=40000); r.add_argument('--seed', type=int, default=1)
+    for q in (b, l):
+        q.add_argument('--stop-kittens', type=int, default=0, help='end each game at this many kittens (130 for T(130) searches)')
+        q.add_argument('--cycle-every', type=int, default=20, help='ticks between script cycles (20 = default 4 s)')
+    r = sp.add_parser('run'); add_start(r); r.add_argument('--stop-kittens', type=int, default=0); r.add_argument('--cycle-every', type=int, default=20); r.add_argument('--ticks', type=int, default=40000); r.add_argument('--seed', type=int, default=1)
     r.add_argument('--set', default=''); r.add_argument('--log', type=int, default=5); r.add_argument('--no-script', action='store_true')
     r.add_argument('--save-out'); r.add_argument('--core', action='store_true')
     r.add_argument('--wake', type=int, default=0, help='--core: max ticks the script may sleep (0 = off)')

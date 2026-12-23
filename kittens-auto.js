@@ -22,6 +22,7 @@
 
   const DEFAULTS = {
     enabled: false,
+    priceCache: false,             // EXP: memoise building prices inside one cycle; same decisions, but no speed gain measured
     intervalMs: 4000,  // = 20 ticks at 5 ticks/s (user decision 2026-12-04)
     modules: {
       observe: true,   // click astronomical events
@@ -231,6 +232,18 @@
   // Game-time clock (ms). Keeps throttles correct when the game runs fast (offline catch-up, test harness).
   const gameNow = () => (game.ticks || 0) * 1000 / tps();
   const eff = (name) => { try { return game.getEffect(name) || 0; } catch (e) { return 0; } };
+  // Building prices, memoised inside one cycle (cleared by cycle()). Valid while the effect table is the same object
+  // (updateCaches builds a new one) and the building count/stage did not change. Callers must not modify the result.
+  const priceMemo = { effects: null, map: new Map() };
+  function bldPrices(name, extra) {
+    if (S.priceCache === false) return game.bld.getPrices(name, extra);
+    if (priceMemo.effects !== game.globalEffectsCached) { priceMemo.effects = game.globalEffectsCached; priceMemo.map.clear(); }
+    const b = game.bld.get(name);
+    const key = name + '|' + (extra || 0) + '|' + b.val + '|' + (b.stage || 0);
+    let p = priceMemo.map.get(key);
+    if (!p) { p = game.bld.getPrices(name, extra); priceMemo.map.set(key, p); }
+    return p;
+  }
   const fmt = (n) => (!isFinite(n) ? '∞' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : n.toFixed(n < 10 ? 1 : 0));
   const fmtTime = (s) => (!isFinite(s) ? 'never' : s < 60 ? Math.ceil(s) + 's' : s < 3600 ? Math.round(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h');
 
@@ -392,7 +405,7 @@
     const bld = game.bld.get(name);
     if (!bld) return false;
     const before = bld.val;
-    const pricesBefore = game.bld.getPrices(name);
+    const pricesBefore = bldPrices(name);
     try {
       const Cls = STAGED.has(name)
         ? resolveClass(['classes.ui.btn.StagingBldBtnController', 'com.nuclearunicorn.game.ui.StagingBldBtnController'])
@@ -564,7 +577,7 @@
       if (!b || !b.unlocked) return;
       const gain = before - foodShortfall(m, Object.assign({ extraKittens }, extra));
       if (gain <= 1) return;
-      const prices = game.bld.getPrices(name);
+      const prices = bldPrices(name);
       if (storageBlock(prices)) return;
       const eta = Math.max(1, etaFor(prices));
       options.push({ name, prices, eta, score: gain / eta });
@@ -632,7 +645,7 @@
   function bootstrapFields() {
     const b = game.bld.get('field');
     if (!b || !b.unlocked) return false;
-    const prices = game.bld.getPrices('field');
+    const prices = bldPrices('field');
     const cost = prices[0].val;
     const perSec = 0.125 * (1 + eff('catnipRatio')) * tps();
     if (cost / perSec > S.bootstrapFieldPayback || !canAfford(prices)) return false;
@@ -669,7 +682,7 @@
         const b = game.bld.get(name);
         if (!b || !b.unlocked) continue;
         let prices;
-        try { prices = game.bld.getPrices(name, extra[name]); } catch (e) { continue; }
+        try { prices = bldPrices(name, extra[name]); } catch (e) { continue; }
         if (ratioEffects[name]) {
           const k = Math.pow(ratioWith(name, ratioEffects[name]) / game.bld.getPriceRatio(name), b.val + extra[name]);
           prices = prices.map((p) => ({ name: p.name, val: p.val * k }));
@@ -892,7 +905,7 @@
   function housingPayback(name) {
     const b = game.bld.get(name);
     if (!b || !b.unlocked) return null;
-    const prices = game.bld.getPrices(name);
+    const prices = bldPrices(name);
     let feed = wsRate('catnip') > 0 ? 0.85 * tps() / wsRate('catnip') : 0;
     // Food already produced in surplus (fields, year average) feeds new kittens for free; only the
     // uncovered part costs farmer time. (Before: every kitten was charged a farmer → huts looked
@@ -913,7 +926,7 @@
       let unlock = 0;
       for (const p of prices) {
         const jb = JOB_BASE[p.name], j = jb && getJob(jb[0]);
-        if (j && !j.unlocked && JOB_UNLOCK[jb[0]]) unlock += costWS(game.bld.getPrices(JOB_UNLOCK[jb[0]]));
+        if (j && !j.unlocked && JOB_UNLOCK[jb[0]]) unlock += costWS(bldPrices(JOB_UNLOCK[jb[0]]));
       }
       perKitten = (costWS(prices, 0, true) + unlock) / HOUSING[name];
     }
@@ -964,7 +977,7 @@
       if (!b.unlocked || HOUSING[b.name] || upkeepTooHigh(b)) continue;
       const v = S.fullValue ? valueFull(b, wanted) : valueWS(b, wanted);
       if (!(v > 0)) continue;
-      const bp = game.bld.getPrices(b.name);
+      const bp = bldPrices(b.name);
       const cost = costWS(bp) + storageCost(bp);
       let pb = cost / v;
       if (opening) {
@@ -1006,7 +1019,7 @@
     const b = game.bld.get(name);
     if (!b || !b.unlocked) return null;
     if (kind !== 'food' && upkeepTooHigh(b)) return null;
-    const prices = game.bld.getPrices(name);
+    const prices = bldPrices(name);
     const block = storageBlock(prices);
     const eta = block ? Infinity : etaFor(prices);
     return { kind, name, label: b.label || name, prices, eta, block, weight, why, score: (eta + 5) / weight };
@@ -1042,7 +1055,7 @@
           // Locked by unlockRatio only (ziggurat): the first step is crafting the missing price items.
           const t = unlockBy().bld[b.name];
           if (!(Number(b.unlockRatio) > 0) || (t && !(game.science.get(t) || {}).researched)) continue;
-          for (const q of game.bld.getPrices(b.name, 0)) {
+          for (const q of bldPrices(b.name, 0)) {
             const have = res(q.name) ? res(q.name).value : 0;
             if (have >= q.val * b.unlockRatio) continue;
             const cr = game.workshop.getCraft(q.name);
@@ -1090,12 +1103,12 @@
     // Next unit of an option: { cost, add } (cost in worker-seconds incl. chained storage), or null.
     const next = (o) => {
       if (o.ru) return o.k ? null : { cost: o.cost, add: o.basilica };
-      if (o.ratio) { const cost = costWS(game.bld.getPrices(o.b.name, o.k), -1); return isFinite(cost) ? { cost, add: o.ratio } : null; }
+      if (o.ratio) { const cost = costWS(bldPrices(o.b.name, o.k), -1); return isFinite(cost) ? { cost, add: o.ratio } : null; }
       if (o.item) {
         const add = craftStorageGain(o.item, resName, (o.k + 1) * o.out) - craftStorageGain(o.item, resName, o.k * o.out);
         return add > 0 ? { cost: o.cost, add } : null;
       }
-      const pr = game.bld.getPrices(o.b.name, o.k);
+      const pr = bldPrices(o.b.name, o.k);
       let cost = costWS(pr);
       if (o.c.block) {
         const val = (pr.find((x) => x.name === o.c.block) || {}).val;
@@ -1289,7 +1302,7 @@
       if (!b.unlocked || HOUSING[b.name]) continue;
       const effects = bldEffects(b);
       if (!((effects[resName + 'PerTickBase'] || 0) > 0 || (effects[resName + 'PerTickAutoprod'] || 0) > 0)) continue;
-      const prices = game.bld.getPrices(b.name);
+      const prices = bldPrices(b.name);
       const inner = missingSource(prices);
       if (inner === resName && ratePerSec(resName) <= 0) continue; // circular only matters with zero income
       const eta = etaFor(prices);
@@ -1603,7 +1616,7 @@
         let best = null;
         for (const n in HOUSING) {
           const b = game.bld.get(n); if (!b || !b.unlocked) continue;
-          let pr; try { pr = game.bld.getPrices(n, extra[n]); } catch (e) { continue; }
+          let pr; try { pr = bldPrices(n, extra[n]); } catch (e) { continue; }
           const nd = Object.assign({}, needs), cr2 = new Set(capRes); addPrices(nd, pr, sn, cr2);
           const r = T(sn, nd, cr2); if (!isFinite(r.T)) continue;
           const sc = ((r.T - cur.T) + 0.001 * (r.sum - cur.sum)) / HOUSING[n];
@@ -1799,7 +1812,7 @@
     let ti = 0, k = 0;
     for (const step of (state.plan && state.plan.steps) || []) {
       if (step !== 'mansion') continue;
-      try { const p = game.bld.getPrices('mansion', k++).find((q) => q.name === 'titanium'); ti += p ? p.val : 0; } catch (e) { break; }
+      try { const p = bldPrices('mansion', k++).find((q) => q.name === 'titanium'); ti += p ? p.val : 0; } catch (e) { break; }
     }
     ti += (state.goalNeedsAll || {}).titanium || 0;
     ti -= res('titanium') ? res('titanium').value : 0;
@@ -1936,7 +1949,7 @@
     if (s.type === 'tech') return game.science.getPrices(s.item);
     if (s.type === 'upg') return typeof game.workshop.getPrices === 'function' ? game.workshop.getPrices(s.item) : s.item.prices;
     if (s.type === 'pol') return policyPrices(s.item);
-    if (s.type === 'bld') { const out = []; for (let k = 0; k < (s.n || 1); k++) for (const q of game.bld.getPrices(s.name, k)) out.push({ name: q.name, val: q.val }); return out; }
+    if (s.type === 'bld') { const out = []; for (let k = 0; k < (s.n || 1); k++) for (const q of bldPrices(s.name, k)) out.push({ name: q.name, val: q.val }); return out; }
     return [];
   }
   // Candidate for the next step of a milestone, or null (step locked, or its storage is out of reach).
@@ -2072,7 +2085,7 @@
     if (S.economyMode === 'payback') {
       // Best option that is reachable (fits storage, or its storage is reachable); else fall back to the next.
       const best = economyOptions().find((o) => {
-        const prices = game.bld.getPrices(o.name);
+        const prices = bldPrices(o.name);
         const blk = storageBlock(prices);
         return !blk || !!storageFor(blk, (prices.find((x) => x.name === blk) || {}).val);
       });
@@ -2678,7 +2691,7 @@
       if (max === 0) continue;
       const b = game.bld.get(name);
       if (!b || !b.unlocked || (max > 0 && b.val >= max) || upkeepTooHigh(b)) continue;
-      const prices = game.bld.getPrices(name);
+      const prices = bldPrices(name);
       // Surplus = every price resource is either uncapped-and-unreserved or about to overflow.
       if (!canAffordSurplus(prices)) continue;
       if (buyBuilding(name)) { log(`Built ${b.label || name} with spare resources`); bought = true; }
@@ -2900,6 +2913,7 @@
 
   function cycle() {
     if (!S.enabled || !game) return;
+    priceMemo.effects = null; // new cycle: drop the price memo
     let changed = false;
     const m = catnipModel();
     state.m = m;

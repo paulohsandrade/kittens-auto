@@ -29,27 +29,29 @@ SAVE_KEY = 'com.nuclearunicorn.kittengame.savedata'
 COUNT_MSGS = False
 
 RUN_JS = """
-async ({from, ticks, cycleEvery, useScript, reportEvery}) => {
+async ({from, ticks, cycleEvery, useScript, reportEvery, stopKittens}) => {
   const g = window.gamePage;
   const snaps = [];
   const t0 = performance.now();
-  let cyc = 0;
+  let cyc = 0, done = from, stopped = false;
   for (let i = from + 1; i <= ticks; i++) {
     g.tick();
+    done = i;
     if (useScript && window.kgAuto && i % cycleEvery === 0) { const c0 = performance.now(); window.kgAuto.cycle(); cyc += performance.now() - c0; }
     if (reportEvery && i % reportEvery === 0) snaps.push(window.__kgSnapshot());
+    if (stopKittens && i % cycleEvery === 0 && g.village.getKittens() >= stopKittens) { stopped = true; break; }
   }
-  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
+  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year, done, stopped };
 }
 """
 
 # --sim: fast simulator (sim/jump.js). Same loop, but each step jumps N ticks; script cycle when a cycle tick is crossed.
 SIM_RUN_JS = """
-async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN, shim}) => {
+async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN, shim, stopKittens}) => {
   const g = window.gamePage;
   const snaps = [];
   const t0 = performance.now();
-  let cyc = 0, i = from;
+  let cyc = 0, i = from, stopped = false;
   const obs = () => !!(useScript && window.kgAuto && window.kgAuto.settings.modules.observe);
   // Phase 2 shim (sim-only, --sim-shim): one cycle now stands for n/cycleEvery real cycles.
   // Job-weight EMA: alpha 0.2 per cycle -> 1-0.8^(n/cycleEvery); per-cycle meters weighted by n/cycleEvery.
@@ -79,8 +81,9 @@ async ({from, ticks, cycleEvery, useScript, reportEvery, jumpN, shim}) => {
     const prev = i; i += n;
     if (useScript && window.kgAuto) { const c0 = performance.now(); cycle(n); cyc += performance.now() - c0; }
     if (reportEvery && Math.floor(i / reportEvery) > Math.floor(prev / reportEvery)) snaps.push(window.__kgSnapshot());
+    if (stopKittens && g.village.getKittens() >= stopKittens) { stopped = true; break; }
   }
-  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year };
+  return { ms: Math.round(performance.now() - t0), cycleMs: Math.round(cyc), snaps, year: g.calendar.year, done: i, stopped };
 }
 """
 SIM_JS = Path(__file__).resolve().parent / 'sim' / 'jump.js'
@@ -96,7 +99,7 @@ window.__kgSnapshot = () => {
   return {
     year: g.calendar.year, season: g.calendar.season, day: Math.floor(g.calendar.day),
     kittens: g.village.getKittens(), maxKittens: g.village.maxKittens,
-    deaths: g.stats ? (g.stats.getStat('totalKittensDied') || {}).val || 0 : 0,
+    deaths: g.deadKittens || 0,
     catnip: r('catnip'), catnipMax: Math.round(g.resPool.get('catnip').maxValue),
     wood: r('wood'), minerals: r('minerals'), science: r('science'), iron: r('iron'),
     techs: g.science.techs.filter(t => t.researched).map(t => t.name),
@@ -181,6 +184,7 @@ def main():
     ap.add_argument('--scenario', default='fresh')
     ap.add_argument('--ticks', type=int, default=10000)
     ap.add_argument('--cycle-every', type=int, default=20, help='ticks between script cycles (20 = every 4s game time = intervalMs 4000)')
+    ap.add_argument('--stop-kittens', type=int, default=0, help='end the game at the first cycle with this many kittens (0 = off)')
     ap.add_argument('--every', type=int, default=0, help='print a snapshot every N ticks')
     ap.add_argument('--log', type=int, default=15, help='script log lines to print at the end')
     ap.add_argument('--no-script', action='store_true')
@@ -221,15 +225,19 @@ def main():
         if a.sim:
             page.evaluate('() => {' + SIM_JS.read_text(encoding='utf-8') + '\n}')
         t_boot = time.time()
+        start_deaths = page.evaluate('window.gamePage.deadKittens || 0')
         # Ticks run in chunks (tick index i stays global, so cycles/snapshots fall on the same ticks as one call) so
         # the runner can show progress (progress.py). The game's own timers are stopped, so nothing runs in between.
         prog = progress.Writer(a.seed, a.ticks)
         res = {'ms': 0, 'cycleMs': 0, 'snaps': []}
+        done = 0
         for lo in range(0, a.ticks, CHUNK):
-            args = {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every}
+            args = {'from': lo, 'ticks': min(a.ticks, lo + CHUNK), 'cycleEvery': a.cycle_every, 'useScript': not a.no_script, 'reportEvery': a.every, 'stopKittens': a.stop_kittens}
             r = page.evaluate(SIM_RUN_JS, dict(args, jumpN=a.jump, shim=a.sim_shim)) if a.sim else page.evaluate(RUN_JS, args)
             res['ms'] += r['ms']; res['cycleMs'] += r['cycleMs']; res['snaps'] += r['snaps']
+            done = r['done']
             prog.report(min(a.ticks, lo + CHUNK), r['year'])
+            if r['stopped']: break
         prog.end(r['year'] if a.ticks > 0 else None)
         final = page.evaluate('window.__kgSnapshot()')
         if a.export_out:
@@ -243,9 +251,11 @@ def main():
         evald = page.evaluate('() => { const game = window.gamePage; return JSON.stringify(' + a.eval + '); }') if a.eval else None
         browser.close()
 
+    final['startDeaths'] = start_deaths
+    final['ticksRun'] = done
     final['timing'] = {'launchMs': round((t_launch - t_start) * 1000), 'bootMs': round((t_boot - t_launch) * 1000),
                        'ticksMs': res['ms'], 'cycleMs': res['cycleMs'], 'totalMs': round((time.time() - t_start) * 1000),
-                       'ticksPerS': round(a.ticks * 1000 / max(1, res['ms']))}
+                       'ticksPerS': round(done * 1000 / max(1, res['ms']))}
     if a.sim:
         final['timing']['sim'] = {'jump': a.jump, **(jstats or {})}
     if a.json:
