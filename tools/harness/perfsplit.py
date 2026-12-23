@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Where the CPU of a core game to 130 kittens goes (docs/plans/perf-throughput.md). Same segment chain as `ka.py long --core`.
-Usage: perfsplit.py [--seeds 1] [--every 100] [--par 1] [--segments 8] [--ticks 400000] [--prof] [--node-args "--x --y"] [--load SAVE] [--set k=v]
+Usage: perfsplit.py [--seeds 1] [--every 100] [--par 11] [--segments 8] [--ticks 400000] [--prof] [--node-args "--x --y"] [--load SAVE] [--set k=v]
 Per segment: wall, boot, game core, script, exit/IPC; total per game. --prof also ranks functions (perfsplit.js)."""
-import argparse, json, subprocess, sys, time, shutil
+import argparse, json, os, subprocess, sys, time, shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 H = Path(__file__).resolve().parent; sys.path.insert(0, str(H))
 import ka
 ap = argparse.ArgumentParser()
 ap.add_argument('--seeds', type=int, nargs='+', default=[1]); ap.add_argument('--every', type=int, default=100)
-ap.add_argument('--par', type=int, default=1); ap.add_argument('--segments', type=int, default=8); ap.add_argument('--ticks', type=int, default=400000)
+ap.add_argument('--par', type=int, default=max(1, min(11, (os.cpu_count() or 2) - 1))); ap.add_argument('--segments', type=int, default=8); ap.add_argument('--ticks', type=int, default=400000)
 ap.add_argument('--prof', action='store_true'); ap.add_argument('--node-args', default=''); ap.add_argument('--load', default=''); ap.add_argument('--set', default='')
 ap.add_argument('--fast-core', action='store_true')
 ap.add_argument('--top', type=int, default=30); ap.add_argument('--tag', default='p')

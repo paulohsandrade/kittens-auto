@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import cmaes, progress, tune
 
 END = 800                       # last game year
-MAX_PAR = 8
+MAX_PAR = 11   # user 2026-12-23: core runs default to 11 workers
 EVAL = "(()=>({k:(window.kgAuto.state.msYears||{}).k130}))()"
 
 
@@ -46,7 +46,7 @@ def state_dir(every):
 
 class Race:
     def __init__(self, a):
-        self.every, self.par = a.cycle_every, min(MAX_PAR, a.par or max(1, min(7, (os.cpu_count() or 2) - 1)))
+        self.every, self.par = a.cycle_every, min(MAX_PAR, a.par or max(1, (os.cpu_count() or 2) - 1))
         self.file = state_dir(self.every) / 'games.jsonl'
         self.lock, self.games, self.played = threading.Lock(), {}, 0
         if self.file.exists():
